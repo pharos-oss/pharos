@@ -58,4 +58,7 @@
 
 #include "sections/hardware_software_mapping/descrizione_mappatura.typ"
 
+#include "sections/class_diagram/class_diagram_ristrutturato.typ"
+
 #include "sections/glossary.typ"
+
