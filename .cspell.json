@@ -100,7 +100,9 @@
     "SDD",
     "RNF",
     "CUG",
-    "Impilamento"
+    "Impilamento",
+    "Impilamento",
+    "Adaptee"
   ],
   "ignorePaths": [
     "docs/out/**",
