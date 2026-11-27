@@ -30,7 +30,9 @@
   ("24/11/2026", "0.3", "Stesura dell'Architettura del sistema corrente e della Panoramica del sistema proposto", "Carmine Saggese"),
   ("26/11/2026", "0.4", "Sviluppo della sezione: Decomposizione in sottosistemi", "Carmine Saggese, Francesco Imbriaco, Mario Senatore"),
   ("27/11/2026", "0.5", "Sviluppo della mappatura software/hardware", "Gianmarco Raimondi, Alessia D'Amico"),
-  ("28/11/2026", "0.6", "Inserimento Glossario", "Francesco Imbriaco"),
+  ("28/11/2026", "0.6", "Elaborazione del diagramma delle classi ristrutturato", "Gianmarco Raimondi, Leonardo Trotta, Alessia D'Amico"),
+  ("28/11/2026", "0.7", "Inserimento Glossario", "Francesco Imbriaco"),
+
 )
 
 #show: doc-template.with(
