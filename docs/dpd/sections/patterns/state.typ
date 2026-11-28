@@ -1,6 +1,6 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
-== State - Ciclo di vita della Pratica <pattern_state>
+== State - Ciclo di vita della Pratica
 
 === Contesto e motivazione
 
@@ -8,9 +8,7 @@ Nel flusso `[F3]` dell'SDD, ogni segnalazione inviata tramite Gestione Utente (`
 
 === Soluzione progettuale
 
-Il pattern *State* incapsula le operazioni lecite e le transizioni di ciascuno stato nelle sottoclassi concrete di Stato Pratica. L'entità Pratica (Context) mantiene il riferimento allo Stato Pratica corrente e delega a esso ogni operazione sul ciclo di vita, coordinandosi con Persistenza Dati per la storicizzazione delle transizioni. La classe astratta Stato Pratica rifiuta in modo predefinito tutte le operazioni di modifica; ciascuno stato concreto abilita esclusivamente le azioni consentite nello Stato Pratica corrente, rendendo strutturale il blocco applicativo in sola lettura per `Chiusa` e `Archiviata`. Persistenza Dati applica inoltre separatamente il vincolo di sola lettura a livello di database richiesto da `RNF_A_02`. A ogni transizione valida viene attivata la notifica verso i componenti descritti in @pattern_observer.
-
-#pagebreak()
+Il pattern *State* incapsula le operazioni lecite e le transizioni di ciascuno stato nelle sottoclassi concrete di Stato Pratica. L'entità Pratica (Context) mantiene il riferimento allo Stato Pratica corrente e delega a esso ogni operazione sul ciclo di vita, coordinandosi con Persistenza Dati per la storicizzazione delle transizioni. La classe astratta Stato Pratica rifiuta in modo predefinito tutte le operazioni di modifica; ciascuno stato concreto abilita esclusivamente le azioni consentite nello Stato Pratica corrente, rendendo strutturale il blocco applicativo in sola lettura per `Chiusa` e `Archiviata`. Persistenza Dati applica inoltre separatamente il vincolo di sola lettura a livello di database richiesto da `RNF_A_02`. A ogni transizione valida viene attivata la notifica verso i componenti descritti in *Observer*.
 
 === Struttura e partecipanti
 

@@ -9,7 +9,7 @@ Nel flusso `[F2]` dell'SDD, l'Applicazione Web Utente (PWA) esegue la rimozione 
 === Soluzione progettuale
 Si adotta il pattern *Adapter* (mediante composizione), realizzando il componente Adattatore Provider IA già previsto nell'SDD all'interno del Modulo IA di Triage. Triage Guidato interagisce esclusivamente con l'interfaccia esposta dal Modulo IA di Triage. In caso di ricorso a un servizio gestito esterno, Adattatore Provider IA traduce richieste e risposte del Provider IA esterno, configura i parametri _Zero-Retention_ quando supportati (il cui rispetto effettivo resta demandato a DPA e verifica del provider) e gestisce i _timeout_ a supporto della soglia massima di $5$ s (`RNF_P_01`). In caso di esecuzione _on-premise_, il Modulo IA di Triage soddisfa direttamente il medesimo contratto senza ricorrere all'adattatore esterno.
 
-#pagebreak()
+
 
 === Struttura e partecipanti
 

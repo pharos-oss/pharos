@@ -1,10 +1,10 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
-== Observer - Notifiche di stato e Audit Log Immodificabile <pattern_observer>
+== Observer - Notifiche di stato e Audit Log Immodificabile
 
 === Contesto e motivazione
 
-Nel flusso `[F3]` dell'SDD, le operazioni eseguite su una Pratica, quindi sia gli aggiornamenti di Stato Pratica regolati tramite @pattern_state sia gli accessi in consultazione e decifratura da parte del Consigliere di Fiducia (CDF), devono attivare due meccanismi indipendenti:
+Nel flusso `[F3]` dell'SDD, le operazioni eseguite su una Pratica, quindi sia gli aggiornamenti di Stato Pratica regolati tramite *State* sia gli accessi in consultazione e decifratura da parte del Consigliere di Fiducia (CDF), devono attivare due meccanismi indipendenti:
 
 1. l'invio all'Utente, tramite Gestione Notifiche, di notifiche in-app ed e-mail prive di dettagli riservati a ogni aggiornamento di Stato Pratica (`RF_GU_07`);
 
