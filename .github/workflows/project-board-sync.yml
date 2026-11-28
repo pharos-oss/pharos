@@ -22,10 +22,10 @@ permissions:
 jobs:
   sync:
     name: Sync project board status
-    # zizmor: ignore[unpinned-uses] reason="reusable workflow; must track this repo's default branch so consumers receive fixes without editing every stub"
-    uses: pharos-oss/management/.github/workflows/project-sync.yml@main
+    # zizmor: ignore[unpinned-uses] reason="reusable workflow; must track the .github repo's default branch so consumers receive fixes without editing every stub"
+    uses: pharos-oss/.github/.github/workflows/project-sync.yml@main
     with:
-      automation-repo: pharos-oss/management
+      automation-repo: pharos-oss/.github
       project-number: 1
     secrets:
       AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
