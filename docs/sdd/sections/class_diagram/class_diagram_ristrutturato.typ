@@ -2,11 +2,15 @@
 
 = Class Diagram Ristrutturato <class_diagram_ristrutturato>
 
-La presente sezione illustra il Class Diagram ristrutturato di Pharos, ottenuto evolvendo il modello statico di analisi per riflettere la decomposizione in sottosistemi (@decomposizione_sottosistemi), l'adozione dei _design pattern_ definiti nel DPD e gli obiettivi progettuali di sicurezza, privacy e manutenibilità. Rispetto al modello concettuale del RAD, le classi sono state partizionate nei livelli *Presentazione*, *Applicativo* e *Persistenza Dati*, affiancati dal nodo isolato *Audit Log Immodificabile (WORM)*, dal componente *Modulo IA di Triage* (_stateless_ e _Zero-Retention_) e dalle interfacce verso i servizi esterni (`IServizioSSO`, `IServizioHSM`, `IServizioNotifiche`, `ProviderIAEsterno`).
+La presente sezione illustra il Class Diagram ristrutturato di Pharos, ottenuto evolvendo il modello statico di analisi per riflettere la decomposizione in sottosistemi e gli obiettivi progettuali di sicurezza, privacy e manutenibilità. Per preservare la leggibilità del modello, i dettagli di attributi e operazioni sono ripartiti in tre viste specializzate: Presentazione e Applicativo (@fig_cd_pres_app), Dominio e Persistenza Dati (@fig_cd_dominio), Servizi Trasversali, Modulo IA e Audit Log WORM (@fig_cd_servizi_ia_audit).
 
-L'accesso ai servizi applicativi avviene attraverso un punto di ingresso unico (`GestoreAccessiSicurezza`) dotato di autenticazione SAML 2.0, controllo RBAC e telemetria pseudonimizzata (`LoggerApplicativo`), attraverso il quale transita anche la sincronizzazione _offline-first_ (`ArchivioOfflineLocale`), mentre cifratura E2EE (`GestoreCifraturaClient`, `ClientDecifraturaCDF`) e redazione preventiva del testo (`RedattoreOnDevice`) restano confinate sui client. A livello applicativo sono integrati il pattern *Adapter* sul Modulo IA (`IModuloIATriage`, `ModuloIAOnPremise`, `AdattatoreProviderIA`) e il pattern *Observer* (`ISoggettoEventi`, `IOsservatoreEventi`, `EventoPratica`) per disaccoppiare la gestione delle pratiche dall'invio di notifiche prive di dettagli riservati (`GestoreNotifiche`) e dalla registrazione sincrona su storage WORM (`GestoreAuditLog`), che traccia anche le esportazioni dei report CUG prodotte da `GestoreReport`.
+Rispetto al modello concettuale del RAD, le classi sono partizionate nei livelli *Presentazione*, *Applicativo* e *Persistenza Dati*, affiancati dal nodo isolato *Audit Log Immodificabile (WORM)*, dal componente *Modulo IA di Triage* (_stateless_ e _Zero-Retention_) e dalle interfacce verso i servizi esterni (`IServizioSSO`, `IServizioHSM`, `IServizioNotifiche`, `IServizioIAEsterno`).
 
-A livello di persistenza, le utenze istituzionali (`Utente`, `Cdf`) specializzano `AccountIstituzionale` e i dati sono separati logicamente nei domini Anagrafica, Contenuti Cifrati e Metadati (`MetadatoStatistico`). Lo stato `BOZZA` è confinato alla sola `Segnalazione`, mentre il ciclo di vita della `Pratica` adotta il pattern *State* tramite la classe astratta `StatoPratica` e le sei sottoclassi concrete (`Inviata`, `PresaInCarico`, `InLavorazione`, `InAttesaIntegrazioni`, `Chiusa`, `Archiviata`), imponendo il blocco in sola lettura sugli stati terminali. Infine, la consultazione dell'Audit Log con _hash-chaining_ avviene esclusivamente tramite il canale separato in sola lettura (`InterfacciaAudit`), riservato a DPO, responsabile sicurezza di Ateneo e autorità competenti, con tracciamento autonomo degli accessi.
+Come dettagliato in @fig_cd_pres_app, l'accesso ai servizi applicativi avviene attraverso un punto di ingresso unico (`GestoreAccessiSicurezza`) dotato di autenticazione SAML 2.0, controllo RBAC e telemetria pseudonimizzata (`LoggerApplicativo`), attraverso il quale transita anche la sincronizzazione _offline-first_ (`ArchivioOfflineLocale`). La cifratura E2EE (`GestoreCifraturaClient`, `ClientDecifraturaCDF`) e la redazione preventiva del testo (`RedattoreOnDevice`) restano confinate sui client.
+
+A livello di persistenza (@fig_cd_dominio), le utenze istituzionali (`Utente`, `Cdf`) specializzano `AccountIstituzionale` e i dati sono separati logicamente nei domini Anagrafica, Contenuti Cifrati e Metadati (`MetadatoStatistico`). Lo stato `BOZZA` è confinato alla sola `Segnalazione` (`StatoSegnalazione`), mentre il ciclo di vita della `Pratica` segue i sei stati definiti in `StatoPratica` (`INVIATA`, `PRESA_IN_CARICO`, `IN_LAVORAZIONE`, `IN_ATTESA_INTEGRAZIONI`, `CHIUSA`, `ARCHIVIATA`), con storicizzazione delle transizioni (`StoricoTransizione`) e blocco applicativo e database in sola lettura sugli stati terminali.
+
+Infine, @fig_cd_servizi_ia_audit rappresenta i servizi trasversali e le integrazioni esterne: `GestoreTriage` invia il solo testo depurato al componente isolato `ModuloIATriage` (con soglia di risposta #sym.lt.eq 5 s e vincolo _Zero-Retention_ verso `IServizioIAEsterno`); `GestoreNotifiche` recapita notifiche prive di dettagli riservati in modo disaccoppiato tramite `IServizioNotifiche`; `GestoreAuditLog` registra in modo sincrono e atomico su storage WORM con _hash-chaining_ le operazioni del CDF e le esportazioni dei report CUG prodotte da `GestoreReport`. La consultazione dell'Audit Log avviene esclusivamente tramite il canale separato in sola lettura (`InterfacciaAudit`), riservato a DPO, responsabile sicurezza di Ateneo e autorità competenti, con tracciamento autonomo degli accessi.
 
 La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali, classi principali, vincoli chiave e requisiti:
 
@@ -43,48 +47,60 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
 
       [Gestione Utente (MO\_GU)],
       [GestoreDiario, GestoreSegnalazione],
-      [Sincronizzazione cifrata di `Diario`/`EventoDiario`, validazione `Allegato`, bozze (`StatoSegnalazione`) e inoltro `Segnalazione`, integrazioni, interruzione iter e consultazione `ServizioTerritoriale`; `ConcreteSubject` nel pattern *Observer*.],
+      [Sincronizzazione cifrata di `Diario`/`EventoDiario`, validazione `Allegato`, bozze (`StatoSegnalazione`) e inoltro `Segnalazione`, integrazioni, interruzione iter e consultazione `ServizioTerritoriale`; attiva `GestoreNotifiche` sugli eventi di segnalazione.],
       [RF\_GU\_01–06, RF\_GU\_08, RF\_GU\_09, RF\_GU\_11],
 
       [Gestione CDF (MO\_GCDF)],
       [GestorePratiche],
-      [Presa in carico, gestione ciclo di vita tramite pattern *State* su `Pratica`, `NotaCDF`, richiesta integrazioni, chiusura con `EsitoPratica`, gestione `PeriodoAssenza`; `ConcreteSubject` nel pattern *Observer*.],
+      [Presa in carico, gestione del ciclo di vita di `Pratica` (`StatoPratica`), `NotaCDF`, richiesta integrazioni, chiusura con `EsitoPratica` e gestione `PeriodoAssenza`; attiva `GestoreNotifiche` e registra le operazioni su `GestoreAuditLog`.],
       [RF\_GCDF\_01–07, RNF\_A\_02, RNF\_L\_02],
 
       [Triage Guidato],
       [GestoreTriage],
-      [Riceve il solo testo depurato dalla PWA e delega la valutazione all'interfaccia target `IModuloIATriage`, restituendo `ValutazioneIA` senza accedere alla Persistenza Dati.],
+      [Riceve il solo testo depurato dalla PWA e delega la valutazione a `ModuloIATriage`, restituendo `ValutazioneIA` senza accedere alla Persistenza Dati.],
       [RF\_GU\_10, RNF\_P\_01],
 
       [Modulo IA di Triage],
-      [IModuloIATriage, ModuloIAOnPremise, AdattatoreProviderIA, ValutazioneIA, ProviderIAEsterno],
-      [Componente isolato _stateless_ e _Zero-Retention_; disaccoppiamento del fornitore esterno tramite pattern *Adapter* (`IModuloIATriage` come Target, `AdattatoreProviderIA` come Adapter) con soglia di risposta #sym.lt.eq 5 s.],
+      [ModuloIATriage, ValutazioneIA, IServizioIAEsterno],
+      [Componente isolato _stateless_ e _Zero-Retention_; invocazione del motore locale o di un fornitore esterno contrattualizzato tramite `IServizioIAEsterno` con soglia di risposta #sym.lt.eq 5 s.],
       [RF\_GU\_10, RNF\_P\_01, RNF\_IM\_02, RNF\_L\_01],
 
       [Reportistica CUG],
       [GestoreReport, MetadatoStatistico, ReportStatistico],
-      [Aggregazione dei soli metadati non identificativi senza accesso ai contenuti cifrati; `ConcreteSubject` per il tracciamento delle esportazioni sull'Audit Log WORM.],
+      [Aggregazione dei soli metadati non identificativi senza accesso ai contenuti cifrati; tracciamento delle esportazioni sull'Audit Log WORM tramite `GestoreAuditLog`.],
       [RF\_GCDF\_08, RF\_GCDF\_09, RNF\_L\_02],
 
       [Gestione Notifiche],
       [GestoreNotifiche, Notifica, IServizioNotifiche],
-      [`ConcreteObserver` asincrono su `EventoPratica`; invio notifiche generiche in-app ed e-mail senza dettagli riservati leggendo i soli contatti da `AccountIstituzionale`.],
+      [Invio disaccoppiato di notifiche generiche in-app ed e-mail prive di dettagli riservati leggendo i soli contatti da `AccountIstituzionale`.],
       [RF\_GU\_07],
 
       [Persistenza Dati],
-      [AccountIstituzionale, Utente, Cdf, Diario, EventoDiario, Allegato, Segnalazione, Pratica, StatoPratica (+ 6 stati concreti), StoricoTransizione, NotaCDF, EsitoPratica, PeriodoAssenza, ServizioTerritoriale],
-      [Separazione logica in tre domini (Anagrafica, Contenuti Cifrati, Metadati); pattern *State* sui sei stati di `Pratica` con blocco applicativo e DB in sola lettura su `Chiusa` e `Archiviata`.],
+      [AccountIstituzionale, Utente, Cdf, Diario, EventoDiario, Allegato, Segnalazione, Pratica, StatoPratica, StoricoTransizione, NotaCDF, EsitoPratica, PeriodoAssenza, ServizioTerritoriale],
+      [Separazione logica in tre domini (Anagrafica, Contenuti Cifrati, Metadati); ciclo di vita di `Pratica` su sei stati con blocco applicativo e DB in sola lettura su `CHIUSA` e `ARCHIVIATA`.],
       [RNF\_A\_01, RNF\_A\_02, RNF\_O\_01],
 
       [Audit Log Immodificabile (WORM)],
       [GestoreAuditLog, VoceAudit, InterfacciaAudit],
-      [`ConcreteObserver` sincrono e atomico su storage WORM con _hash-chaining_; consultazione in sola lettura su canale separato (`InterfacciaAudit`) riservata a DPO, responsabile sicurezza di Ateneo e autorità competenti.],
+      [Scrittura sincrona e atomica su storage WORM con _hash-chaining_; consultazione in sola lettura su canale separato (`InterfacciaAudit`) riservata a DPO, responsabile sicurezza di Ateneo e autorità competenti.],
       [RNF\_L\_02, RNF\_A\_01],
     )
   ]
 ]
 
 #figure(
-  image("../../assets/CD_02_Piattaforma_Ristrutturato.svg", width: 81%, height: 100%),
-  caption: [Class Diagram ristrutturato di Pharos.],
-)
+  image("../../assets/CD_02_01_Presentazione_Applicativo.png", width: 75%),
+  caption: [Class Diagram ristrutturato — Dettaglio dei livelli Presentazione e Applicativo.],
+) <fig_cd_pres_app>
+
+#pagebreak(weak: true)
+
+#figure(
+  image("../../assets/CD_02_02_Persistenza.png", width: 120%),
+  caption: [Class Diagram ristrutturato — Dettaglio del livello Persistenza Dati e modello di dominio.],
+) <fig_cd_dominio>
+
+#figure(
+  image("../../assets/CD_02_03_Servizi_IA_Audit.png", width: 120%),
+  caption: [Class Diagram ristrutturato — Dettaglio di Modulo IA, Gestione Notifiche, Audit Log WORM e sistemi esterni.],
+) <fig_cd_servizi_ia_audit>
