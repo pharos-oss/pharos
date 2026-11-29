@@ -72,6 +72,7 @@
     "pseudonimizza",
     "pseudonimizzazione",
     "pseudonimizzato",
+    "pseudonimizzata",
     "CSPRNG",
     "riautentica",
     "dall'AI",
@@ -98,13 +99,18 @@
     "Vlissides",
     "SDD",
     "RNF",
-    "CUG"
+    "CUG",
+    "Impilamento",
+    "Impilamento",
+    "Adaptee",
+    "contrattualizzato"
   ],
   "ignorePaths": [
     "docs/out/**",
     "scripts/**",
     ".github/**",
     ".gitignore",
-    ".pre-commit-config.yaml"
+    ".pre-commit-config.yaml",
+    "docs/sdd/assets/*.svg"
   ]
 }
