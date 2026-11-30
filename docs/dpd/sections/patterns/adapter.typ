@@ -15,7 +15,7 @@ Si adotta il pattern *Adapter* (mediante composizione), realizzando il component
 
 Nella Sezione 6 dell’SDD (Figura 6), Triage Guidato corrisponde a GestoreTriage, che utilizza ModuloIATriage per ottenere la Valutazione IA. A livello interno, ModuloIATriage accede al Provider IA esterno mediante IServizioIAEsterno. L’Adattatore Provider IA, già previsto nella decomposizione in sottosistemi ma non rappresentato come classe distinta nel diagramma, realizzerà tale contratto in fase di implementazione.
 
-I ruoli dei partecipanti al pattern *Adapter* sono riportati in @tab_adapter
+I ruoli dei partecipanti al pattern *Adapter* sono riportati in @tab_adapter.
 
 #[
   #set par(justify: false)
