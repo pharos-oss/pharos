@@ -48,7 +48,7 @@ Il sistema Pharos è scomposto in sottosistemi secondo due criteri combinati: la
       [RF\_GCDF\_08, RF\_GCDF\_09, RNF\_L\_02],
 
       [Gestione Notifiche], [Applicativo],
-      [Invio all'Utente, tramite il Servizio di Notifiche, di notifiche in-app ed e-mail prive di dettagli riservati, (aggiornamenti di Stato Pratica e richieste di integrazione) e al CDF (nuove segnalazioni, integrazioni ricevute o interruzione dell'iter); lettura dei soli dati di contatto dalla Persistenza Dati.],
+      [Invio all'Utente, tramite il Servizio di Notifiche, di notifiche in-app ed e-mail prive di dettagli riservati (aggiornamenti di Stato Pratica e richieste di integrazione) e al CDF (nuove segnalazioni, integrazioni ricevute o interruzione dell'iter); lettura dei soli dati di contatto dalla Persistenza Dati.],
       [RF\_GU\_07],
 
       [Persistenza Dati], [Persistenza e Sicurezza],
