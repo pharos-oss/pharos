@@ -7,9 +7,9 @@
 #let metadata = (
   ("Riferimento", "DPD_Pharos"),
   ("Data", "27/11/2026"),
-  ("Destinatario", ""),
-  ("Presentato da", ""),
-  ("Approvato da", ""),
+  ("Destinatario", "Stakeholder di progetto"),
+  ("Presentato da", "Team Member"),
+  ("Approvato da", "Project Member"),
 )
 
 #let revision-history = (
@@ -28,6 +28,10 @@
 #show link: it => text(fill: blue, underline(it))
 #show ref: set text(fill: blue)
 
+#pagebreak(weak: true)
+
 #include "sections/introduzione.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/design_patterns.typ"
