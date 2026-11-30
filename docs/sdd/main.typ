@@ -17,9 +17,9 @@
 #let metadata = (
   ("Riferimento", "SDD_Pharos"),
   ("Data", "19/11/2026"),
-  ("Destinatario", ""),
-  ("Presentato da", ""),
-  ("Approvato da", ""),
+  ("Destinatario", "Stakeholder di progetto"),
+  ("Presentato da", "Team Member"),
+  ("Approvato da", "Project Manager"),
 )
 
 // One row per change: (date, version, description, authors).
@@ -56,11 +56,19 @@
 
 #include "sections/architettura_proposta.typ"
 
+#pagebreak(weak: true)
+
 #include "sections/system_decomposition/decomposizione_sottosistemi.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/hardware_software_mapping/descrizione_mappatura.typ"
 
+#pagebreak(weak: true)
+
 #include "sections/class_diagram/class_diagram_ristrutturato.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/glossary.typ"
 

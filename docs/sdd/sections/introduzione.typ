@@ -1,5 +1,7 @@
 #import "../../templates/common.typ" : table-style, palette-primary
 
+#pagebreak(weak: true)
+
 = Introduzione <introduzione>
 Il presente documento descrive la progettazione tecnica del sistema Pharos, una piattaforma digitale articolata in un'Applicazione Web Utente (PWA) e nell'Applicazione Web CDF, finalizzata a facilitare l'individuazione e la segnalazione di fenomeni di violenza di genere, _stalking_, _mobbing_, _straining_ e abusi in ambito accademico. L'SDD traduce i requisiti formalizzati nel Requirements Analysis Document (RAD) in decisioni architetturali concrete, definendo la decomposizione in sottosistemi, le strategie di _mapping_ hardware/software e le politiche di sicurezza e persistenza dei dati.
 
@@ -10,7 +12,7 @@ Il sistema Pharos è progettato per raggiungere i seguenti obiettivi, derivati d
 
 2. *Implementare il Modulo IA di Triage per la classificazione semantica automatica degli eventi, supportando l'utente nell'inquadramento preliminare dell'evento e della sua gravità, senza sostituirsi alle figure istituzionali competenti.*
 
-3. *Realizzare l'Applicazione Web CDF (_dashboard_ riservata al Consigliere di Fiducia)) per la gestione strutturata delle pratiche, il monitoraggio dello stato di avanzamento, la richiesta di integrazioni documentali e la generazione di report statistici aggregati.*
+3. *Realizzare l'Applicazione Web CDF (_dashboard_ riservata al Consigliere di Fiducia) per la gestione strutturata delle pratiche, il monitoraggio dello stato di avanzamento, la richiesta di integrazioni documentali e la generazione di report statistici aggregati.*
 
 4. *Adottare misure rigorose per la protezione dei dati personali e sensibili attraverso meccanismi di crittografia (locale ed _End-to-End_), anonimizzazione e controllo degli accessi federato, nel rispetto del GDPR (Regolamento UE 2016/679) e dell'AI Act (Regolamento UE 2024/1689).*
 
