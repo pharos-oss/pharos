@@ -8,9 +8,7 @@ Nel flusso `[F3]` dell'SDD, ogni segnalazione inviata tramite Gestione Utente (`
 
 === Soluzione progettuale
 
-Il pattern *State* incapsula le operazioni lecite e le transizioni di ciascuno stato mediante classi associate ai valori dell'enumerazione di StatoPratica. L'entità Pratica (Context) mantiene il riferimento allo StatoPratica corrente e delega a esso le operazioni dipendeti dallo stato all'oggetto corrispondente, coordinandosi con Persistenza Dati per la storicizzazione delle transizioni. 
-La classe astratta comune rifiuta in modo predefinito tutte le operazioni di modifica; ciascuno stato concreto definisce le operazioni ammissibili in funzione dello stato corrente e dell Pratica, garantendo il blocco applicativo in sola lettura per gli stati `Chiusa` e `Archiviata`. 
-Persistenza Dati applica inoltre separatamente il vincolo di sola lettura a livello di database richiesto da `RNF_A_02`. A ogni transizione valida viene attivata la notifica verso i componenti descritti in *Observer*.
+Il pattern *State* incapsula le operazioni lecite e le transizioni di ciascuno stato mediante classi associate ai valori dell'enumerazione di StatoPratica. L'entità Pratica (Context) mantiene il riferimento allo StatoPratica corrente e delega a esso le operazioni dipendenti dallo stato all'oggetto corrispondente, coordinandosi con Persistenza Dati per la storicizzazione delle transizioni. La classe astratta comune rifiuta in modo predefinito tutte le operazioni di modifica; ciascuno stato concreto definisce le operazioni ammissibili in funzione dello stato corrente e della Pratica, garantendo il blocco applicativo in sola lettura per gli stati `Chiusa` e `Archiviata`. Persistenza Dati applica inoltre separatamente il vincolo di sola lettura a livello di database richiesto da `RNF_A_02`. A ogni transizione valida viene attivata la notifica verso i componenti descritti in *Observer*.
 
 === Struttura e partecipanti
 
