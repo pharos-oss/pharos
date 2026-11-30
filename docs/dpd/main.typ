@@ -14,6 +14,7 @@
 
 #let revision-history = (
   ("27/11/2026", "0.1", "Stesura introduzione del documento e descrizione design pattern", "Carmine Saggese, Alessia D'Amico, Leonardo Trotta"),
+  ("30/11/2026", "0.2", "Revisione finale del dpd", "Leonardo Trotta"),
 )
 
 #show: doc-template.with(
