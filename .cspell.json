@@ -132,7 +132,8 @@
     "datepicker",
     "Certbot",
     "sanitizzazione",
-    "adr"
+    "adr",
+    "Vitest" 
   ],
   "ignorePaths": [
     "docs/out/**",
