@@ -133,7 +133,11 @@
     "Certbot",
     "sanitizzazione",
     "adr",
-    "Vitest" 
+    "Vitest",
+    "luma",
+    "validatori",
+    "containerizzata",
+    "unisa"
   ],
   "ignorePaths": [
     "docs/out/**",
