@@ -1,7 +1,5 @@
 #import "../../templates/common.typ" : table-style, palette-primary
 
-#pagebreak(weak: true)
-
 = Introduzione <introduzione>
 Il presente documento descrive la progettazione tecnica del sistema Pharos, una piattaforma digitale articolata in un'Applicazione Web Utente (PWA) e nell'Applicazione Web CDF, finalizzata a facilitare l'individuazione e la segnalazione di fenomeni di violenza di genere, _stalking_, _mobbing_, _straining_ e abusi in ambito accademico. L'SDD traduce i requisiti formalizzati nel Requirements Analysis Document (RAD) in decisioni architetturali concrete, definendo la decomposizione in sottosistemi, le strategie di _mapping_ hardware/software e le politiche di sicurezza e persistenza dei dati.
 
