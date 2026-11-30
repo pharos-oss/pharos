@@ -33,25 +33,28 @@
       radius: (top: 4pt),
       text(fill: white, weight: "bold", size: 10.5pt)[#id — #titolo],
     ),
-    table(
-      columns: (28%, 22%, 25%, 25%),
-      inset: 8pt,
-      align: left + horizon,
-      stroke: 0.5pt + luma(205),
-      fill: (x, y) => {
-        if y == 0 and (x == 0 or x == 2) { palette-primary.lighten(90%) }
-        else if y >= 1 and x == 0 { palette-primary.lighten(93%) }
-        else { white }
-      },
-      [*Livello / Strumento*], [#livello (#strumento)],
-      [*Priorità*], [#priorita],
-      [*Test Frame / Tecnica*], table.cell(colspan: 3)[#test-frame],
-      [*Elementi oggetto di test*], table.cell(colspan: 3)[#test-items],
-      [*Specifiche di input*], table.cell(colspan: 3)[#input],
-      [*Specifiche di output*], table.cell(colspan: 3)[#output],
-      [*Requisiti ambientali*], table.cell(colspan: 3)[#ambiente],
-      [*Requisiti procedurali speciali*], table.cell(colspan: 3)[#procedura],
-      [*Dipendenze tra casi di test*], table.cell(colspan: 3)[#dipendenze],
-    ),
+    [
+      #set table.cell(breakable: false)
+      #table(
+        columns: (28%, 22%, 25%, 25%),
+        inset: 8pt,
+        align: left + horizon,
+        stroke: 0.5pt + luma(205),
+        fill: (x, y) => {
+          if y == 0 and (x == 0 or x == 2) { palette-primary.lighten(90%) }
+          else if y >= 1 and x == 0 { palette-primary.lighten(93%) }
+          else { white }
+        },
+        [*Livello / Strumento*], [#livello (#strumento)],
+        [*Priorità*], [#priorita],
+        [*Test Frame / Tecnica*], table.cell(colspan: 3)[#test-frame],
+        [*Elementi oggetto di test*], table.cell(colspan: 3)[#test-items],
+        [*Specifiche di input*], table.cell(colspan: 3)[#input],
+        [*Specifiche di output*], table.cell(colspan: 3)[#output],
+        [*Requisiti ambientali*], table.cell(colspan: 3)[#ambiente],
+        [*Requisiti procedurali speciali*], table.cell(colspan: 3)[#procedura],
+        [*Dipendenze tra casi di test*], table.cell(colspan: 3)[#dipendenze],
+      ),
+    ]
   ),
 )
