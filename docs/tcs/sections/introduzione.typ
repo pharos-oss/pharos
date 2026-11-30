@@ -66,5 +66,5 @@ La specifica include inoltre i casi di test dedicati ai requisiti non funzionali
 Il presente documento si rivolge al team di sviluppo e qualità, costituendo il riferimento operativo per l'esecuzione manuale e automatizzata delle verifiche sull'MVP di Pharos e per la successiva compilazione dei TIR e del TSR.
 
 Il testo è strutturato come segue:
-
 - @introduzione: *Introduzione*: Definisce l'obiettivo del TCS, il perimetro dell'MVP, la terminologia adottata, i riferimenti documentali e la struttura del documento.
+- @template_convenzioni: *Template e convenzione dei casi di test*: Formalizza lo schema di nomenclatura degli identificativi, le tecniche di progettazione adottate, la scala delle priorità, la guida ai sette campi della scheda IEEE 829 e un esempio di compilazione.

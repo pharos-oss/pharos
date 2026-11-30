@@ -137,7 +137,8 @@
     "luma",
     "validatori",
     "containerizzata",
-    "unisa"
+    "unisa",
+    "tcs"
   ],
   "ignorePaths": [
     "docs/out/**",

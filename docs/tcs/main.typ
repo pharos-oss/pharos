@@ -29,4 +29,4 @@
 
 #include "sections/introduzione.typ"
 
-#include "sections/templates_convenzioni.typ"
+#include "sections/template_convenzioni.typ"
