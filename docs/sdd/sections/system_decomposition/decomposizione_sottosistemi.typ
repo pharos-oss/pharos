@@ -44,16 +44,16 @@ Il sistema Pharos è scomposto in sottosistemi secondo due criteri combinati: la
       [RF\_GU\_10, RNF\_P\_01],
 
       [Reportistica CUG], [Applicativo],
-      [Aggregazione dei soli metadati statistici non identificativi, produzione ed esportazione dei Report Statistici.],
-      [RF\_GCDF\_08, RF\_GCDF\_09],
+      [Aggregazione dei soli metadati statistici non identificativi, produzione ed esportazione dei Report Statistici con registrazione dell'operazione nell'Audit Log.],
+      [RF\_GCDF\_08, RF\_GCDF\_09, RNF\_L\_02],
 
       [Gestione Notifiche], [Applicativo],
-      [Invio all'Utente, tramite il Servizio di Notifiche, di notifiche in-app ed e-mail sugli aggiornamenti di Stato Pratica, prive di dettagli riservati; lettura dei soli dati di contatto dalla Persistenza Dati.],
+      [Invio all'Utente, tramite il Servizio di Notifiche, di notifiche in-app ed e-mail, prive di dettagli riservati: all'Utente sugli aggiornamenti di Stato Pratica e richieste di integrazione, e al CDF su nuove segnalazioni, integrazioni ricevute o interruzione dell'iter; lettura dei soli dati di contatto dalla Persistenza Dati.],
       [RF\_GU\_07],
 
       [Persistenza Dati], [Persistenza e Sicurezza],
       [Archiviazione separata di anagrafica, contenuti cifrati e metadati statistici; archivio dei Servizi Territoriali consultabili anche offline; la copia sincronizzata del Diario resta cifrata e inaccessibile sia al server sia al CDF; sola lettura sulle Pratiche chiuse o archiviate; backup cifrati.],
-      [RNF\_A\_02, RNF\_O\_01],
+      [RNF\_A\_01, RNF\_A\_02, RNF\_A\_03 RNF\_O\_01],
 
       [Audit Log Immodificabile], [Persistenza e Sicurezza],
       [Registrazione immodificabile (WORM) di ogni accesso e operazione del CDF sui dati sensibili, solo metadati. Canale di consultazione separato, in sola lettura e anch'esso tracciato, riservato a DPO, responsabile sicurezza di Ateneo o autorità competenti, non al CDF.],
@@ -75,7 +75,7 @@ I requisiti RNF\_IM\_01, RNF\_PK\_01 e RNF\_PK\_02 sono trasversali a tutti i so
 == Diagramma dei sottosistemi 
 
 #figure(
-  image("../../assets/diagramma_sottosistemi.png", width: 77%, height: 95%),
+  image("../../assets/diagramma_sottosistemi.png", width: 85%, height: 95%),
   caption: [Diagramma dei sottosistemi di Pharos.],
 ) <fig-sottosistemi>
 
@@ -115,12 +115,12 @@ Il diagramma (@fig-sottosistemi) evidenzia quattro proprietà strutturali:
 
 - *Isolamento del Modulo IA*: interno al confine di Pharos, riceve solo testo già depurato dai dati identificativi, non conserva alcuno stato ed è raggiunto solo attraverso il Triage Guidato; il collegamento a un Provider IA esterno passa solo dall'Adattatore Provider IA.
 
-- *Controllo indipendente*: l'Audit Log è scritto dalla Gestione CDF e consultato in sola lettura, su canale separato, da DPO, responsabile sicurezza e autorità.
+- *Controllo indipendente*: l'Audit Log è scritto dalla Gestione CDF e dalla Reportistica CUG ed è consultato in sola lettura, su canale separato, da DPO, responsabile sicurezza e autorità.
 
 == Diagramma architetturale 
 
 #figure(
-  image("../../assets/diagramma_architetturale.png", width: 78%, height: 95%),
+  image("../../assets/diagramma_architetturale.png", height: 95%),
   caption: [Diagramma architetturale di Pharos con i flussi principali.],
 ) <fig-architettura>
 
@@ -158,9 +158,9 @@ La @fig-architettura mostra i nodi di esecuzione e i flussi, descritti nell'arch
 
 - *\[F2\] Gestione del Diario e Triage Guidato*: la Gestione Utente sincronizza sulla Persistenza Dati la copia cifrata del Diario, inaccessibile sia al server sia al CDF, e rende disponibili i Servizi Territoriali, consultabili offline dalla PWA. All'avvio del Triage Guidato il client decifra localmente solo gli eventi selezionati e rimuove i dati identificativi on-device. Il testo depurato raggiunge il Server Applicativo, che lo inoltra al Modulo IA tramite il Triage Guidato; il Modulo IA può usare un Provider IA esterno solo tramite il proprio adattatore.
 
-- *\[F3\] Inoltro e lavorazione della Pratica*: il contenuto cifrato E2E e i soli metadati statistici non identificativi vengono archiviati separatamente nella Persistenza Dati. Il CDF decifra con la chiave privata custodita nell'HSM/KMS istituzionale e lavora la Pratica (inclusa la gestione del Periodo di Assenza) con registrazione di ogni accesso nell'Audit Log; la Gestione Notifiche legge i dati di contatto dalla Persistenza Dati e attiva il Servizio di Notifiche per avvisare l'Utente degli aggiornamenti di stato.
+- *\[F3\] Inoltro e lavorazione della Pratica*: il contenuto cifrato E2E e i soli metadati statistici non identificativi vengono archiviati separatamente nella Persistenza Dati. Il CDF decifra con la chiave privata custodita nell'HSM/KMS istituzionale e lavora la Pratica (inclusa la gestione del Periodo di Assenza) con registrazione di ogni accesso nell'Audit Log; la Gestione Notifiche legge i dati di contatto dalla Persistenza Dati e attiva il Servizio di Notifiche per avvisare l'Utente degli aggiornamenti di stato e il CDF dell'arrivo di nuove segnalazioni, integrazioni o rinunce.
 
-- *\[F4\] Generazione di Report Statistici*: la Reportistica CUG aggrega solo i metadati non identificativi, senza accedere al contenuto cifrato.
+- *\[F4\] Generazione di Report Statistici*: la Reportistica CUG aggrega solo i metadati non identificativi, senza accedere al contenuto cifrato registrando ogni esportazione nell'Audit Log.
 
 DPO, responsabile sicurezza e autorità consultano l'Audit Log in sola lettura attraverso un canale separato, anch'esso tracciato; tale accesso non appartiene ai flussi F1–F4.
 
@@ -200,11 +200,11 @@ La tabella seguente descrive, per ciascun sottosistema del livello applicativo e
       [Controllo Accessi e Sicurezza],
 
       [Reportistica CUG],
-      [Generazione del Report Statistico per periodo di riferimento a partire dai soli metadati non identificativi; esportazione del report.],
+      [Generazione del Report Statistico per periodo di riferimento a partire dai soli metadati non identificativi; esportazione del report; tracciamento delle esportazioni nell'Audit Log Immodificabile.],
       [Controllo Accessi e Sicurezza],
 
       [Gestione Notifiche],
-      [Invio all'Utente di notifiche in-app ed e-mail sugli aggiornamenti di Stato Pratica, senza dettagli riservati.],
+      [Invio all'Utente (aggiornamenti di Stato Pratica e richieste di integrazione) e al CDF (nuove segnalazioni, integrazioni e rinunce) di notifiche in-app ed e-mail prive di dettagli riservati.],
       [Gestione Utente, Gestione CDF],
 
       [Persistenza Dati],
@@ -213,7 +213,7 @@ La tabella seguente descrive, per ciascun sottosistema del livello applicativo e
 
       [Audit Log Immodificabile],
       [Registrazione in sola aggiunta (append-only) di accessi e operazioni del CDF; consultazione in sola lettura, anch'essa tracciata, tramite canale separato.],
-      [Gestione CDF (scrittura); DPO, responsabile sicurezza di Ateneo e autorità competenti (sola lettura)],
+      [Gestione CDF e Reportistica CUG (scrittura); DPO, responsabile sicurezza di Ateneo e autorità competenti (sola lettura)],
 
       [Modulo IA di Triage],
       [Valutazione stateless del testo depurato, con restituzione di gravità, tipologia di violenza e passi dell'iter di segnalazione; collegamento opzionale a un Provider IA esterno tramite adattatore.],

@@ -107,7 +107,7 @@ package "Audit Log Immodificabile (WORM)" <<Audit>> {
     - id: String
     - timestamp: DateTime
     - idOperatore: String
-    - idPratica: String
+    - idRisorsa: String
     - azione: String
     - esito: String
     - hashPrecedente: String

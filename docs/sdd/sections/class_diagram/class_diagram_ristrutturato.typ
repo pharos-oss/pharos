@@ -8,9 +8,11 @@ Rispetto al modello concettuale del RAD, le classi sono partizionate nei livelli
 
 Come dettagliato in @fig_cd_pres_app, l'accesso ai servizi applicativi avviene attraverso un punto di ingresso unico (`GestoreAccessiSicurezza`) dotato di autenticazione SAML 2.0, controllo RBAC e telemetria pseudonimizzata (`LoggerApplicativo`), attraverso il quale transita anche la sincronizzazione _offline-first_ (`ArchivioOfflineLocale`). La cifratura E2EE (`GestoreCifraturaClient`, `ClientDecifraturaCDF`) e la redazione preventiva del testo (`RedattoreOnDevice`) restano confinate sui client.
 
-A livello di persistenza (@fig_cd_dominio), le utenze istituzionali (`Utente`, `Cdf`) specializzano `AccountIstituzionale` e i dati sono separati logicamente nei domini Anagrafica, Contenuti Cifrati e Metadati (`MetadatoStatistico`). Lo stato `BOZZA` è confinato alla sola `Segnalazione` (`StatoSegnalazione`), mentre il ciclo di vita della `Pratica` segue i sei stati definiti in `StatoPratica` (`INVIATA`, `PRESA_IN_CARICO`, `IN_LAVORAZIONE`, `IN_ATTESA_INTEGRAZIONI`, `CHIUSA`, `ARCHIVIATA`), con storicizzazione delle transizioni (`StoricoTransizione`) e blocco applicativo e database in sola lettura sugli stati terminali.
+A livello di persistenza (@fig_cd_dominio), le utenze istituzionali (`Utente`, `Cdf`) specializzano `AccountIstituzionale` e i dati sono separati logicamente nei domini Anagrafica, Contenuti Cifrati e Metadati e Supporto (`MetadatoStatistico`, `ServizioTerritoriale`). Lo stato `BOZZA` è confinato alla sola `Segnalazione` (`StatoSegnalazione`), mentre il ciclo di vita della `Pratica` segue i sei stati definiti in `StatoPratica` (`INVIATA`, `PRESA_IN_CARICO`, `IN_LAVORAZIONE`, `IN_ATTESA_INTEGRAZIONI`, `CHIUSA`, `ARCHIVIATA`), con storicizzazione delle transizioni (`StoricoTransizione`) e blocco applicativo e database in sola lettura sugli stati terminali.
 
 Infine, @fig_cd_servizi_ia_audit rappresenta i servizi trasversali e le integrazioni esterne: `GestoreTriage` invia il solo testo depurato al componente isolato `ModuloIATriage` (con soglia di risposta #sym.lt.eq 5 s e vincolo _Zero-Retention_ verso `IServizioIAEsterno`); `GestoreNotifiche` recapita notifiche prive di dettagli riservati in modo disaccoppiato tramite `IServizioNotifiche`; `GestoreAuditLog` registra in modo sincrono e atomico su storage WORM con _hash-chaining_ le operazioni del CDF e le esportazioni dei report CUG prodotte da `GestoreReport`. La consultazione dell'Audit Log avviene esclusivamente tramite il canale separato in sola lettura (`InterfacciaAudit`), riservato a DPO, responsabile sicurezza di Ateneo e autorità competenti, con tracciamento autonomo degli accessi.
+
+#pagebreak()
 
 La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali, classi principali, vincoli chiave e requisiti:
 
@@ -33,7 +35,7 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [Applicazione Web Utente (PWA)],
       [InterfacciaUtente, GestoreCifraturaClient, RedattoreOnDevice, ArchivioOfflineLocale],
       [Cifratura AES-256 locale ed E2EE _client-side_; redazione _on-device_ prima del Triage; cache offline sincronizzata esclusivamente tramite `GestoreAccessiSicurezza`; Panic Button.],
-      [RF\_GU\_01–03, RF\_GU\_11, RNF\_U\_01–04, RNF\_A\_01, RNF\_A\_03],
+      [RF\_GU\_01–03, RF\_GU\_11, RNF\_U\_01–04, RNF\_A\_01, RNF\_A\_03, RNF\_P\_01],
 
       [Applicazione Web CDF],
       [InterfacciaCDF, ClientDecifraturaCDF],
@@ -48,7 +50,7 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [Gestione Utente (MO\_GU)],
       [GestoreDiario, GestoreSegnalazione],
       [Sincronizzazione cifrata di `Diario`/`EventoDiario`, validazione `Allegato`, bozze (`StatoSegnalazione`) e inoltro `Segnalazione`, integrazioni, interruzione iter e consultazione `ServizioTerritoriale`; attiva `GestoreNotifiche` sugli eventi di segnalazione.],
-      [RF\_GU\_01–06, RF\_GU\_08, RF\_GU\_09, RF\_GU\_11],
+      [RF\_GU\_01–06, RF\_GU\_08, RF\_GU\_09, RF\_GU\_11, RNF\_A\_01],
 
       [Gestione CDF (MO\_GCDF)],
       [GestorePratiche],
@@ -78,7 +80,7 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [Persistenza Dati],
       [AccountIstituzionale, Utente, Cdf, Diario, EventoDiario, Allegato, Segnalazione, Pratica, StatoPratica, StoricoTransizione, NotaCDF, EsitoPratica, PeriodoAssenza, ServizioTerritoriale],
       [Separazione logica in tre domini (Anagrafica, Contenuti Cifrati, Metadati); ciclo di vita di `Pratica` su sei stati con blocco applicativo e DB in sola lettura su `CHIUSA` e `ARCHIVIATA`.],
-      [RNF\_A\_01, RNF\_A\_02, RNF\_O\_01],
+      [RNF\_A\_01, RNF\_A\_02, RNF\_A\_03, RNF\_O\_01],
 
       [Audit Log Immodificabile (WORM)],
       [GestoreAuditLog, VoceAudit, InterfacciaAudit],

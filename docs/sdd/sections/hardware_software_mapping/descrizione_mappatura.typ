@@ -17,7 +17,7 @@ La topologia di distribuzione di Pharos adotta un'architettura multi-livello org
 
 - *Postazione CDF (`:CDFWorkstation`):* Risorsa hardware desktop del CDF che esegue nel browser l'*Applicazione Web CDF* (Vue.js conforme a WCAG 2.1 AA) e il modulo client di decifratura E2EE. Partecipa al flusso `[F1]` (SSO + MFA verso `:UniversityIdP`), dialoga su canale cifrato dedicato con `:HSM_KMS` per l'utilizzo protetto della chiave privata del CDF (`[F3]`) e comunica su HTTPS (TLS 1.3) con `:ApplicationServer` esclusivamente tramite *Controllo Accessi e Sicurezza* (`[F1, F3, F4]`).
 
-*Server Applicativo (`:ApplicationServer`):* Nodo server cloud gestito che ospita il livello applicativo. Espone *Controllo Accessi e Sicurezza* come punto di ingresso unico per tutto il traffico in entrata — incluse sia le richieste sincrone via API Gateway (TLS 1.3) sia le connessioni persistenti WebSocket/Realtime, evitando qualsiasi bypass diretto verso il servizio Realtime — ed è responsabile di autenticazione SSO, autorizzazione RBAC (applicata anche all'handshake e ai canali di sottoscrizione Realtime), verifica che i dati sensibili transitino solo cifrati E2E, instradamento delle richieste e registrazione centralizzata di log applicativi e telemetria privi di dati riservati (minimizzati). Ospita inoltre i sottosistemi *Gestione Utente (MO\_GU)*, *Gestione CDF (MO\_GCDF)*, *Triage Guidato*, *Reportistica CUG* e *Gestione Notifiche*. Al proprio interno, *Controllo Accessi e Sicurezza* instrada le richieste (e i flussi eventi) verso `MO_GU`, `MO_GCDF`, *Triage Guidato* e *Reportistica CUG*, mentre `MO_GU` e `MO_GCDF` invocano *Gestione Notifiche* (`[F3]`). Il nodo non accede mai in chiaro ai contenuti cifrati E2EE.
+- *Server Applicativo (`:ApplicationServer`):* Nodo server cloud gestito che ospita il livello applicativo. Espone *Controllo Accessi e Sicurezza* come punto di ingresso unico per tutto il traffico in entrata — incluse sia le richieste sincrone via API Gateway (TLS 1.3) sia le connessioni persistenti WebSocket/Realtime, evitando qualsiasi bypass diretto verso il servizio Realtime — ed è responsabile di autenticazione SSO, autorizzazione RBAC (applicata anche all'handshake e ai canali di sottoscrizione Realtime), verifica che i dati sensibili transitino solo cifrati E2E, instradamento delle richieste e registrazione centralizzata di log applicativi e telemetria privi di dati riservati (minimizzati). Ospita inoltre i sottosistemi *Gestione Utente (MO\_GU)*, *Gestione CDF (MO\_GCDF)*, *Triage Guidato*, *Reportistica CUG* e *Gestione Notifiche*. Al proprio interno, *Controllo Accessi e Sicurezza* instrada le richieste (e i flussi eventi) verso `MO_GU`, `MO_GCDF`, *Triage Guidato* e *Reportistica CUG*, mentre `MO_GU` e `MO_GCDF` invocano *Gestione Notifiche* (`[F3]`). Il nodo non accede mai in chiaro ai contenuti cifrati E2EE.
 
 - *Server di Persistenza (`:PersistenceServer`):* Nodo gestito di persistenza, accessibile esclusivamente dai sottosistemi di `:ApplicationServer` su canale cifrato. Ospita *Persistenza Dati*, mantenendo la separazione logica tra anagrafica, contenuti cifrati (Segnalazioni, Bozze, Pratiche, Note CDF, allegati e copia sincronizzata del Diario cifrata e inaccessibile sia al server sia al CDF), metadati statistici non identificativi e archivio dei Servizi Territoriali (`[F2–F4]`). In particolare, *Reportistica CUG* accede ai soli metadati statistici (`[F4]`) e *Gestione Notifiche* legge i soli dati di contatto (`[F3]`). Il nodo applica il vincolo di sola lettura alle Pratiche chiuse o archiviate e alimenta i backup giornalieri cifrati verso `:AuditBackupStorage`.
 
@@ -31,7 +31,7 @@ La topologia di distribuzione di Pharos adotta un'architettura multi-livello org
 
 - *HSM/KMS istituzionale (`:HSM_KMS`) \[Esterno\]:* Servizio esterno deputato alla custodia e all'utilizzo protetto della chiave privata del CDF per la decifratura E2EE nel flusso `[F3]` (Cloud KMS hardware-backed in regione UE nell'MVP, sostituibile in esercizio con l'HSM/KMS istituzionale di Ateneo). Dialoga su canale cifrato dedicato esclusivamente con `:CDFWorkstation`, previa verifica della sessione SSO + MFA, senza esporre la chiave al livello applicativo.
 
-- *Servizio di Notifiche (`:NotificationService`) \[Esterno\]:* Servizio esterno invocato in modo asincrono da *Gestione Notifiche* (`:ApplicationServer`) su HTTPS o SMTPS/TLS nel flusso `[F3]` per il recapito di notifiche e-mail e Web Push prive di dettagli riservati sugli aggiornamenti di Stato Pratica.
+- *Servizio di Notifiche (`:NotificationService`) \[Esterno\]:* Servizio esterno invocato in modo asincrono da *Gestione Notifiche* (`:ApplicationServer`) su HTTPS o SMTPS/TLS nel flusso `[F3]` per il recapito di notifiche e-mail e Web Push prive di dettagli riservati (all'Utente sugli aggiornamenti di Stato Pratica e richieste di integrazione, e al CDF su nuove segnalazioni, integrazioni ricevute o rinunce).
 
 - *Provider IA esterno (`:ExternalAIProvider`) \[Esterno, opzionale\]:* Endpoint LLM gestito in area SEE vincolato da DPA art. 28 GDPR e policy _Zero-Retention_, invocato su HTTPS (TLS 1.3) nel flusso `[F2]` esclusivamente dall'*Adattatore Provider IA* (`:AIInferenceNode`) qualora il deployment del Modulo IA non sia _on-premise_.
 
@@ -105,7 +105,7 @@ La tabella seguente riassume la mappatura tra i nodi hardware e infrastrutturali
       [*Servizio di Notifiche* \ (`:NotificationService`) \ _\[Esterno\]_],
       [#block(breakable: false)[Gateway e-mail transazionale in area UE e servizi Push dei browser tramite Web Push API (VAPID).]],
       [#block(breakable: false)[Servizio esterno di recapito asincrono di notifiche e-mail e push.]],
-      [#block(breakable: false)[Recapito all'Utente di notifiche sugli aggiornamenti di Stato Pratica prive di dettagli riservati (`[F3]`). Invocazione asincrona su HTTPS/SMTPS (TLS 1.3) esclusivamente da *Gestione Notifiche* (`:ApplicationServer`).]],
+      [#block(breakable: false)[Recapito all'Utente (aggiornamenti di Stato Pratica e richieste di integrazione) e al CDF (nuove segnalazioni, integrazioni e rinunce) di notifiche prive di dettagli riservati (`[F3]`)). Invocazione asincrona su HTTPS/SMTPS (TLS 1.3) esclusivamente da *Gestione Notifiche* (`:ApplicationServer`).]],
 
       [*Provider IA esterno* \ (`:ExternalAIProvider`) \ _\[Esterno, opzionale\]_],
       [#block(breakable: false)[Endpoint LLM gestito in area SEE con DPA art. 28 GDPR e policy _Zero-Retention_. ]],
@@ -118,7 +118,7 @@ La tabella seguente riassume la mappatura tra i nodi hardware e infrastrutturali
 == Diagramma di deployment
 
 #figure(
-  image("../../assets/diagramma_deployment.png", width: 120%),
+  image("../../assets/diagramma_deployment.png", width: 91%),
   caption: [Diagramma di deployment di Pharos (configurazione MVP su cloud gestito UE).],
 ) <fig-deployment>
 

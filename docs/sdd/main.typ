@@ -32,7 +32,7 @@
   ("27/11/2026", "0.5", "Sviluppo della mappatura software/hardware", "Gianmarco Raimondi, Alessia D'Amico"),
   ("28/11/2026", "0.6", "Elaborazione del diagramma delle classi ristrutturato", "Gianmarco Raimondi, Leonardo Trotta, Alessia D'Amico"),
   ("28/11/2026", "0.7", "Inserimento Glossario", "Francesco Imbriaco"),
-
+  ("30/11/2026", "1.0", "Revisione finale e aggiornamento diagrammi", "Mario Senatore"),
 )
 
 #show: doc-template.with(
