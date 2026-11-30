@@ -1,6 +1,6 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
-= Relazioni con Altri Documenti <relazione_documenti>
+= Relazione con Altri Documenti <relazione_documenti>
 Il presente Test Plan Document (TPD) si colloca come elemento di raccordo tra la documentazione di analisi e progettazione della piattaforma Pharos e gli artefatti operativi di specifica, esecuzione e rendicontazione della campagna di Verifica e Convalida (V&V). Il documento non ridefinisce i requisiti del sistema, ma stabilisce le modalità con cui la conformità a ciascun documento a monte viene dimostrata in modo tracciabile e ripetibile.
 
 == Documenti di riferimento e dipendenze
@@ -48,8 +48,8 @@ La tabella seguente sintetizza le relazioni tra il Test Plan e gli altri documen
 == Gerarchia delle fonti e tracciabilità
 Per garantire coerenza durante la stesura e la valutazione dei casi di test, la risoluzione di eventuali disallineamenti tra i documenti di specifica segue una gerarchia esplicita:
 
-- *Perimetro ed esclusioni:* il SoW, la Minuta n° 7 (`C09_Minuta_2026-11-27`) e l'ADR-002 determinano quali funzionalità rientrano nella campagna di verifica dell'MVP e quali sono formalmente rimandate al rilascio a regime.
-- *Comportamento atteso (Oracolo funzionale e non funzionale):* il RAD costituisce il riferimento primario per i criteri di accettazione dei flussi `[F1]`–`[F4]` e dei vincoli trasversali (crittografia E2EE, anonimato statistico, accessibilità WCAG 2.1 AA).
-- *Implementazione tecnica dell'MVP:* in caso di divergenza tra l'architettura target descritta nell'SDD e le scelte implementative dell'MVP, prevale quanto formalizzato nell'ADR-002.
+- *Perimetro ed esclusioni:* Il SoW, la Minuta n° 7 (`C09_Minuta_2026-11-27`) e l'ADR-002 determinano quali funzionalità rientrano nella campagna di verifica dell'MVP e quali sono formalmente rimandate al rilascio a regime.
+- *Comportamento atteso (Oracolo funzionale e non funzionale):* Il RAD costituisce il riferimento primario per i criteri di accettazione dei flussi `[F1]`–`[F4]` e dei vincoli trasversali (crittografia E2EE, anonimato statistico, accessibilità WCAG 2.1 AA).
+- *Implementazione tecnica dell'MVP:* In caso di divergenza tra l'architettura target descritta nell'SDD e le scelte implementative dell'MVP, prevale quanto formalizzato nell'ADR-002.
 
 Ogni caso di test formalizzato nel *TCS* è collegato in modo biunivoco ai rispettivi identificativi di requisito del RAD e alle decisioni architetturali dell'ADR-002; gli eventuali fallimenti sono tracciati nei relativi *TIR* e consolidati nel *TSR*, garantendo la piena tracciabilità dalla specifica al giudizio finale di verifica.

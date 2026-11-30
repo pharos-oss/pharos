@@ -78,6 +78,6 @@ Il documento si rivolge al team di sviluppo e qualità, ai docenti del corso e a
 
 Il testo è strutturato per accompagnare progressivamente il lettore dalla definizione del perimetro di verifica fino alla pianificazione operativa delle campagne di test. Le prime sezioni sono organizzate come segue:
 
-- @introduzione: *Introduzione*: Introduce gli obiettivi del documento, il perimetro dell'MVP soggetto a verifica, le definizioni, i riferimenti documentali e la presente struttura.
-- @relazione_documenti: *Relazione con Altri Documenti*: Colloca il Test Plan all'interno della documentazione di progetto, esplicitando le dipendenze e la tracciabilità rispetto a SoW, RAD, SDD, DPD e ADR-002.
-- @panoramica_sistema: *Panoramica del Sistema*: Sintetizza l'architettura dell'MVP di Pharos, i componenti software coinvolti e i flussi funzionali e di sicurezza sottoposti a verifica.
+- @introduzione: *Introduzione:* Introduce gli obiettivi del documento, il perimetro dell'MVP soggetto a verifica, le definizioni, i riferimenti documentali e la presente struttura.
+- @relazione_documenti: *Relazione con Altri Documenti:* Colloca il Test Plan all'interno della documentazione di progetto, esplicitando le dipendenze e la tracciabilità rispetto a SoW, RAD, SDD, DPD e ADR-002.
+- @panoramica_sistema: *Panoramica del Sistema:* Sintetizza l'architettura dell'MVP di Pharos, i componenti software coinvolti e i flussi funzionali e di sicurezza sottoposti a verifica.
