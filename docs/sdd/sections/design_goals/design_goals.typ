@@ -36,7 +36,7 @@ La definizione degli obiettivi di design di Pharos traduce i requisiti non funzi
 - *Trasparenza, Integrità Legale e Tracciabilità (Dependability)* — Priorità Alta
   - Per contrastare la percezione di inefficacia istituzionale, la piattaforma consente all'utente di monitorare in modo chiaro lo stato di avanzamento della pratica e di consultare le note visibili del CDF.
   - A supporto dell'_accountability_, le operazioni del CDF sui dati sensibili sono registrate in un _Audit Log_ su storage WORM con verifica crittografica (_hash-chaining_), mentre le pratiche «Chiuse» o «Archiviate» sono bloccate in sola lettura a livello applicativo e di database. Lo storage WORM garantisce l'integrità tecnica contro manomissioni, ma non equivale di per sé a piena validità probatoria legale, che dipende anche da presidi procedurali e giuridici esterni (identificazione SSO, marcatura temporale e catena di custodia).
-  - L'_Audit Log_ traccia solo metadati, senza mai includere testi in chiaro: accessi del CDF, apertura/decifratura di pratiche e allegati, presa in carico, cambi di stato, note, richieste di integrazione, chiusura/archiviazione, gestione assenze ed esportazione report CUG (con _timestamp_ sincronizzato, ID operatore, ID pratica o report, azione ed esito). Per _Separation of Duties_, il CDF non può modificare né consultare il repository WORM: l'accesso in sola lettura (anch'esso tracciato) è riservato a DPO, responsabile sicurezza di Ateneo o autorità competenti su richiesta motivata. I record sono conservati secondo le policy di Ateneo (indicativamente 5 anni dalla chiusura/archiviazione), con dismissione sicura a scadenza.
+  - L'_Audit Log_ traccia solo metadati, senza mai includere testi in chiaro: accessi del CDF, apertura/decifratura di pratiche e allegati, presa in carico, cambi di stato, note, richieste di integrazione, chiusura/archiviazione, gestione assenze ed esportazione report CUG (con _timestamp_ sincronizzato, ID operatore, ID risorsa (pratica o report), azione ed esito). Per _Separation of Duties_, il CDF non può modificare né consultare il repository WORM: l'accesso in sola lettura (anch'esso tracciato) è riservato a DPO, responsabile sicurezza di Ateneo o autorità competenti su richiesta motivata. I record sono conservati secondo le policy di Ateneo (indicativamente 5 anni dalla chiusura/archiviazione), con dismissione sicura a scadenza.
 
 #v(1.5em)
 
@@ -55,7 +55,7 @@ La definizione degli obiettivi di design di Pharos traduce i requisiti non funzi
 #v(1.5em)
 
 - *Manutenibilità, Estensibilità e Contenimento dei Costi (Maintenance / Cost)* — Priorità Media
-  - L'architettura adotta una decomposizione modulare, la containerizzazione tramite Docker e pipeline automatizzate di _Continuous Integration / Continuous Deployment_ (CI/CD) per standardizzare build, test delle API e rilascio degli artefatti web (PWA Utente e Applicazione Web CDF).
+  - L'architettura adotta una decomposizione modulare, la containerizzazione tramite Docker e pipeline automatizzate di _Continuous Integration / Continuous Deployment_ (CI/CD) per standardizzare build, test delle API e rilascio degli artefatti web (Applicazione Web Utente (PWA) e Applicazione Web CDF).
   - Tale impostazione, unita al riuso di componenti istituzionali esistenti (SSO di Ateneo) e di modelli IA non addestrati _ex novo_, contiene i costi di sviluppo e consente di estendere il sistema nel tempo (ad esempio evolvendo il modulo IA o la reportistica per il CUG) con impatto minimo.
 
 #v(3em)  

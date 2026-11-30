@@ -33,7 +33,7 @@ Nella definizione dell'architettura, poiché raramente è possibile ottimizzare 
 #v(0.8em)
 
 - *Operatività Offline vs. Complessità di Sincronizzazione*
-  - *Conflitto:* Permettere la consultazione dei servizi territoriali e la registrazione cifrata di eventi nel diario in assenza di rete richiede logiche lato client più articolate sull'Applicazione Web Utente (PWA), persistenza locale sicura, code di invio differito e gestione dei conflitti.
+  - *Conflitto:* Permettere la consultazione dei servizi territoriali e la registrazione cifrata di eventi nel diario in assenza di rete richiede logiche lato client più articolate sull'Applicazione Web Utente (PWA) quali persistenza locale sicura, code di invio differito e gestione dei conflitti.
   - *Risoluzione:* Si privilegia la continuità d'uso: l'utente deve poter documentare un episodio nel momento stesso in cui accade, indipendentemente dalla copertura di rete. La maggiore complessità implementativa sul client PWA risulta pertanto pienamente giustificata.
 
 #v(0.8em)
