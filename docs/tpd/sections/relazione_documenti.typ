@@ -52,7 +52,7 @@ La tabella seguente sintetizza le relazioni tra il Test Plan e gli altri documen
 == Gerarchia delle fonti e tracciabilità
 Per garantire coerenza durante la stesura e la valutazione dei casi di test, la risoluzione di eventuali disallineamenti tra i documenti di specifica segue una gerarchia esplicita:
 
-- *Perimetro ed esclusioni:* Il SoW (Scope Statement), la Minuta n. 7 (`C09_Minuta_2026-11-27`) e l'ADR-002 determinano quali moduli e funzionalità rientrano nella campagna di verifica dell'MVP e quali sono formalmente esclusi o rimandati al rilascio a regime.
+- *Perimetro ed esclusioni:* Lo SoW (Scope Statement), la Minuta n. 7 (`C09_Minuta_2026-11-27`) e l'ADR-002 determinano quali moduli e funzionalità rientrano nella campagna di verifica dell'MVP e quali sono formalmente esclusi o rimandati al rilascio a regime.
 
 - *Comportamento atteso (Oracolo funzionale e non funzionale):* Il RAD costituisce il riferimento primario per i criteri di accettazione dei quattro flussi `[F1]`–`[F4]` e dei vincoli trasversali (crittografia E2EE e assenza di dati sensibili in chiaro, integrità delle pratiche concluse, disponibilità _offline_, anonimato statistico e accessibilità WCAG 2.1 livello AA).
 

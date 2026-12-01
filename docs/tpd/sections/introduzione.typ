@@ -130,8 +130,8 @@ Il documento si rivolge al team di sviluppo e qualità, ai docenti del corso e a
 
 Il testo è strutturato per accompagnare progressivamente il lettore dalla definizione del perimetro di verifica fino alla pianificazione operativa delle campagne di test. Le prime sezioni sono organizzate come segue:
 
-- *Introduzione* (@introduzione): Presenta gli obiettivi del piano, il perimetro e i moduli dell'MVP soggetti a verifica, le esclusioni formali, i ruoli coinvolti nella V&V, il glossario di testing e di dominio, i riferimenti documentali/tecnologici e la presente struttura.
+- @introduzione *Introduzione:* Presenta gli obiettivi del piano, il perimetro e i moduli dell'MVP soggetti a verifica, le esclusioni formali, i ruoli coinvolti nella V&V, il glossario di testing e di dominio, i riferimenti documentali/tecnologici e la presente struttura.
 
-- *Relazione con Altri Documenti* (@relazione_documenti): Colloca il TPD nell'ecosistema documentale di progetto, esplicitando le dipendenze a monte (SoW, `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos`, Minuta n. 7, `ADR-002`) e gli artefatti prodotti a valle (TCS, TIR, TSR).
+- @relazione_documenti *Relazione con Altri Documenti:* Colloca il TPD nell'ecosistema documentale di progetto, esplicitando le dipendenze a monte (SoW, `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos`, Minuta n. 7, `ADR-002`) e gli artefatti prodotti a valle (TCS, TIR, TSR).
 
-- *Panoramica del Sistema* (@panoramica_sistema): Sintetizza l'architettura Client/Server a tre livelli del SUT, lo stack tecnologico, tutti i sottosistemi funzionali e di persistenza, i ruoli applicativi, i flussi `[F1]`–`[F4]` e i confini del sistema con le relative esclusioni.
+- @panoramica_sistema *Panoramica del Sistema:* Sintetizza l'architettura Client/Server a tre livelli del SUT, lo stack tecnologico, tutti i sottosistemi funzionali e di persistenza, i ruoli applicativi, i flussi `[F1]`–`[F4]` e i confini del sistema con le relative esclusioni.
