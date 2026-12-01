@@ -16,7 +16,7 @@
 // No "Versione" row: the template adds it from the last revision-history entry.
 #let metadata = (
   ("Riferimento", "SDD_Pharos"),
-  ("Data", "19/11/2026"),
+  ("Data", "01/12/2026"),
   ("Destinatario", "Stakeholder di progetto"),
   ("Presentato da", "Team Member"),
   ("Approvato da", "Project Manager"),
