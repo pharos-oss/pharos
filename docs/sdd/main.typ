@@ -16,10 +16,10 @@
 // No "Versione" row: the template adds it from the last revision-history entry.
 #let metadata = (
   ("Riferimento", "SDD_Pharos"),
-  ("Data", "19/11/2026"),
-  ("Destinatario", ""),
-  ("Presentato da", ""),
-  ("Approvato da", ""),
+  ("Data", "01/12/2026"),
+  ("Destinatario", "Stakeholder di progetto"),
+  ("Presentato da", "Team Member"),
+  ("Approvato da", "Project Manager"),
 )
 
 // One row per change: (date, version, description, authors).
@@ -32,7 +32,7 @@
   ("27/11/2026", "0.5", "Sviluppo della mappatura software/hardware", "Gianmarco Raimondi, Alessia D'Amico"),
   ("28/11/2026", "0.6", "Elaborazione del diagramma delle classi ristrutturato", "Gianmarco Raimondi, Leonardo Trotta, Alessia D'Amico"),
   ("28/11/2026", "0.7", "Inserimento Glossario", "Francesco Imbriaco"),
-
+  ("01/12/2026", "1.0", "Revisione finale e aggiornamento diagrammi", "Mario Senatore"),
 )
 
 #show: doc-template.with(
@@ -56,11 +56,19 @@
 
 #include "sections/architettura_proposta.typ"
 
+#pagebreak(weak: true)
+
 #include "sections/system_decomposition/decomposizione_sottosistemi.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/hardware_software_mapping/descrizione_mappatura.typ"
 
+#pagebreak(weak: true)
+
 #include "sections/class_diagram/class_diagram_ristrutturato.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/glossary.typ"
 

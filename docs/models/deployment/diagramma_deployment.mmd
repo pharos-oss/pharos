@@ -55,6 +55,7 @@ subgraph NS["«cloud managed» Server Applicativo (:ApplicationServer) — Serve
   RC -->|"TLS [F4]: soli metadati"| PD
   GN -->|"TLS [F3]: soli dati di contatto"| PD
   GC -->|"HTTPS/API WORM [F3]: append-only"| AL
+  RC -->|"HTTPS/API WORM [F4]: append-only"| AL
   PD -->|"TLS: replica backup giornalieri cifrati"| BK
   TG -->|"HTTPS (TLS 1.3) [F2]: testo depurato"| IA
   IA --> AD
