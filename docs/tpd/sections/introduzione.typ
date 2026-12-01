@@ -9,7 +9,7 @@ Il Test Plan stabilisce un quadro metodologico e operativo condiviso per dimostr
 In conformità con `SDD_Pharos` (v1.0) e con l'architettura formalizzata in `ADR-002`, la campagna di testing esercita i sottosistemi dell'MVP distribuiti su tre livelli:
 - *Livello di Presentazione:* Applicazione Web Utente (PWA) e Applicazione Web CDF (Vue 3 + TypeScript, PrimeVue, Tailwind CSS, `vite-plugin-pwa`/Workbox, Dexie.js su IndexedDB e Web Crypto API).
 
-- *Livello Applicativo:* Gestione Accessi e Sicurezza (`auth-guard`, `cdf-recupera-keystore`, `log-tecnico`), Gestione Utente (`MO_GU`), Gestione CDF (`MO_GCDF`), Reportistica CUG e Gestione Notifiche (realizzati tramite Supabase Edge Functions in TypeScript/Deno e RPC PostgreSQL `SECURITY DEFINER`).
+- *Livello Applicativo:* Controllo Accessi e Sicurezza (`auth-guard`, `cdf-recupera-keystore`, `log-tecnico`), Gestione Utente (`MO_GU`), Gestione CDF (`MO_GCDF`), Reportistica CUG e Gestione Notifiche (realizzati tramite Supabase Edge Functions in TypeScript/Deno e RPC PostgreSQL `SECURITY DEFINER`).
 
 - *Livello di Persistenza e Sicurezza:* Persistenza Dati e Audit Log Immodificabile (`VoceAudit`), su database PostgreSQL (Supabase in regione UE) protetto da policy Row-Level Security (RLS) _default-deny_, trigger nativi di immutabilità, Supabase Auth, Storage privato e Realtime.
 
@@ -21,7 +21,7 @@ La campagna di testing copre l'intero perimetro applicativo e di sicurezza effet
 
 - *`[F3]`* Inoltro cifrato End-to-End, lavorazione e chiusura immutabile delle Pratiche, notifiche cieche/neutre (Realtime in-app e, su _opt-in_, e-mail) e registrazione atomica su Audit Log _append-only_ con _hash-chaining_;
 
-- *`[F4]`* Generazione ed esportazione di Report Statistici anonimizzati per il Comitato Unico di Garanzia (CUG) con applicazione delle soglie minime di anonimato.
+- *`[F4]`* Generazione ed esportazione di Report Statistici anonimizzati per il Comitato Unico di Garanzia (CUG) con applicazione delle soglie minime di anonimato e registrazione dell'esportazione sull'Audit Log.
 
 La verifica include inoltre i requisiti non funzionali critici dell'MVP (`RAD_Pharos` e `ADR-002`), tra cui la riservatezza End-to-End con assenza di dati sensibili in chiaro sul traffico di rete, nello Storage e sul database (`RNF_A_01`, fatti salvi i metadati operativi minimi e i record anonimi di `MetadatoStatistico`), l'integrità e l'immutabilità delle pratiche concluse (`RNF_A_02`), la disponibilità offline (`RNF_A_03`), il tracciamento atomico su Audit Log (`RNF_L_02`), l'hardening delle funzioni SQL `SECURITY DEFINER` (`search_path` fissato), la portabilità e residenza dati in area UE (`RNF_PK_01`) e la conformità di accessibilità WCAG 2.1 livello AA.
 

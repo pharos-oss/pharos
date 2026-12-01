@@ -58,4 +58,4 @@ Per garantire coerenza durante la stesura e la valutazione dei casi di test, la 
 
 - *Architettura e implementazione tecnica dell'MVP:* L'SDD e il DPD definiscono rispettivamente la suddivisione modulare e i vincoli progettuali di riferimento; in caso di divergenza tra l'architettura a regime descritta nell'SDD e le scelte implementative dell'MVP, prevale quanto formalizzato nell'ADR-002.
 
-Ogni caso di test formalizzato nel *TCS* è collegato in modo biunivoco ai rispettivi identificativi di requisito del RAD, ai sottosistemi dell'SDD e alle decisioni architetturali dell'ADR-002; gli eventuali fallimenti sono tracciati nei relativi *TIR* e consolidati nel *TSR*, garantendo la piena tracciabilità dalla specifica al giudizio finale di verifica.
+Ogni caso di test formalizzato nel *TCS* è collegato in modo bidirezionale ai rispettivi identificativi di requisito del RAD, ai sottosistemi dell'SDD e alle decisioni architetturali dell'ADR-002; gli eventuali fallimenti sono tracciati nei relativi *TIR* e consolidati nel *TSR*, garantendo la piena tracciabilità dalla specifica al giudizio finale di verifica.

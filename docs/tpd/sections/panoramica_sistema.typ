@@ -56,7 +56,7 @@ In coerenza con la suddivisione modulare definita nello Scope Statement e nell'S
     [Interfaccia riservata al Consigliere di Fiducia con MFA (TOTP) obbligatoria e decifratura client-side tramite keystore `RSA-OAEP`, la quale permette presa in carico, lavorazione, note interne/condivise, chiusura pratiche, gestione assenze ed esportazione report CUG.],
     [*Gestione Accessi e Sicurezza*],
     [Funzionale / Applicativo],
-    [Controllo identità e perimetro (`GestoreAccessiSicurezza`): whitelist dominio e-mail istituzionale, verifica JWT/ruolo/MFA e rate limiting (`auth-guard`), rilascio controllato del keystore CDF (`cdf-recupera-keystore`) e logging tecnico anonimo (`log-tecnico`).],
+    [Controllo identità e perimetro (`ControlloAccessiSicurezza`): whitelist dominio e-mail istituzionale, verifica JWT/ruolo/MFA e rate limiting (`auth-guard`), rilascio controllato del keystore CDF (`cdf-recupera-keystore`) e logging tecnico anonimo (`log-tecnico`).],
     [*Gestione Utente (`MO_GU`)*],
     [Funzionale / Applicativo],
     [Ciclo operativo lato utente: CRUD diretto del Diario protetto da RLS e vincoli `CHECK`, rilascio URL firmati per allegati su bucket privato (`allegati-prepara-upload`), inoltro (`segnalazione-invia`), integrazione (`segnalazione-integra`) e interruzione (`segnalazione-interrompi`).],
@@ -103,4 +103,4 @@ Per delimitare con precisione il System Under Test (SUT) e l'ambiente di verific
 
 - *Componenti e interfacce inclusi nel perimetro MVP (SUT):* Client web Vue.js (Applicazione Web Utente (PWA) e Applicazione Web CDF), servizi integrati della piattaforma Supabase (Auth, PostgREST, Edge Functions, Storage, Realtime) eseguiti in ambiente locale containerizzato (`Supabase CLI`) o su istanza cloud in area UE, e canale e-mail opzionale (_opt-in_) con mittente e oggetto neutri (simulato tramite Mailpit/Inbucket in locale e configurabile verso Brevo UE al rilascio).
 
-- *Componenti formalmente escluse dalla verifica:* Il *Modulo IA di Triage* (e il relativo sottosistema *Triage Guidato*, esclusi dall'MVP come da Minuta n. 7 e ADR-002), gli iter esterni presso le Forze dell'Ordine e le integrazioni infrastrutturali previste solo per il rilascio a regime (SSO istituzionale SAML 2.0, HSM/KMS hardware `IServizioHSM`, Object Storage WORM esterno e provisioning su VPS/SMTP di Ateneo).
+- *Componenti formalmente esclusi dalla verifica:* Il *Modulo IA di Triage* (e il relativo sottosistema *Triage Guidato*, esclusi dall'MVP come da Minuta n. 7 e ADR-002), gli iter esterni presso le Forze dell'Ordine e le integrazioni infrastrutturali previste solo per il rilascio a regime (SSO istituzionale SAML 2.0, HSM/KMS hardware `IServizioHSM`, Object Storage WORM esterno e provisioning su VPS/SMTP di Ateneo).
