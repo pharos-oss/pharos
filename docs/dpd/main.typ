@@ -9,7 +9,7 @@
   ("Data", "27/11/2026"),
   ("Destinatario", "Stakeholder di progetto"),
   ("Presentato da", "Team Member"),
-  ("Approvato da", "Project Member"),
+  ("Approvato da", "Project Manager"),
 )
 
 #let revision-history = (
