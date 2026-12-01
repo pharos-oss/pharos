@@ -25,7 +25,7 @@
 // One row per change: (date, version, description, authors).
 // The last row's version is the one shown in the footer.
 #let revision-history = (
-  ("30/11/2026", "0.1", "Stesura sezioni: introduzione, relazioni con altri documenti e panoramica del sistema del documento", "Gianmarco Raimondi, Carmine Saggese"),
+  ("30/11/2026", "0.1", "Stesura sezioni: introduzione, relazioni con altri documenti e panoramica del sistema", "Gianmarco Raimondi, Carmine Saggese, Alessia D'Amico, Francesco Imbriaco"),
 
 )
 
@@ -42,6 +42,10 @@
 
 #include "sections/introduzione.typ"
 
+#pagebreak(weak: true)
+
 #include "sections/relazione_documenti.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/panoramica_sistema.typ"
