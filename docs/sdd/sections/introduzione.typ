@@ -22,6 +22,8 @@ Il sistema Pharos è progettato per raggiungere i seguenti obiettivi, derivati d
 == Design goals
 #include "design_goals/design_goals.typ"
 
+#pagebreak()
+
 == Trade offs
 #include "design_goals/trade_offs.typ"
 

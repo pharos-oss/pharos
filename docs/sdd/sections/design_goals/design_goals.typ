@@ -38,7 +38,7 @@ La definizione degli obiettivi di design di Pharos traduce i requisiti non funzi
   - A supporto dell'_accountability_, le operazioni del CDF sui dati sensibili sono registrate in un _Audit Log_ su storage WORM con verifica crittografica (_hash-chaining_), mentre le pratiche «Chiuse» o «Archiviate» sono bloccate in sola lettura a livello applicativo e di database. Lo storage WORM garantisce l'integrità tecnica contro manomissioni, ma non equivale di per sé a piena validità probatoria legale, che dipende anche da presidi procedurali e giuridici esterni (identificazione SSO, marcatura temporale e catena di custodia).
   - L'_Audit Log_ traccia solo metadati, senza mai includere testi in chiaro: accessi del CDF, apertura/decifratura di pratiche e allegati, presa in carico, cambi di stato, note, richieste di integrazione, chiusura/archiviazione, gestione assenze ed esportazione report CUG (con _timestamp_ sincronizzato, ID operatore, ID risorsa (pratica o report), azione ed esito). Per _Separation of Duties_, il CDF non può modificare né consultare il repository WORM: l'accesso in sola lettura (anch'esso tracciato) è riservato a DPO, responsabile sicurezza di Ateneo o autorità competenti su richiesta motivata. I record sono conservati secondo le policy di Ateneo (indicativamente 5 anni dalla chiusura/archiviazione), con dismissione sicura a scadenza.
 
-#v(1.5em)
+#pagebreak()
 
 - *Usabilità e Accessibilità (End User Criteria)* — Priorità Alta
   - Le interfacce web (Applicazione Web Utente PWA e Applicazione Web CDF), conformi allo standard WCAG 2.1 livello AA, sono progettate per ridurre le barriere psicologiche e l'esitazione antecedente alla segnalazione, integrando sull'Applicazione Web Utente (PWA) strumenti di tutela immediata come il _Panic Button_ per l'oscuramento o l'uscita rapida.
@@ -65,7 +65,7 @@ La definizione degli obiettivi di design di Pharos traduce i requisiti non funzi
   - *Caricamento pratiche web CDF ($<$ 2 s):* misurato _end-to-end_ lato client dall'invio della richiesta autenticata (apertura della vista pratica o applicazione di un filtro sulla lista paginata) fino al rendering interattivo dei metadati e del testo decifrato (escluso il download _on-demand_ di allegati multimediali pesanti). Soglia di successo: 95° percentile (p95) $<$ 2 s, p99 $<=$ 3 s e tasso di errore HTTP 5xx $<$ 0,5%.
   - *Risposta del Triage IA ($<$ 5 s):* misurata _end-to-end_ lato client dalla conferma di invio del testo (lunghezza media fino a 2.500 caratteri) alla visualizzazione completa della valutazione strutturata sull'Applicazione Web Utente (PWA), includendo redazione, rete, inferenza e serializzazione. Soglia di successo: 95° percentile (p95) $<$ 5 s, p99 $<=$ 8 s e tasso di errore/timeout $<$ 1%.
 
-#v(1.5em)
+#pagebreak()
 
 La matrice seguente collega ciascun obiettivo di design ai requisiti non funzionali del RAD associati e alle principali decisioni architetturali adottate per soddisfarli.
 
