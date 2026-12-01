@@ -1,8 +1,8 @@
 # ADR-002: Architettura Tecnologica, Sicurezza, Infrastruttura, UI e Strategia di Testing per l'MVP di Pharos
 
-- **Stato:** Proposto
+- **Stato:** Approvato
 - **Autori:** Gianmarco Raimondi, Alessia D'Amico, Carmine Saggese, Francesco Imbriaco
-- **Data:** 29-11-2026
+- **Data:** 01-12-2026
 - **Riferimenti:**
   - RAD_Pharos (v1.0)
   - SDD_Pharos (v0.8)
