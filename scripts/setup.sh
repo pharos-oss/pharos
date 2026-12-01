@@ -52,7 +52,7 @@ else
 fi
 
 echo -e "${BLUE}Initializing git hooks...${NC}"
-if [ -f ".pre-commit-config.yaml" ]; then
+if [[ -f ".pre-commit-config.yaml" ]]; then
     prek install
     echo -e "${GREEN}✓ Git hooks successfully installed.${NC}"
 else
