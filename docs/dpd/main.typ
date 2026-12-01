@@ -6,7 +6,7 @@
 
 #let metadata = (
   ("Riferimento", "DPD_Pharos"),
-  ("Data", "27/11/2026"),
+  ("Data", "01/12/2026"),
   ("Destinatario", "Stakeholder di progetto"),
   ("Presentato da", "Team Member"),
   ("Approvato da", "Project Manager"),
