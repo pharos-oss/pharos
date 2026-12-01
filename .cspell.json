@@ -139,7 +139,8 @@
     "containerizzata",
     "unisa",
     "tcs",
-    "Riesecuzione"
+    "Riesecuzione",
+    "tpd"
   ],
   "ignorePaths": [
     "docs/out/**",

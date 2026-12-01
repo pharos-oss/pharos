@@ -15,7 +15,7 @@
 // Cover metadata: one row per (label, value) pair; () omits the table.
 // No "Versione" row: the template adds it from the last revision-history entry.
 #let metadata = (
-  ("Riferimento", "TPD_Pharos"),
+  ("Riferimento", "TP_Pharos"),
   ("Data", "30/11/2026"),
   ("Destinatario", ""),
   ("Presentato da", ""),
@@ -32,7 +32,7 @@
 #show: doc-template.with(
   title: "Test Plan Document",
   doc-type: "Progetto Pharos",
-  reference: "TPD_Pharos",
+  reference: "TP_Pharos",
   metadata: metadata,
   revision-history: revision-history,
   cover-logo-height: 9cm,
