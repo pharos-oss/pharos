@@ -1,6 +1,6 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
-== Adapter - Disaccoppiamento del Modulo IA di Triage <pattern_adapter>
+== Adapter - Disaccoppiamento del Modulo IA di Triage 
 
 
 === Contesto e motivazione
@@ -12,6 +12,10 @@ Si adotta il pattern *Adapter* (mediante composizione), realizzando il component
 
 
 === Struttura e partecipanti
+
+Nella Sezione 6 dell’SDD (Figura 6), Triage Guidato corrisponde a GestoreTriage, che utilizza ModuloIATriage per ottenere la Valutazione IA. A livello interno, ModuloIATriage accede al Provider IA esterno mediante IServizioIAEsterno. L’Adattatore Provider IA, già previsto nella decomposizione in sottosistemi ma non rappresentato come classe distinta nel diagramma, realizzerà tale contratto in fase di implementazione.
+
+I ruoli dei partecipanti al pattern *Adapter* sono riportati in @tab_adapter.
 
 #[
   #set par(justify: false)
@@ -30,7 +34,7 @@ Si adotta il pattern *Adapter* (mediante composizione), realizzando il component
       [*Adapter*], [Adattatore Provider IA (interno al Modulo IA di Triage)], [Traduce richieste e risposte del fornitore esterno, configura i parametri _Zero-Retention_ quando supportati e gestisce errori e _timeout_; il rispetto effettivo dei vincoli resta soggetto a DPA e verifica del provider.],
       [*Adaptee*], [Provider IA esterno], [Servizio IA gestito opzionale, operante in area SEE sotto DPA con interfaccia proprietaria.],
     ),
-  )
+  ) <tab_adapter>
 ]
 === Conseguenze e trade-off
 - *Benefici:* consente di sostituire il fornitore esterno o passare all'esecuzione _on-premise_ senza modificare Triage Guidato; confina in un unico punto la traduzione dei formati e la gestione dei _timeout_.

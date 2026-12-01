@@ -6,14 +6,15 @@
 
 #let metadata = (
   ("Riferimento", "DPD_Pharos"),
-  ("Data", "27/11/2026"),
-  ("Destinatario", ""),
-  ("Presentato da", ""),
-  ("Approvato da", ""),
+  ("Data", "01/12/2026"),
+  ("Destinatario", "Stakeholder di progetto"),
+  ("Presentato da", "Team Member"),
+  ("Approvato da", "Project Manager"),
 )
 
 #let revision-history = (
   ("27/11/2026", "0.1", "Stesura introduzione del documento e descrizione design pattern", "Carmine Saggese, Alessia D'Amico, Leonardo Trotta"),
+  ("01/12/2026", "1.0", "Revisione finale del dpd", "Leonardo Trotta"),
 )
 
 #show: doc-template.with(
@@ -28,5 +29,7 @@
 #show ref: set text(fill: blue)
 
 #include "sections/introduzione.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/design_patterns.typ"
