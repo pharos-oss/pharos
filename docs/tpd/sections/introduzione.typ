@@ -25,6 +25,19 @@ La campagna di testing copre l'intero perimetro applicativo e di sicurezza effet
 
 La verifica include inoltre i requisiti non funzionali critici dell'MVP (`RAD_Pharos` e `ADR-002`), tra cui la riservatezza End-to-End con assenza di dati sensibili in chiaro sul traffico di rete, nello Storage e sul database (`RNF_A_01`, fatti salvi i metadati operativi minimi e i record anonimi di `MetadatoStatistico`), l'integrità e l'immutabilità delle pratiche concluse (`RNF_A_02`), la disponibilità offline (`RNF_A_03`), il tracciamento atomico su Audit Log (`RNF_L_02`), l'hardening delle funzioni SQL `SECURITY DEFINER` (`search_path` fissato), la portabilità e residenza dati in area UE (`RNF_PK_01`) e la conformità di accessibilità WCAG 2.1 livello AA.
 
+== Obiettivi delle attività di testing
+Le attività di Verifica e Convalida descritte nel presente documento perseguono i seguenti obiettivi:
+
+- *Conformità ai requisiti:* accertare che ciascun requisito funzionale (`RF_GU`, `RF_GCDF`) e non funzionale (sicurezza, riservatezza, integrità, accessibilità, disponibilità offline, portabilità) del RAD compreso nel perimetro dell'MVP sia soddisfatto e coperto da almeno un caso di test.
+
+- *Coerenza con la progettazione:* verificare che l'implementazione rispetti la decomposizione in sottosistemi dell'SDD, i flussi `[F1]`–`[F4]` e i pattern del DPD (Adapter, State, Observer), tenuto conto delle deviazioni controllate formalizzate nell'ADR-002.
+
+- *Tutela dei dati sensibili:* dimostrare che backend e database trattino esclusivamente payload cifrati, che l'Audit Log sia effettivamente _append-only_ e che le pratiche chiuse siano immutabili.
+
+- *Individuazione precoce dei difetti:* rilevare i difetti al livello più basso possibile (unità, integrazione DB e API, sistema, accessibilità), così da contenerne il costo di correzione.
+
+- *Tracciabilità e criteri di uscita:* rendere ogni esito riconducibile al requisito verificato e fornire gli elementi per valutare i criteri di accettazione della campagna.
+
 == Definizioni, acronimi e abbreviazioni
 La tabella seguente raccoglie la terminologia specifica delle attività di Verifica e Convalida, integrata con gli acronimi e i concetti di dominio allineati ai glossari di `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos` e `ADR-002`.
 
@@ -92,7 +105,7 @@ La tabella seguente raccoglie la terminologia specifica delle attività di Verif
 
 - *Statement of Work (SoW / Scope Statement) – Progetto Pharos:* Documento fondativo del progetto; definisce _scope_, suddivisione modulare iniziale, vincoli, esclusioni originarie e obiettivi concordati.
 
-- *Requirements Analysis Document (`RAD_Pharos`), v1.0 (23/11/2026):* Specifica dei requisiti funzionali e non funzionali, degli scenari e dei casi d'uso costituenti l'oracolo primario per i test di sistema e di accettazione.
+- *Requirements Analysis Document (`RAD_Pharos`), v1.0:* Specifica dei requisiti funzionali e non funzionali, degli scenari e dei casi d'uso costituenti l'oracolo primario per i test di sistema e di accettazione.
 
 - *System Design Document (`SDD_Pharos`), v1.0:* Documento di progettazione architetturale del sistema e dei sottosistemi, riferimento per la definizione dei test di integrazione.
 
@@ -100,7 +113,7 @@ La tabella seguente raccoglie la terminologia specifica delle attività di Verif
 
 - *Minuta n. 7 (`C09_Minuta_2026-11-27`):* Verbale di riunione di progetto che formalizza la riduzione controllata dello _scope_ per l'MVP, rimuovendo il Modulo IA di Triage (e il relativo sottosistema Triage Guidato) per vincoli temporali.
 
-- *`ADR-002` – Architettura Tecnologica, Sicurezza, Infrastruttura, UI e Strategia di Testing per l'MVP di Pharos (29/11/2026):* Formalizza lo stack tecnologico definitivo dell'MVP, il modello crittografico e di autenticazione, le deviazioni controllate rispetto a `SDD_Pharos` e le cinque batterie di test automatizzati.
+- *`ADR-002` – Architettura Tecnologica, Sicurezza, Infrastruttura, UI e Strategia di Testing per l'MVP di Pharos:* Formalizza lo stack tecnologico definitivo dell'MVP, il modello crittografico e di autenticazione, le deviazioni controllate rispetto a `SDD_Pharos` e le cinque batterie di test automatizzati.
 
 - *Object-Oriented Software Engineering: Using UML, Patterns, and Java:* Bruegge, B., & Dutoit, A. H. (2013). Pearson, 3ª Edizione. Testo accademico adottato come linea guida metodologica per la strategia di testing e la strutturazione del Test Plan. ISBN: 978-1292024011.
 
