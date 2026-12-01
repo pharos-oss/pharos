@@ -61,6 +61,13 @@ jobs:
               break
             elif [[ "$FILE" =~ ^docs/([^/]+)/ ]]; then
               DOC_NAME="${BASH_REMATCH[1]}"
+
+              # Skip non-Typst folders that do not contain a main.typ entrypoint
+              if [ ! -f "docs/$DOC_NAME/main.typ" ]; then
+                echo "Cartella senza entrypoint Typst ignorata: docs/$DOC_NAME"
+                continue
+              fi
+
               # Allowlist validation: this name flows into GITHUB_OUTPUT, the artifact name and `just`
               if [[ ! "$DOC_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
                 echo "Nome documento non valido: $DOC_NAME" >&2
