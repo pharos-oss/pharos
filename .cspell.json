@@ -132,7 +132,15 @@
     "datepicker",
     "Certbot",
     "sanitizzazione",
-    "adr"
+    "adr",
+    "Vitest",
+    "luma",
+    "validatori",
+    "containerizzata",
+    "unisa",
+    "tcs",
+    "Riesecuzione",
+    "tpd"
   ],
   "ignorePaths": [
     "docs/out/**",
