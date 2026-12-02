@@ -154,7 +154,9 @@
     "logflare",
     "alsa",
     "tulpn",
-    "nvm"
+    "nvm",
+    "primevue",
+    "primeuix"
   ],
   "ignorePaths": [
     "docs/out/**",
