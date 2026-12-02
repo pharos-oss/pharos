@@ -49,3 +49,11 @@
 #pagebreak(weak: true)
 
 #include "sections/panoramica_sistema.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/feature_da_testare.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/pass_fail_criteria.typ"

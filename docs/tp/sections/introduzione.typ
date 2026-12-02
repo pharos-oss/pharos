@@ -135,3 +135,7 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 - @relazione_documenti *Relazione con Altri Documenti:* Colloca il TPD nell'ecosistema documentale di progetto, esplicitando le dipendenze a monte (SoW, `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos`, Minuta n. 7, `ADR-002`) e gli artefatti prodotti a valle (TCS, TIR, TSR).
 
 - @panoramica_sistema *Panoramica del Sistema:* Sintetizza l'architettura Client/Server a tre livelli del SUT, lo stack tecnologico, tutti i sottosistemi funzionali e di persistenza, i ruoli applicativi, i flussi `[F1]`–`[F4]` e i confini del sistema con le relative esclusioni.
+
+- @feature_da_testare *Feature da Testare e da Non Testare:* Definisce il perimetro _risk-based_ della campagna di V&V, dettagliando le macro-feature ad alta priorità (`FT_01`–`FT_09`) e i requisiti non funzionali critici dell'MVP inclusi nei test, insieme alle esclusioni formali motivate rispetto a `RAD_Pharos`, `SDD_Pharos`, SoW, Minuta n. 7 e `ADR-002`.
+
+- @criteri_pass_fail *Criteri di Pass/Fail:* Stabilisce i livelli di oracolo di test, gli esiti dei singoli Test Case (`PASS`, `FAIL`, `BLOCKED`), la classificazione delle severità dei difetti (`S1`–`S4`), le soglie minime di _branch coverage_ (`Vitest`, `Deno Test`) e di sicurezza (`pgTAP`), nonché i criteri oggettivi di accettazione complessiva (`Global PASS`) per il rilascio dell'MVP.

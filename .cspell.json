@@ -140,7 +140,11 @@
     "unisa",
     "tcs",
     "Riesecuzione",
-    "tpd"
+    "tpd",
+    "immodificabilità",
+    "evidenziazione",
+    "postcondizioni",
+    "esportabilità"
   ],
   "ignorePaths": [
     "docs/out/**",
