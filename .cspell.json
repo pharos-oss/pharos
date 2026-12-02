@@ -144,7 +144,9 @@
     "immodificabilità",
     "evidenziazione",
     "postcondizioni",
-    "esportabilità"
+    "esportabilità",
+    "primevue",
+    "primeuix"
   ],
   "ignorePaths": [
     "docs/out/**",
@@ -152,6 +154,10 @@
     ".github/**",
     ".gitignore",
     ".pre-commit-config.yaml",
-    "docs/sdd/assets/*.svg"
+    "docs/sdd/assets/*.svg",
+    "frontend/package-lock.json",
+    "frontend/public/**",
+    "frontend/src/assets/**",
+    "supabase/config.jsonc"
   ]
 }
