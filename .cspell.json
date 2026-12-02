@@ -156,7 +156,15 @@
     "tulpn",
     "nvm",
     "primevue",
-    "primeuix"
+    "primeuix",
+    "wslconfig",
+    "sottomodulo",
+    "pacman",
+    "sottomoduli",
+    "logflare",
+    "alsa",
+    "tulpn",
+    "nvm"
   ],
   "ignorePaths": [
     "docs/out/**",
