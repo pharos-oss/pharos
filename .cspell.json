@@ -155,6 +155,7 @@
     "alsa",
     "tulpn",
     "nvm"
+    "correlabilità"
   ],
   "ignorePaths": [
     "docs/out/**",
