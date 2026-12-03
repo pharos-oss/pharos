@@ -153,7 +153,7 @@ Per allocare le risorse di verifica sui moduli critici ad alta priorità ed evit
     [Componenti infrastrutturali previsti solo a regime. Nell'MVP la custodia delle chiavi `CDF` è realizzata tramite keystore cifrato (`PBKDF2-SHA256`) e l'immodificabilità dell'Audit Log tramite trigger PostgreSQL _append-only_ e _hash-chaining_, verificati in `FT_01` e `FT_08`.],
     [*Infrastruttura di produzione su VPS, backup di esercizio e SMTP di Ateneo*],
     [`ADR-002`, `RAD_Pharos` (`RNF_O_01`, `RNF_PK_02`)],
-    [Elevata (`RNF_O_01`) / Media (`PK`)],
+    [Elevata (`RNF_O_01`) / Media (`RNF_PK_02`)],
     [Attività sistemistiche e di esercizio fuori dal perimetro del testing software dell'MVP. La verifica si svolge in ambiente locale containerizzato (`Supabase CLI` con Mailpit/Inbucket per le e-mail) e su istanza cloud Supabase in area UE.],
     [*Applicazioni mobile native dedicate (iOS / Android)*],
     [`ADR-002`, `RAD_Pharos` (`RNF_IM_01`)],
