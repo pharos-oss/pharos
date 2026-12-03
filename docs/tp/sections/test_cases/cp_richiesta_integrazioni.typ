@@ -3,18 +3,19 @@
 == Area: Richiesta integrazioni
 Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_RIC_01`--`TF_RIC_11`) per la richiesta di integrazioni da parte del CDF (`FT_06` lato CDF, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-200`--`TC-SYS-207`.
 
-#v(0.5em)
-
 === Riferimenti architetturali e firma del metodo
 
 - *Tracciabilità documentale:* `RAD` (`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`), `SDD_Pharos` V1.0, `STD_01`, `DPD_Pharos` V1.0, `ADR-002` (`FT_06`).
-- *Firma SDD e componenti MVP:*
-  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` (delega a `Pratica.richiediIntegrazione(richiesta: Byte[])`, controllata da `GestoreAccessiSicurezza.verificaAutorizzazione(sessione, RuoloSistema.CDF)`).
-  - Edge Functions / RPC MVP: `pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
-- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`SSO + MFA` verso `:UniversityIdP`) e chiave privata CDF sbloccata tramite `:HSM_KMS` (`cdf-recupera-keystore`); pratica in stato attivo compatibile con la transizione verso `IN_ATTESA_INTEGRAZIONI`; sottosistema `Audit Log Immodificabile` (`:AuditBackupStorage`) operativo per la scrittura sincrona e vincolante (`DPD`, `RNF_L_02`).
-- *Post-condizioni:* transizione atomica della `Pratica` allo stato `IN_ATTESA_INTEGRAZIONI`; salvataggio di `richiestaCifrata` (cifrata E2EE con `DEK_Pratica`) e registrazione su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) nella stessa transazione ACID; emissione disaccoppiata della notifica cieca all'utente tramite `GestoreNotifiche.inviaNotificaStato` (`ConcreteObserver 1`).
 
-#v(0.5em)
+- *Firma SDD e componenti MVP:*
+
+  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` (delega a `Pratica.richiediIntegrazione(richiesta: Byte[])`, controllata da `GestoreAccessiSicurezza.verificaAutorizzazione(sessione, RuoloSistema.CDF)`).
+  
+  - Edge Functions / RPC MVP: `pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
+  
+- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`SSO + MFA` verso `:UniversityIdP`) e chiave privata CDF sbloccata tramite `:HSM_KMS` (`cdf-recupera-keystore`); pratica in stato attivo compatibile con la transizione verso `IN_ATTESA_INTEGRAZIONI`; sottosistema `Audit Log Immodificabile` (`:AuditBackupStorage`) operativo per la scrittura sincrona e vincolante (`DPD`, `RNF_L_02`).
+
+- *Post-condizioni:* transizione atomica della `Pratica` allo stato `IN_ATTESA_INTEGRAZIONI`; salvataggio di `richiestaCifrata` (cifrata E2EE con `DEK_Pratica`) e registrazione su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) nella stessa transazione ACID; emissione disaccoppiata della notifica cieca all'utente tramite `GestoreNotifiche.inviaNotificaStato` (`ConcreteObserver 1`).
 
 === Parametri, categorie e scelte
 

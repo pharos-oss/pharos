@@ -1,6 +1,7 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
 == Area: Invio segnalazione
+
 Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_INV_01`--`TF_INV_14`) per la composizione e l'inoltro cifrato End-to-End di una segnalazione al CDF (`FT_04`, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-100`--`TC-SYS-107`.
 
 #v(0.5em)
@@ -8,13 +9,24 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 === Riferimenti architetturali e firma del metodo
 
 - *Tracciabilità documentale:* `RAD` (`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `UC_03`, `SC_U_01`, `SC_U_06`), `SDD` (`CD_02_01`), `STD_01`, `ADR-002` (`FT_04`).
-- *Firma SDD e componenti MVP:*
-  - Classe `MO_GU`: `GestoreSegnalazione.inviaSegnalazione(tipologia: TipologiaSegnalazione, descrizioneCifrata: Ciphertext, eventiIds: UUID[], bozzaId?: UUID): Result<CodicePratica, ErroreInvio>`
-  - Edge Functions / Servizi MVP: `allegati-prepara-upload` (Storage privato con UUID opachi), `segnalazione-invia`, `notifica-invia-cieca`.
-- *Pre-condizioni:* utente autenticato con ruolo `UTENTE` su dominio istituzionale ammesso; chiave simmetrica `DEK_Pratica` generata lato client (`Web Crypto API`, AES-256-GCM) e cifrata tramite Envelope Encryption (RSA-OAEP SHA-256) per il `CDF` e per l'`UTENTE`; eventuali eventi referenziati presenti nel Diario dell'utente (`ArchivioOfflineLocale`) e non associati ad altre segnalazioni.
-- *Post-condizioni:* creazione atomica della pratica in stato `INVIATA` con payload cifrato; associazione degli eventi e degli allegati cifrati su bucket privato con nomi UUID opachi; creazione atomica del record anonimo `MetadatoStatistico` privo di chiavi esterne verso utente o pratica; eliminazione dell'eventuale bozza (`bozzaId`); emissione di notifica cieca verso il `CDF`.
 
-#v(0.5em)
+- *Firma SDD e componenti MVP:*
+
+  - Classe (`MO_GU` - `GestoreSegnalazione`):
+    ```ts
+    inviaSegnalazione(
+      tipologia: TipologiaSegnalazione,
+      descrizioneCifrata: Ciphertext,
+      eventiIds: UUID[],
+      bozzaId?: UUID
+    ): Result<CodicePratica, ErroreInvio>
+    ```
+  
+  - Edge Functions / Servizi MVP: `allegati-prepara-upload` (Storage privato con UUID opachi), `segnalazione-invia`, `notifica-invia-cieca`.
+  
+- *Pre-condizioni:* utente autenticato con ruolo `UTENTE` su dominio istituzionale ammesso; chiave simmetrica `DEK_Pratica` generata lato client (`Web Crypto API`, AES-256-GCM) e cifrata tramite Envelope Encryption (RSA-OAEP SHA-256) per il `CDF` e per l'`UTENTE`; eventuali eventi referenziati presenti nel Diario dell'utente (`ArchivioOfflineLocale`) e non associati ad altre segnalazioni.
+
+- *Post-condizioni:* creazione atomica della pratica in stato `INVIATA` con payload cifrato; associazione degli eventi e degli allegati cifrati su bucket privato con nomi UUID opachi; creazione atomica del record anonimo `MetadatoStatistico` privo di chiavi esterne verso utente o pratica; eliminazione dell'eventuale bozza (`bozzaId`); emissione di notifica cieca verso il `CDF`.
 
 === Parametri, categorie e scelte
 
@@ -108,6 +120,7 @@ Il vincolo `[IF: ha_eventi]` impedisce la generazione delle combinazioni inconsi
 #[
   #set par(justify: false)
   #set text(hyphenate: false, size: 8.5pt)
+  #set table.cell(breakable: false)
   #table(
     columns: (11%, 10%, 12%, 10%, 9%, 11%, 28%, 11%),
     ..table-style(palette-primary),

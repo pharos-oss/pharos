@@ -8,13 +8,37 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 === Riferimenti architetturali e firma del metodo 
 
 - *Tracciabilità documentale:* `RAD` (`RF_GU_07`, `RF_GCDF_03`--`RF_GCDF_06`, `RNF_A_01`, `SC_U_01`, `SC_U_03`, `UC_01`), `SDD_Pharos` V1.0 (`:NotificationService`), `DPD_Pharos` V1.0 (_Observer_), `ADR-002` (`FT_06`, notifiche cieche/neutre e semantica _opt-in_ e-mail).
-- *Firma SDD e componenti MVP:*
-  - Sottosistema `Gestione Notifiche` (`ConcreteObserver 1`): `GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica` (legge i soli dati di contatto da `AccountIstituzionale.ottieniContatto()` e invoca `IServizioNotifiche.inviaPushInApp(idUtente: String, testo: String): Boolean` e, su _opt-in_, `IServizioNotifiche.inviaEmail(destinatario: String, oggetto: String, testo: String): Boolean`).
-  - Edge Function / Canali MVP: `notifica-invia-cieca`, Supabase Realtime (in-app predefinito) e server SMTP locale Mailpit/Inbucket (e-mail su _opt-in_ esplicito dell'utente).
-- *Pre-condizioni:* transizione di stato della `Pratica` già validata ed eseguita da `GestorePratiche` (`MO_GCDF`); evento pubblicato verso gli observer composto esclusivamente da metadati operativi (`DPD`), senza esposizione di contenuti cifrati né di riferimenti parlanti a Pharos.
-- *Post-condizioni:* creazione persistente dell'entità `Notifica` (notifica cieca in-app via Supabase Realtime); invio e-mail neutra tramite `:NotificationService` / Mailpit se e solo se l'utente ha attivato esplicitamente l'_opt-in_ e-mail (`ADR-002`); isolamento di eventuali errori del servizio di notifica rispetto alla transizione di stato principale (`DPD`).
 
-#v(0.5em)
+- *Firma SDD e componenti MVP:*
+
+  - *Sottosistema (`Gestione Notifiche` - `ConcreteObserver 1`):*
+    ```ts
+    GestoreNotifiche.inviaNotificaStato(
+      idDestinatario: String,
+      tipo: String,
+      messaggioGenerico: String
+    ): Notifica
+    ```
+    Legge i soli dati di contatto tramite `AccountIstituzionale.ottieniContatto()` e invoca:
+    ```ts
+    IServizioNotifiche.inviaPushInApp(
+      idUtente: String,
+      testo: String
+    ): Boolean
+
+    // Su opt-in esplicito dell'utente:
+    IServizioNotifiche.inviaEmail(
+      destinatario: String,
+      oggetto: String,
+      testo: String
+    ): Boolean
+    ```
+  
+  - Edge Function / Canali MVP: `notifica-invia-cieca`, Supabase Realtime (in-app predefinito) e server SMTP locale Mailpit/Inbucket (e-mail su _opt-in_ esplicito dell'utente).
+  
+- *Pre-condizioni:* transizione di stato della `Pratica` già validata ed eseguita da `GestorePratiche` (`MO_GCDF`); evento pubblicato verso gli observer composto esclusivamente da metadati operativi (`DPD`), senza esposizione di contenuti cifrati né di riferimenti parlanti a Pharos.
+
+- *Post-condizioni:* creazione persistente dell'entità `Notifica` (notifica cieca in-app via Supabase Realtime); invio e-mail neutra tramite `:NotificationService` / Mailpit se e solo se l'utente ha attivato esplicitamente l'_opt-in_ e-mail (`ADR-002`); isolamento di eventuali errori del servizio di notifica rispetto alla transizione di stato principale (`DPD`).
 
 === Parametri, categorie e scelte
 
@@ -22,7 +46,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   #set par(justify: false)
   #set text(hyphenate: false)
   #table(
-    columns: (19%, 24%, 36%, 21%),
+    columns: (20%, 25%, 36%, 21%),
     ..table-style(palette-primary),
     inset: 8pt,
     align: horizon,
