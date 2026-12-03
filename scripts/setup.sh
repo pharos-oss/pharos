@@ -258,7 +258,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
                 ;;
             apt|dnf)
                 # Official Docker Engine installation script (configures official distro repo automatically)
-                curl -fsSL https://get.docker.com | sudo sh
+                curl --proto '=https' --tlsv1.2 -fsSL https://get.docker.com | sudo sh
                 ;;
             *)
                 echo -e "${RED}Cannot auto-install Docker Engine on an unknown package manager. Install dockerd manually and re-run.${NC}"
@@ -286,7 +286,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     append_shell_profile_line 'export DENO_INSTALL="$HOME/.deno"'
     register_path_dir "$HOME/.deno/bin"
     if ! has_native_cmd deno; then
-        curl -fsSL https://deno.land/install.sh | sh -s -- -y --no-modify-path
+        curl --proto '=https' --tlsv1.2 -fsSL https://deno.land/install.sh | sh -s -- -y --no-modify-path
     fi
     echo -e "${GREEN}✓ $(deno --version | sed -n '1p') installed.${NC}\n"
 
@@ -294,8 +294,8 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     if ! has_native_cmd supabase; then
         TMP_DIR="$(mktemp -d)"
         DIRECT_URL="https://github.com/supabase/cli/releases/latest/download/supabase_linux_${ARCH}.tar.gz"
-        if ! curl -fsSL "$DIRECT_URL" -o "$TMP_DIR/supabase.tar.gz"; then
-            TAR_URL="$(curl -fsSL https://api.github.com/repos/supabase/cli/releases/latest \
+        if ! curl --proto '=https' --tlsv1.2 -fsSL "$DIRECT_URL" -o "$TMP_DIR/supabase.tar.gz"; then
+            TAR_URL="$(curl --proto '=https' --tlsv1.2 -fsSL https://api.github.com/repos/supabase/cli/releases/latest \
                 | grep -oE '"browser_download_url": *"[^"]*linux_'"${ARCH}"'\.tar\.gz"' \
                 | sed -n '1p' | cut -d '"' -f 4 || true)"
             if [[ -z "$TAR_URL" ]]; then
@@ -332,7 +332,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     if ! has_native_cmd typst; then
         TMP_DIR="$(mktemp -d)"
         TYPST_URL="https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${RUST_ARCH}-unknown-linux-musl.tar.xz"
-        curl -fsSL "$TYPST_URL" -o "$TMP_DIR/typst.tar.xz"
+        curl --proto '=https' --tlsv1.2 -fsSL "$TYPST_URL" -o "$TMP_DIR/typst.tar.xz"
         tar -xJf "$TMP_DIR/typst.tar.xz" -C "$TMP_DIR"
         install -m 0755 "$TMP_DIR"/typst-*/typst "$HOME/.local/bin/typst"
         rm -rf "$TMP_DIR"
@@ -349,7 +349,7 @@ fi
 echo -e "${BLUE}Checking Node.js (LTS via nvm)...${NC}"
 export NVM_DIR="$HOME/.nvm"
 if [[ ! -s "$NVM_DIR/nvm.sh" ]]; then
-    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
+    curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
 fi
 append_shell_profile_line 'export NVM_DIR="$HOME/.nvm"'
 append_shell_profile_line '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"'
@@ -396,11 +396,12 @@ if [[ "$ENV_ONLY" == false ]]; then
     if [[ -d "$REPO_ROOT/frontend" ]]; then
         (
             cd "$REPO_ROOT/frontend"
-            npm install
+            npm ci --ignore-scripts
+            npm rebuild esbuild
             if [[ "$OS_TYPE" == "Linux" && "${PKG_MGR:-}" == "apt" ]]; then
-                npx playwright install --with-deps
+                npx --no-install playwright install --with-deps
             else
-                npx playwright install
+                npx --no-install playwright install
                 if [[ "$OS_TYPE" == "Linux" ]]; then
                     echo -e "${YELLOW}Note: On non-Debian/Ubuntu distros, ensure browser system libraries (NSS, GTK, libasound) are installed if Playwright reports missing libs.${NC}"
                 fi
