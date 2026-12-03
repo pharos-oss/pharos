@@ -76,3 +76,7 @@
 #pagebreak(weak: true)
 
 #include "sections/materiale_testing.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/casi_di_test.typ"

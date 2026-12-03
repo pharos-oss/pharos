@@ -159,7 +159,10 @@
     "versionati",
     "versionato",
     "riconnessioni",
-    "versionate"
+    "versionate",
+    "istanzia",
+    "selez.",
+    "loggato"
   ],
   "ignorePaths": [
     "docs/out/**",
