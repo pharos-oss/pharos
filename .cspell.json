@@ -157,7 +157,9 @@
     "nvm",
     "correlabilità",
     "versionati",
-    "versionato"
+    "versionato",
+    "riconnessioni",
+    "versionate"
   ],
   "ignorePaths": [
     "docs/out/**",
