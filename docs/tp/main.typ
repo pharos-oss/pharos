@@ -53,8 +53,25 @@
 
 #pagebreak(weak: true)
 
+
 #include "sections/feature_da_testare.typ"
 
 #pagebreak(weak: true)
 
 #include "sections/pass_fail_criteria.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/approccio.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/sospensione_rimessa.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/test_deliverables.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/materiale_testing.typ"
