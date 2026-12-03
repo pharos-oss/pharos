@@ -199,8 +199,10 @@
     "RIPROVABILE",
     "Audita",
     "riprovabile",
-    "lmcm"
-
+    "lmcm",
+    "istanzia",
+    "selez.",
+    "loggato"
   ],
   "ignorePaths": [
     "docs/out/**",

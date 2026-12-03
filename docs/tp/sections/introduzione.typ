@@ -148,3 +148,5 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 - @deliverable_test *Test Deliverables:* Deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`).
 
 - @materiale_testing *Materiale di Testing:*  Ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.
+
+-@casi_test *Casi di Test:* 
