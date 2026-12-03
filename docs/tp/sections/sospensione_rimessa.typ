@@ -3,7 +3,7 @@
 = Sospensione e rimessa in attività
 <criteri_sospensione_ripresa>
 
-Per evitare l'esecuzione di casi di test su build compromesse o su ambienti instabili, la campagna di V&V applica condizioni oggettive di sospensione e ripresa, coerenti con la classificazione di severità (S1–S4) e gli stati dei Test Case (PASS, FAIL, BLOCKED) definiti in (label pass criteria) .
+Per evitare l'esecuzione di casi di test su build compromesse o su ambienti instabili, la campagna di V&V applica condizioni oggettive di sospensione e ripresa, coerenti con la classificazione di severità (S1–S4) e gli stati dei Test Case (PASS, FAIL, BLOCKED) definiti in precedenza.
 
 == Condizioni di sospensione
 

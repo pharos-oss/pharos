@@ -99,7 +99,6 @@ La tabella seguente raccoglie la terminologia specifica delle attività di Verif
   [GDPR], [General Data Protection Regulation – Regolamento (UE) 2016/679 sulla protezione dei dati personali e sulla riservatezza.],
 )
 
-#pagebreak()
 
 == Riferimenti
 
@@ -123,6 +122,8 @@ La tabella seguente raccoglie la terminologia specifica delle attività di Verif
 
 - *WCAG 2.1 – Web Content Accessibility Guidelines (W3C Recommendation):* Standard di riferimento per i criteri di verifica dell'accessibilità di livello AA dell'interfaccia web. Specifiche ufficiali: #link("https://www.w3.org/TR/WCAG21/")[W3C WCAG 2.1].
 
+#pagebreak()
+
 == Panoramica del documento
 Il presente Test Plan Document (TPD) ha lo scopo di definire la strategia, l’organizzazione, gli ambienti, gli strumenti e i criteri di accettazione per le attività di Verifica e Convalida (V&V) dell’MVP della piattaforma Pharos.
 
@@ -139,3 +140,11 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 - @feature_da_testare *Feature da Testare e da Non Testare:* Definisce il perimetro _risk-based_ della campagna di V&V, dettagliando le macro-feature ad alta priorità (`FT_01`–`FT_09`) e i requisiti non funzionali critici dell'MVP inclusi nei test, insieme alle esclusioni formali motivate rispetto a `RAD_Pharos`, `SDD_Pharos`, SoW, Minuta n. 7 e `ADR-002`.
 
 - @criteri_pass_fail *Criteri di Pass/Fail:* Stabilisce i livelli di oracolo di test, gli esiti dei singoli Test Case (`PASS`, `FAIL`, `BLOCKED`), la classificazione delle severità dei difetti (`S1`–`S4`), le soglie minime di _branch coverage_ (`Vitest`, `Deno Test`) e di sicurezza (`pgTAP`), nonché i criteri oggettivi di accettazione complessiva (`Global PASS`) per il rilascio dell'MVP.
+
+- @approccio *Approccio:* Revisione del codice (analisi statica e Pull Request su GitHub), strategie per unità, integrazione e sistema (functional e acceptance testing), strumenti e regressione.
+
+- @criteri_sospensione_ripresa *Sospensione e rimessa in attività*: Condizioni misurabili di sospensione (`CS_01`–`CS_05`), gestione dei blocchi e modalità di ripresa post-risoluzione (`RR_01`–`RR_04`).
+
+- @deliverable_test *Test deliverable:* Deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`) e artefatti tecnici prodotti in CI.
+
+- @materiale_testing *Materiale di Testing:*  Ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.
