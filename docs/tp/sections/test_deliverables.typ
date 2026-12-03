@@ -34,15 +34,3 @@ In conformità allo standard *IEEE Std 829-1998*, la fase di verifica della piat
     [Consolida gli esiti della campagna sulla build candidata al rilascio: riepilogo `PASS`/`FAIL`/`BLOCKED`, copertura dei requisiti e _branch coverage_, stato dei `TIR`, eventuali `S3`/`S4` accettati, esiti WCAG 2.1 AA e prestazioni, e giudizio finale (`Global PASS` / `Global FAIL`).],
   )
 ]
-
-== Artefatti tecnici ed evidenze di esecuzione
-
-A supporto della tracciabilità e della ripetibilità delle verifiche, ogni esecuzione locale e in `GitHub Actions` produce e archivia i seguenti artefatti tecnici:
-
-- *Script di test e dati di seed:* codice sorgente versionato delle cinque suite (`Vitest`, `pgTAP`, `Deno Test`, `Playwright`, `@axe-core/playwright`), fixture di allegati sintetici e script SQL di inizializzazione del database di test.
-
-- *Log di esecuzione CI:* esiti di analisi statica, risultati per singolo Test Case associati al commit verificato e misurazioni di prestazione (Panic Button < 200 ms, caricamento `CDF` ≤ 2 s).
-
-- *Report di copertura e sicurezza DB:* metriche di _branch coverage_ (`Vitest` globale ≥ 80%, sicurezza ≥ 90%; `Deno Test` funzioni critiche ≥ 80%) e output `pgTAP` di verifica di RLS e trigger PostgreSQL.
-
-- *Evidenze E2E, E2EE e accessibilità:* trace e screenshot dei fallimenti `Playwright`, evidenze di assenza di testo in chiaro su rete/DB/Storage, report `@axe-core/playwright` (WCAG 2.1 AA) e riscontri delle verifiche manuali di accessibilità e accettazione.
