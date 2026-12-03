@@ -1,20 +1,22 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
 == Area: Chiusura formale della pratica
-Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_CHI_01`--`TF_CHI_17`) per la chiusura formale della pratica da parte del CDF (`FT_08`, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-300`--`TC-SYS-309`.
 
-#v(0.5em)
+Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_CHI_01`--`TF_CHI_17`) per la chiusura formale della pratica da parte del CDF (`FT_08`, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-300`--`TC-SYS-309`.
 
 === Riferimenti architetturali e firma del metodo
 
 - *Tracciabilità documentale:* `RAD` (`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`, `SC_CDF_03`), `SDD_Pharos` V1.0, `STD_01`, `DPD_Pharos` V1.0, `ADR-002` (`FT_08`).
-- *Firma SDD e componenti MVP:*
-  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.chiudiPratica(idPratica: String, esito: EsitoPratica, notaCifrata: Byte[]): void` (delega a `Pratica.chiudi(esito: EsitoPratica)` e istanzia `EsitoPratica` con `notaConclusivaCifrata: Byte[]`).
-  - Edge Functions / RPC MVP: `pratica-chiudi`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
-- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`SSO + MFA`) e chiave privata CDF sbloccata tramite `:HSM_KMS`; pratica in stato attivo successivo alla presa in carico (`PRESA_IN_CARICO`, `IN_LAVORAZIONE`, `IN_ATTESA_INTEGRAZIONI`); sottosistema `Audit Log Immodificabile` (`:AuditBackupStorage`) operativo per la registrazione sincrona e vincolante (`DPD`, `RNF_L_02`).
-- *Post-condizioni:* transizione atomica della `Pratica` allo stato terminale `CHIUSA`; persistenza obbligatoria di `EsitoPratica` (`esito` e `notaConclusivaCifrata`); attivazione del vincolo di sola lettura applicativo (pattern _State_, `DPD`) e di database (`solaLetturaDB == true` + trigger PostgreSQL `RNF_A_02`); registrazione sincrona su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) con hash-chaining (`hashPrecedente` -> `hashCorrente`); invio disaccoppiato di notifica cieca conclusiva tramite `GestoreNotifiche.inviaNotificaStato`.
 
-#v(0.5em)
+- *Firma SDD e componenti MVP:*
+
+  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.chiudiPratica(idPratica: String, esito: EsitoPratica, notaCifrata: Byte[]): void` (delega a `Pratica.chiudi(esito: EsitoPratica)` e istanzia `EsitoPratica` con `notaConclusivaCifrata: Byte[]`).
+  
+  - Edge Functions / RPC MVP: `pratica-chiudi`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
+  
+- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`SSO + MFA`) e chiave privata CDF sbloccata tramite `:HSM_KMS`; pratica in stato attivo successivo alla presa in carico (`PRESA_IN_CARICO`, `IN_LAVORAZIONE`, `IN_ATTESA_INTEGRAZIONI`); sottosistema `Audit Log Immodificabile` (`:AuditBackupStorage`) operativo per la registrazione sincrona e vincolante (`DPD`, `RNF_L_02`).
+
+- *Post-condizioni:* transizione atomica della `Pratica` allo stato terminale `CHIUSA`; persistenza obbligatoria di `EsitoPratica` (`esito` e `notaConclusivaCifrata`); attivazione del vincolo di sola lettura applicativo (pattern _State_, `DPD`) e di database (`solaLetturaDB == true` + trigger PostgreSQL `RNF_A_02`); registrazione sincrona su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) con hash-chaining (`hashPrecedente` -> `hashCorrente`); invio disaccoppiato di notifica cieca conclusiva tramite `GestoreNotifiche.inviaNotificaStato`.
 
 === Parametri, categorie e scelte
 

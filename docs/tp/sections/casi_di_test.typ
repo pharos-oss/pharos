@@ -1,14 +1,16 @@
 #import "../../templates/common.typ": table-style, palette-primary
+
 = Casi di Test <casi_test>
+
 La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma *Pharos*. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` V1.0) ai contratti progettuali del *System Design Document* (`SDD_Pharos` V1.0) e del *Design Pattern Document* (`DPD_Pharos` V1.0).
 
 L'adozione del metodo *Category-Partition* per la derivazione dei *Test Frame* consente di:
 
-- garantire una copertura strutturata e riproducibile delle partizioni di input valide, dei valori limite e delle condizioni d'errore.
+- Garantire una copertura strutturata e riproducibile delle partizioni di input valide, dei valori limite e delle condizioni d'errore.
 
-- eliminare a priori le combinazioni di input semanticamente inconsistenti mediante vincoli espliciti tra partizioni.
+- Eliminare a priori le combinazioni di input semanticamente inconsistenti mediante vincoli espliciti tra partizioni.
 
-- ridurre la ridondanza dei casi di test eseguibili (`TC-SYS-*`), assicurando che ogni condizione di errore sia isolata e verificata puntualmente senza mascheramenti.
+- Ridurre la ridondanza dei casi di test eseguibili (`TC-SYS-*`), assicurando che ogni condizione di errore sia isolata e verificata puntualmente senza mascheramenti.
 
 == Convenzioni di formalizzazione e criteri di completamento
 
@@ -17,6 +19,7 @@ Per ogni area funzionale sottoposta a specifica, la derivazione dei *Test Frame*
 1. *Riferimenti architetturali e contratto del metodo:* tracciabilità verso requisiti `RAD`, sottosistemi e firme del Class Diagram ristrutturato (`SDD_Pharos` V1.0), pattern architetturali (`DPD_Pharos` V1.0), componenti implementativi MVP (`ADR-002`), pre-condizioni e post-condizioni.
 
 2. *Tabella di partizionamento (`Parametri`, `Categorie`, `Scelte`, `Vincoli`):* scomposizione degli input e dello stato di contesto in partizioni disgiunte annotate mediante:
+
    - `[ERROR]`: scelta che rappresenta una condizione di input non valida, uno stato non ammesso o un guasto di dipendenza critica; ciascuna scelta `[ERROR]` è esercitata singolarmente mantenendo validi i restanti parametri (_Single-Error partitioning_).
 
    - `[PROPERTY: <nome>]`: proprietà booleana associata a una scelta valida che attiva o vincola scelte di altri parametri.
@@ -27,11 +30,11 @@ Per ogni area funzionale sottoposta a specifica, la derivazione dei *Test Frame*
 
 Una specifica di area è considerata completa al soddisfacimento congiunto dei seguenti criteri:
 
-- definizione completa di parametri, categorie, scelte, annotazioni (`[ERROR]`, `[PROPERTY]`, `[IF]`) e *Test Frame* con relativo oracolo.
+- Definizione completa di parametri, categorie, scelte, annotazioni (`[ERROR]`, `[PROPERTY]`, `[IF]`) e *Test Frame* con relativo oracolo.
 
-- assenza totale di combinazioni inconsistenti e univocità dei codici identificativi `TF_*` e `TC-SYS-*`.
+- Assenza totale di combinazioni inconsistenti e univocità dei codici identificativi `TF_*` e `TC-SYS-*`.
 
-- piena coerenza tra i parametri/vincoli modellati nei test, i requisiti del `RAD` e le firme dei metodi progettate in `SDD_Pharos` V1.0 e `DPD_Pharos` V1.0.
+- Piena coerenza tra i parametri/vincoli modellati nei test, i requisiti del `RAD` e le firme dei metodi progettate in `SDD_Pharos` V1.0 e `DPD_Pharos` V1.0.
 
 #pagebreak(weak: true)
 
