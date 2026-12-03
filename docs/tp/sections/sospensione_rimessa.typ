@@ -1,7 +1,6 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
-= Sospensione e rimessa in attività
-<criteri_sospensione_ripresa>
+= Sospensione e rimessa in attività <criteri_sospensione_ripresa>
 
 Per evitare l'esecuzione di casi di test su build compromesse o su ambienti instabili, la campagna di V&V applica condizioni oggettive di sospensione e ripresa, coerenti con la classificazione di severità (S1–S4) e gli stati dei Test Case (PASS, FAIL, BLOCKED) definiti in precedenza.
 
@@ -19,10 +18,10 @@ L'esecuzione della campagna (o della fase attiva) è sospesa al verificarsi di a
     inset: 7pt,
     align: horizon,
     table.header(
-      [ID],
-      [Condizione],
-      [Soglia Oggettiva e Misurabile],
-      [Ambito Sospeso],
+      [*ID*],
+      [*Condizione*],
+      [*Soglia Oggettiva e Misurabile*],
+      [*Ambito Sospeso*],
     ),
     [*CS_01*],
     [Difetto bloccante di sicurezza o integrità],
@@ -60,10 +59,10 @@ Le attività sospese riprendono esclusivamente al soddisfacimento di tutti i req
     inset: 7pt,
     align: horizon,
     table.header(
-      [ID],
-      [Requisito di Ripresa],
-      [Condizione Oggettiva di Verifica],
-      [Criteri Risolti],
+      [*ID*],
+      [*Requisito di Ripresa*],
+      [*Condizione Oggettiva di Verifica*],
+      [*Criteri Risolti*],
     ),
     [*RR_01*],
     [Risoluzione e verifica dei TIR bloccanti],
