@@ -154,8 +154,9 @@
     "logflare",
     "alsa",
     "tulpn",
-    "nvm"
-    "correlabilità"
+    "nvm",
+    "correlabilità",
+    "axecore"
   ],
   "ignorePaths": [
     "docs/out/**",
