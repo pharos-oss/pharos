@@ -164,7 +164,10 @@
     "logflare",
     "alsa",
     "tulpn",
-    "nvm"
+    "nvm",
+    "jsonpath",
+    "clobber",
+    "versionamento"
   ],
   "ignorePaths": [
     "docs/out/**",

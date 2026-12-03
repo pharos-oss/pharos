@@ -20,8 +20,9 @@ build-all:
     @mkdir -p docs/out
     @echo "Compilazione massiva di tutti i documenti in corso..."
     @set -e; for file in docs/*/main.typ; do \
-        nome_doc=$(basename $(dirname "$file")); \
-        typst compile --root . "$file" docs/out/"$nome_doc".pdf; \
+        [ -f "$file" ] || continue; \
+        nome_doc=$(basename "$(dirname "$file")"); \
+        typst compile --root . "$file" "docs/out/$nome_doc.pdf"; \
         echo "✓ $nome_doc.pdf generato"; \
     done
     @echo "Tutti i documenti sono stati compilati"
@@ -42,4 +43,4 @@ lint:
 watch $doc:
     @mkdir -p docs/out
     @echo "Modalità watch avviata per '$doc' (Premi Ctrl+C per uscire)..."
-    typst watch "docs/$doc/main.typ" "docs/out/$doc.pdf"
+    typst watch --root . "docs/$doc/main.typ" "docs/out/$doc.pdf"

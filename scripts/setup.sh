@@ -8,11 +8,16 @@
 #   - WSL2 (Ubuntu/Linux): configures systemd + native Docker Engine + full toolchain.
 #   - Native Linux (universal): supports apt, dnf, pacman, zypper + native Docker Engine +
 #     full toolchain + automatic PATH persistence for non-package-manager binaries.
-#   - Cross-platform: Node.js LTS managed uniformly via nvm.
+#   - Cross-platform: Node.js managed uniformly via nvm (aligned with CI/CD).
 # =====================================
 
-# Pinned Typst version for Linux static binary (keep aligned with docs/ templates)
+# Pinned tool versions (keep aligned with .github/workflows/ci.yml and cd-release.yml)
 TYPST_VERSION="0.15.1"
+JUST_VERSION="1.59.0"
+PREK_VERSION="0.5.11"
+SUPABASE_VERSION="3.5.0"
+NVM_VERSION="0.41.0"
+NODE_VERSION="22"
 
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
@@ -21,6 +26,33 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 set -euo pipefail
+
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    echo -e "${RED}Error: Do not run setup.sh as root or with sudo.${NC}"
+    echo -e "${YELLOW}Run it as your regular user; sudo will be invoked automatically when needed.${NC}"
+    exit 1
+fi
+
+TMP_DIRS=()
+cleanup_tmp_dirs() {
+    local d
+    if [[ ${#TMP_DIRS[@]} -gt 0 ]]; then
+        for d in "${TMP_DIRS[@]}"; do
+            [[ -n "$d" && -d "$d" ]] && rm -rf "$d"
+        done
+    fi
+}
+trap cleanup_tmp_dirs EXIT
+
+# Expose previously installed user-local tool directories on re-runs before shell reload
+for extra_dir in "$HOME/.local/bin" "$HOME/.deno/bin" "$HOME/.cargo/bin"; do
+    if [[ -d "$extra_dir" ]]; then
+        case ":$PATH:" in
+            *":$extra_dir:"*) ;;
+            *) export PATH="$extra_dir:$PATH" ;;
+        esac
+    fi
+done
 
 ENV_ONLY=false
 for arg in "$@"; do
@@ -204,14 +236,14 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     mkdir -p "$HOME/.local/bin"
     register_path_dir "$HOME/.local/bin"
 
-    echo -e "${BLUE}[1/6] Installing base system dependencies, Git LFS, and Liberation Sans font...${NC}"
+    echo -e "${BLUE}[1/6] Installing base system dependencies, Git LFS, and Liberation fonts...${NC}"
     case "$PKG_MGR" in
         apt)
             sudo apt-get update -qq
             sudo apt-get install -y -qq ca-certificates curl gnupg git git-lfs unzip tar xz-utils build-essential fontconfig fonts-liberation
             ;;
         dnf)
-            sudo dnf install -y -q ca-certificates curl gnupg2 git git-lfs unzip tar xz gcc gcc-c++ make fontconfig liberation-sans-fonts
+            sudo dnf install -y -q ca-certificates curl gnupg2 git git-lfs unzip tar xz gcc gcc-c++ make fontconfig liberation-sans-fonts liberation-serif-fonts liberation-mono-fonts
             ;;
         pacman)
             sudo pacman -Syu --noconfirm --needed ca-certificates curl gnupg git git-lfs unzip tar xz base-devel fontconfig ttf-liberation
@@ -220,7 +252,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
             sudo zypper --non-interactive install ca-certificates curl gpg2 git git-lfs unzip tar xz gcc gcc-c++ make fontconfig liberation-fonts
             ;;
         *)
-            echo -e "${YELLOW}Warning: Unrecognized package manager. Ensure curl, git, git-lfs, unzip, tar, xz, build tools, and Liberation Sans font are installed.${NC}"
+            echo -e "${YELLOW}Warning: Unrecognized package manager. Ensure curl, git, git-lfs, unzip, tar, xz, build tools, and Liberation fonts are installed.${NC}"
             ;;
     esac
     if has_native_cmd git-lfs; then
@@ -229,7 +261,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     if command -v fc-cache &> /dev/null; then
         fc-cache -f
     fi
-    echo -e "${GREEN}✓ Base dependencies, Git LFS, and Liberation Sans font ready.${NC}\n"
+    echo -e "${GREEN}✓ Base dependencies, Git LFS, and Liberation fonts ready.${NC}\n"
 
     # WSL2-specific configuration
     if [[ "$IS_WSL" == true ]]; then
@@ -290,37 +322,36 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     fi
     echo -e "${GREEN}✓ $(deno --version | sed -n '1p') installed.${NC}\n"
 
-    echo -e "${BLUE}[4/6] Checking Supabase CLI (universal Linux binary)...${NC}"
+    echo -e "${BLUE}[4/6] Checking Supabase CLI v${SUPABASE_VERSION} (universal Linux binary)...${NC}"
     if ! has_native_cmd supabase; then
         TMP_DIR="$(mktemp -d)"
-        DIRECT_URL="https://github.com/supabase/cli/releases/latest/download/supabase_linux_${ARCH}.tar.gz"
+        TMP_DIRS+=("$TMP_DIR")
+        DIRECT_URL="https://github.com/supabase/cli/releases/download/v${SUPABASE_VERSION}/supabase_linux_${ARCH}.tar.gz"
         if ! curl --proto '=https' --tlsv1.2 -fsSL "$DIRECT_URL" -o "$TMP_DIR/supabase.tar.gz"; then
-            TAR_URL="$(curl --proto '=https' --tlsv1.2 -fsSL https://api.github.com/repos/supabase/cli/releases/latest \
+            TAR_URL="$(curl --proto '=https' --tlsv1.2 -fsSL "https://api.github.com/repos/supabase/cli/releases/tags/v${SUPABASE_VERSION}" \
                 | grep -oE '"browser_download_url": *"[^"]*linux_'"${ARCH}"'\.tar\.gz"' \
                 | sed -n '1p' | cut -d '"' -f 4 || true)"
             if [[ -z "$TAR_URL" ]]; then
-                rm -rf "$TMP_DIR"
-                echo -e "${RED}Failed to resolve Supabase CLI tarball for linux_${ARCH}.${NC}"
+                echo -e "${RED}Failed to resolve Supabase CLI v${SUPABASE_VERSION} tarball for linux_${ARCH}.${NC}"
                 exit 1
             fi
-            curl -fsSL "$TAR_URL" -o "$TMP_DIR/supabase.tar.gz"
+            curl --proto '=https' --tlsv1.2 -fsSL "$TAR_URL" -o "$TMP_DIR/supabase.tar.gz"
         fi
         tar -xzf "$TMP_DIR/supabase.tar.gz" -C "$TMP_DIR"
         install -m 0755 "$TMP_DIR/supabase" "$HOME/.local/bin/supabase"
-        rm -rf "$TMP_DIR"
     fi
     echo -e "${GREEN}✓ Supabase CLI $(supabase --version) installed.${NC}\n"
 
-    echo -e "${BLUE}[5/6] Checking just and prek...${NC}"
+    echo -e "${BLUE}[5/6] Checking just v${JUST_VERSION} and prek v${PREK_VERSION}...${NC}"
     if ! has_native_cmd just; then
         curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh \
-            | bash -s -- --to "$HOME/.local/bin"
+            | bash -s -- --tag "$JUST_VERSION" --to "$HOME/.local/bin"
     fi
     if [[ -x "$HOME/.cargo/bin/prek" ]]; then
         register_path_dir "$HOME/.cargo/bin"
     fi
     if ! has_native_cmd prek; then
-        curl --proto '=https' --tlsv1.2 -LsSf https://github.com/j178/prek/releases/latest/download/prek-installer.sh \
+        curl --proto '=https' --tlsv1.2 -LsSf "https://github.com/j178/prek/releases/download/v${PREK_VERSION}/prek-installer.sh" \
             | PREK_INSTALL_DIR="$HOME/.local/bin" PREK_NO_MODIFY_PATH=1 sh
         if [[ -x "$HOME/.cargo/bin/prek" && ! -x "$HOME/.local/bin/prek" ]]; then
             register_path_dir "$HOME/.cargo/bin"
@@ -331,11 +362,11 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     echo -e "${BLUE}[6/6] Checking Typst v${TYPST_VERSION} (official static Linux binary)...${NC}"
     if ! has_native_cmd typst; then
         TMP_DIR="$(mktemp -d)"
+        TMP_DIRS+=("$TMP_DIR")
         TYPST_URL="https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${RUST_ARCH}-unknown-linux-musl.tar.xz"
         curl --proto '=https' --tlsv1.2 -fsSL "$TYPST_URL" -o "$TMP_DIR/typst.tar.xz"
         tar -xJf "$TMP_DIR/typst.tar.xz" -C "$TMP_DIR"
         install -m 0755 "$TMP_DIR"/typst-*/typst "$HOME/.local/bin/typst"
-        rm -rf "$TMP_DIR"
     fi
     echo -e "${GREEN}✓ $(typst --version) installed.${NC}\n"
 else
@@ -344,12 +375,12 @@ else
 fi
 
 # =====================================
-# Cross-platform Node.js Setup (LTS via nvm)
+# Cross-platform Node.js Setup (via nvm v0.41.0)
 # =====================================
-echo -e "${BLUE}Checking Node.js (LTS via nvm)...${NC}"
+echo -e "${BLUE}Checking Node.js (via nvm v${NVM_VERSION})...${NC}"
 export NVM_DIR="$HOME/.nvm"
 if [[ ! -s "$NVM_DIR/nvm.sh" ]]; then
-    curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
+    curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh" | PROFILE=/dev/null bash
 fi
 append_shell_profile_line 'export NVM_DIR="$HOME/.nvm"'
 append_shell_profile_line '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"'
@@ -359,17 +390,22 @@ set +u
 # shellcheck disable=SC1091
 source "$NVM_DIR/nvm.sh"
 
-NEED_NODE=true
-if has_native_cmd node; then
-    NODE_MAJOR="$(node -v | sed -E 's/^v([0-9]+).*/\1/')"
-    if [[ "$NODE_MAJOR" -ge 20 ]]; then
-        NEED_NODE=false
+if [[ -f "$REPO_ROOT/.nvmrc" ]]; then
+    nvm install
+    nvm use > /dev/null
+else
+    NEED_NODE=true
+    if has_native_cmd node; then
+        NODE_MAJOR="$(node -v | sed -E 's/^v([0-9]+).*/\1/')"
+        if [[ "$NODE_MAJOR" -ge "$NODE_VERSION" ]]; then
+            NEED_NODE=false
+        fi
     fi
-fi
-if [[ "$NEED_NODE" == true ]]; then
-    nvm install --lts
-    nvm alias default 'lts/*'
-    nvm use default > /dev/null
+    if [[ "$NEED_NODE" == true ]]; then
+        nvm install "$NODE_VERSION"
+        nvm alias default "$NODE_VERSION"
+        nvm use default > /dev/null
+    fi
 fi
 set -u
 echo -e "${GREEN}✓ Node.js $(node -v) installed.${NC}\n"
