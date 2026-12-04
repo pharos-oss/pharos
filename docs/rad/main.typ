@@ -35,6 +35,7 @@
   ("20/11/2026", "0.8", "Inserimento dei mockup e dei diagrammi navigazionali", "Francesco Imbriaco, Alessia D'Amico, Carmine Saggese, Leonardo Trotta"),
   ("20/11/2026", "0.9", "Inserimento del glossario", "Gianmarco Raimondi"),
   ("23/11/2026", "1.0", "Revisione finale", "Tutti i TM"),
+  ("04/12/2026", "1.1", "Allineamento dello statechart STD_01 alle notifiche di RF_GU_07", "Francesco Imbriaco"),
 )
 
 #show: doc-template.with(

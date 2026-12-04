@@ -97,6 +97,9 @@ La tabella seguente raccoglie la terminologia specifica delle attività di Verif
   [VPS / SMTP], [Virtual Private Server / Simple Mail Transfer Protocol – infrastruttura server e servizio di posta elettronica istituzionale previsti al rilascio a regime.],
   [WCAG 2.1 AA], [Web Content Accessibility Guidelines 2.1 (livello AA) – standard W3C di riferimento per la verifica dell'accessibilità dell'interfaccia web.],
   [GDPR], [General Data Protection Regulation – Regolamento (UE) 2016/679 sulla protezione dei dati personali e sulla riservatezza.],
+  [Test Frame], [Combinazione di scelte (una per categoria) ricavata con il metodo Category-Partition, corredata dall'oracolo atteso e mappata sui Test Case di sistema (`TC-SYS-*`).],
+  [Category-Partition], [Metodo di derivazione dei test che scompone input e stato di contesto in parametri, categorie e scelte, annotate con `[ERROR]`, `[PROPERTY]` e `[IF]`, per generare sistematicamente i Test Frame.],
+  [`TF_*` / `TC-SYS-*`], [Codici dei Test Frame (`TF_<AREA>_<NN>`) e dei Test Case di sistema (`TC-SYS-<NNN>`) formalizzati nella sezione Casi di Test.],
 )
 
 
