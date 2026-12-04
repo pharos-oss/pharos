@@ -27,7 +27,7 @@ I test di integrazione verificano le interfacce, le transazioni ACID e i confini
 
 == Test di Sistema: Functional Testing e Acceptance Testing 
 
-I testi di sistema, validano il System Under Test (SUT) integrato (PWA/CDF ↔ Edge Functions ↔ PostgreSQL/Auth/Storage/Realtime ↔ SMTP locale) lungo l'intero stack applicativo in due momenti complementari:
+I test di sistema, validano il System Under Test (SUT) integrato (PWA/CDF ↔ Edge Functions ↔ PostgreSQL/Auth/Storage/Realtime ↔ SMTP locale) lungo l'intero stack applicativo in due momenti complementari:
 
 - *Functional Testing:* esecuzione automatizzata multi-browser (*Black-Box*) lungo i flussi `[F1]`–`[F4]` e le feature `FT_01`–`FT_09` su percorsi nominali, alternativi e di errore, affiancata da:
 
