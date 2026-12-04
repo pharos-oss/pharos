@@ -145,6 +145,6 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 
 - @criteri_sospensione_ripresa *Sospensione e rimessa in attività:* Condizioni misurabili di sospensione (`CS_01`–`CS_04`), gestione dei blocchi e modalità di ripresa post-risoluzione (`RR_01`–`RR_03`).
 
-- @deliverable_test *Test Deliverables:* Deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`) e artefatti tecnici prodotti in CI.
+- @deliverable_test *Test Deliverables:* Deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`).
 
 - @materiale_testing *Materiale di Testing:*  Ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.

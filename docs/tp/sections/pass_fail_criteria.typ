@@ -15,6 +15,7 @@ In coerenza con la gerarchia delle fonti stabilita in @relazione_documenti, l'or
 - *Oracolo tecnico e di sicurezza dell'MVP (`ADR-002`):* prevale sulle specifiche a regime dell'SDD per le deviazioni controllate dell'MVP e fissa i parametri verificabili in modo oggettivo (algoritmi `AES-256-GCM`, `RSA-OAEP` SHA-256 e `PBKDF2-SHA256`, policy RLS _default-deny_, trigger _append-only_ e _hash-chaining_ su `VoceAudit`, soglie minime di anonimato CUG, Panic Button inferiore a 200 ms, conformità WCAG 2.1 livello AA).
 
 Sul piano operativo, ciascuna batteria di test applica specifici meccanismi di oracolo automatizzato:
+
 - *Oracoli di stato e di persistenza:* asserzioni sul contenuto di PostgreSQL (stati delle pratiche, `StoricoTransizione`, `VoceAudit`, `MetadatoStatistico`) e dell'archivio locale `IndexedDB` (`ArchivioOfflineLocale`, `sync_queue`).
 
 - *Oracoli crittografici e di confidenzialità:* ispezione automatizzata di payload HTTP, bucket Storage e righe di database per accertare l'assenza di testo in chiaro, la non esportabilità delle `CryptoKey` in RAM, l'integrità della catena di hash (`hashPrecedente` → `hashCorrente`) e l'effettiva negazione di accesso (codici HTTP `401`/`403` o zero righe restituite da RLS) per ruoli non autorizzati.
@@ -123,11 +124,14 @@ La campagna di verifica dell'MVP di Pharos è dichiarata *superata (Global PASS)
     [*Difetti aperti (TIR) per severità*],
     [*0* `S1`, *0* `S2`, \ *≤ 3* `S3`],
     [Nessun difetto aperto di severità `S1 – Critico` o `S2 – Maggiore` al termine della campagna; al più 3 difetti `S3 – Minore` con _workaround_ documentato; eventuali `S4 – Cosmetico` tracciati nel *TSR*.],
-    [*Copertura strutturale (Test di Unità)*],
-    [*≥ 90%* branch (sicurezza) \ *≥ 80%* branch (logica) \ *≥ 80%* line (UI)],
-    [Copertura differenziata misurata da `Vitest`: _branch coverage_ su moduli critici di sicurezza e logica applicativa/store/validatori, _line coverage_ sui componenti UI Vue 3/PrimeVue, con *100%* di test unitari in stato `PASS`.],
+    [*Copertura strutturale (Unità e Integrazione)*],
+    [*Vitest:* ≥ 90% branch (sicurezza), ≥ 80% branch (logica), ≥ 80% line (UI) \ *pgTAP:* 100% \ *Deno Test:* ≥ 80% branch],
+    [Copertura misurata con 100% di test in stato `PASS` sulle tre suite: `Vitest` (moduli critici di sicurezza, logica applicativa e componenti UI Vue 3/PrimeVue), `pgTAP` (100% delle tabelle con policy RLS _default-deny_, trigger di immutabilità e funzioni `SECURITY DEFINER`) e `Deno Test` (≥ 80% di _branch coverage_ sulle Edge Functions critiche `auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).],
+    [*Accessibilità (WCAG 2.1 livello AA)*],
+    [0 violazioni `critical` o `serious`],
+    [Verifica automatizzata mediante `@axe-core/playwright` e controlli manuali complementari sui flussi dell'MVP; qualsiasi violazione WCAG 2.1 livello AA di impatto `critical` o `serious` è classificata `S2 – Maggiore` e risulta bloccante per il rilascio.],
     [*Prestazioni e reattività*],
-    [Panic Button *< 200 ms*; \ Caricamento CDF *≤ 2 s*],
+    [Panic Button < 200 ms; \ Caricamento CDF ≤ 2 s],
     [Misurazione automatizzata in `Playwright` del tempo di oscuramento/reindirizzamento del Panic Button (`ADR-002`) e del tempo di caricamento delle pratiche lato CDF (`RNF_P_02`).],
     [*Integrità di regressione*],
     [*100%* `PASS`],

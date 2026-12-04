@@ -2,7 +2,7 @@
 
 = Test Deliverables <deliverable_test>
 
-In conformità allo standard *IEEE Std 829-1998*, la fase di verifica della piattaforma Pharos produce quattro deliverable documentali formali, versionati nel repository Git di progetto in formato Typst e distribuiti in PDF, affiancati dagli artefatti prodotti dalle suite automatizzate in `GitHub Actions`.
+In conformità allo standard *IEEE Std 829-1998*, la fase di verifica della piattaforma Pharos produce quattro deliverable documentali formali, versionati nel repository Git di progetto in formato Typst e distribuiti in PDF.
 
 == Deliverable documentali (IEEE Std 829-1998)
 
