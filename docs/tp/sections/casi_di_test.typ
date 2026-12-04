@@ -76,7 +76,7 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     [`pratica-chiudi`, `rpc_registra_voce_audit`, trigger read-only DB],
     [*Ricezione notifiche di stato* \ (`FT_06`, flusso `[F3]`)],
     [`Gestione Notifiche` \ _Observer_ (`ConcreteObserver 1`)],
-    [`GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica` \ (`IServizioNotifiche.inviaEmail`, `inviaPushInApp`); invocato solo alle transizioni verso `PRESA_IN_CARICO` e `IN_ATTESA_INTEGRAZIONI` (`STD_01`)],
+    [`GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica` \ (`IServizioNotifiche.inviaEmail`, `inviaPushInApp`); invocato a ogni cambio di stato (`RF_GU_07`, `STD_01`)],
     [`RF_GU_07`, `RF_GCDF_03`--`06`, `RNF_A_01`, `SC_U_01`, `SC_U_03`],
     [`notifica-invia-cieca`, Supabase Realtime, Mailpit/SMTP (_opt-in_)],
   )
