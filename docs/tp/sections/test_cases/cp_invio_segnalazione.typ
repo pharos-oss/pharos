@@ -2,26 +2,26 @@
 
 == Area: Invio segnalazione
 
-Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_INV_01`--`TF_INV_14`) per la composizione e l'inoltro cifrato End-to-End di una segnalazione al CDF (`FT_04`, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-100`--`TC-SYS-107`.
+Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_INV_01`--`TF_INV_15`) per la composizione e l'inoltro cifrato End-to-End di una segnalazione al CDF (`FT_04`, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-100`--`TC-SYS-108`.
 
 #v(0.5em)
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD` (`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `UC_03`, `SC_U_01`, `SC_U_06`), `SDD` (`CD_02_01`), `STD_01`, `ADR-002` (`FT_04`).
+- *Tracciabilità documentale:* `RAD` (`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `RNF_U_02`, `UC_03`, `SC_U_01`, `SC_U_06`), `SDD_Pharos` V1.0 (`CD_02_01`), `STD_01`, `TP_Pharos`, `ADR-002` (`FT_04`).
 
 - *Firma SDD e componenti MVP:*
 
   - Classe (`MO_GU` - `GestoreSegnalazione`):
     ```ts
     inviaSegnalazione(
-      tipologia: TipologiaSegnalazione,
-      descrizioneCifrata: Ciphertext,
-      eventiIds: UUID[],
-      bozzaId?: UUID
-    ): Result<CodicePratica, ErroreInvio>
+      datiCifrati: Byte[],
+      metadati: MetadatoStatistico,
+      allegati: List<Allegato>
+    ): Segnalazione
     ```
-  
+    Il payload `datiCifrati` è prodotto lato client da `GestoreCifraturaClient.cifraE2EE` e comprende descrizione ed eventi del diario selezionati; `tipologia` e gli altri dati statistici anonimi viaggiano in `metadati`. `eventiIds` e `bozzaId` descrivono il contesto di composizione lato client (`ArchivioOfflineLocale`) e non sono argomenti del metodo.
+
   - Edge Functions / Servizi MVP: `allegati-prepara-upload` (Storage privato con UUID opachi), `segnalazione-invia`, `notifica-invia-cieca`.
   
 - *Pre-condizioni:* utente autenticato con ruolo `UTENTE` su dominio istituzionale ammesso; chiave simmetrica `DEK_Pratica` generata lato client (`Web Crypto API`, AES-256-GCM) e cifrata tramite Envelope Encryption (RSA-OAEP SHA-256) per il `CDF` e per l'`UTENTE`; eventuali eventi referenziati presenti nel Diario dell'utente (`ArchivioOfflineLocale`) e non associati ad altre segnalazioni.
@@ -44,7 +44,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       [*Scelte*],
       [*Vincoli / Annotazioni*],
     ),
-    [*`tipologia`*],
+    [*`tipologia` (in `metadati`)*],
     [Selezione della tipologia di segnalazione],
     [
       - Valida (selezionata tra le tipologie previste)
@@ -54,7 +54,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - --
       - `[ERROR]`
     ],
-    [*`descrizioneCifrata`*],
+    [*`descrizione` (in `datiCifrati`)*],
     [Contenuto testuale della descrizione],
     [
       - Compilata (testo non vuoto cifrato client-side con `DEK_Pratica`)
@@ -87,6 +87,16 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
     [
       - --
       - `[IF: ha_eventi]`
+    ],
+    [*Cifratura del payload*],
+    [Forma di `datiCifrati` ricevuto dal server (`GestoreAccessiSicurezza.verificaTransitoCifrato`)],
+    [
+      - Payload cifrato E2EE (`Byte[]` opaco)
+      - Payload in chiaro o non conforme al formato cifrato
+    ],
+    [
+      - --
+      - `[ERROR]`
     ],
     [*`bozzaId`*],
     [Origine della compilazione],
@@ -136,7 +146,7 @@ Il vincolo `[IF: ha_eventi]` impedisce la generazione delle combinazioni inconsi
       [*Oracolo atteso*],
       [*Test Case*],
     ),
-    [*`TF_INV_01`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova], [Stato `INVIATA`, codice pratica generato, payload cifrato su DB (`RNF_A_01`), `MetadatoStatistico` anonimo creato, notifica cieca al CDF (da confermare `0` eventi con `SC_U_01`).], [`TC-SYS-100`],
+    [*`TF_INV_01`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova], [Stato `INVIATA`, codice pratica generato, payload cifrato su DB (`RNF_A_01`), `MetadatoStatistico` anonimo creato, notifica cieca al CDF (da confermare con il PM: invio con `0` eventi, `SC_U_01`).], [`TC-SYS-100`],
     [*`TF_INV_02`*], [Valida], [Compilata], [`0`], [Nessuno], [Bozza], [Come `TF_INV_01`; bozza cifrata eliminata dopo l'invio e assente dall'elenco bozze.], [`TC-SYS-103`],
     [*`TF_INV_03`*], [Valida], [Compilata], [`1`], [Nessuno], [Nuova], [Come `TF_INV_01`; evento associato alla segnalazione in forma cifrata.], [`TC-SYS-101`],
     [*`TF_INV_04`*], [Valida], [Compilata], [`1`], [Nessuno], [Bozza], [Come `TF_INV_03`; bozza cifrata eliminata dopo l'invio.], [`TC-SYS-103`],
@@ -150,5 +160,6 @@ Il vincolo `[IF: ha_eventi]` impedisce la generazione delle combinazioni inconsi
     [*`TF_INV_12`*], [Valida], [Vuota `[ERROR]`], [`0`], [Nessuno], [Nuova], [Invio bloccato, nessuna riga creata su DB, errore accessibile su descrizione, dati preservati.], [`TC-SYS-105`],
     [*`TF_INV_13`*], [Valida], [Compilata], [Già usato `[ERROR]`], [Nessuno], [Nuova], [Evento rifiutato, nessuna nuova segnalazione creata, pratica esistente invariata (da confermare con PM su `RF_GU_03`).], [`TC-SYS-106`],
     [*`TF_INV_14`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova (err. `5xx` `[ERROR]`)], [Errore mostrato all'utente, dati mantenuti in bozza locale cifrata su `IndexedDB`, nessuna notifica al CDF.], [`TC-SYS-107`],
+    [*`TF_INV_15`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova (payload in chiaro `[ERROR]`)], [Payload rifiutato da `verificaTransitoCifrato`, nessuna riga creata su DB, nessuna notifica al CDF, nessun `MetadatoStatistico`.], [`TC-SYS-108`],
   )
 ]
