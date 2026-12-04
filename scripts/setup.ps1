@@ -20,40 +20,68 @@ $ColorError = "Red"
 
 $ErrorActionPreference = "Stop"
 
-function Assert-WindowsAdmin {
-    if ($env:OS -ne "Windows_NT") {
-        Write-Error "This script is intended for Windows hosts only. Run ./scripts/setup.sh on macOS or Linux."
-        exit 1
-    }
+# Force UTF-8 output from wsl.exe instead of UTF-16LE
+$env:WSL_UTF8 = "1"
 
-    $currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-    if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        Write-Error "Please run this script in PowerShell as Administrator."
-        exit 1
-    }
-}
+$script:WslRebootRequired = $false
 
-function Test-DockerDesktopWarning {
-    if (Get-Process "Docker Desktop" -ErrorAction SilentlyContinue) {
-        Write-Host "Warning: Docker Desktop is running. Pharos uses native Docker Engine inside WSL2; you can close/uninstall Docker Desktop to save 1.5-2.5 GB of RAM.`n" -ForegroundColor $ColorWarning
-    }
-}
-
-function Initialize-WslConfig {
+function Install-WslDistro {
     param(
         [Parameter(Mandatory = $true)]
-        [int]$TotalRamGB
+        [string]$Name
     )
 
-    $wslConfigPath = Join-Path $env:USERPROFILE ".wslconfig"
-    if (Test-Path $wslConfigPath) {
-        Write-Host "[OK] $wslConfigPath already exists (left unchanged).`n" -ForegroundColor $ColorSuccess
+    wsl --install -d $Name --web-download
+    if ($LASTEXITCODE -eq 3010) {
+        $script:WslRebootRequired = $true
         return
     }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Direct web download failed (exit code $LASTEXITCODE), falling back to default wsl --install..." -ForegroundColor $ColorWarning
+        wsl --install -d $Name
+        if ($LASTEXITCODE -eq 3010) {
+            $script:WslRebootRequired = $true
+            return
+        }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "Error: Installation of $Name failed (exit code $LASTEXITCODE)." -ForegroundColor $ColorError
+            exit 1
+        }
+    }
+}
 
-    # Keep 4GB cap even on 8GB hosts (WSL2 allocates memory dynamically) to avoid OOM with Supabase + Playwright
-    $memCap = "4GB"
-    $cpuCap = if ($TotalRamGB -le 8) { "2" } else { "4" }
+# Ensure execution on Windows with Administrator privileges
+if ($env:OS -ne "Windows_NT") {
+    Write-Host "Error: This script is intended for Windows hosts only. Run ./scripts/setup.sh on macOS or Linux." -ForegroundColor $ColorError
+    exit 1
+}
+
+$currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host "Error: Please run this script in PowerShell as Administrator." -ForegroundColor $ColorError
+    exit 1
+}
+
+Write-Host "Starting Windows host setup for Pharos (WSL2 + $DistroName)...`n" -ForegroundColor $ColorInfo
+
+# Warn if Docker Desktop is running (not needed with native Docker Engine in WSL2)
+if (Get-Process "Docker Desktop" -ErrorAction SilentlyContinue) {
+    Write-Host "Warning: Docker Desktop is running. Pharos uses native Docker Engine inside WSL2; you can close/uninstall Docker Desktop to save 1.5-2.5 GB of RAM.`n" -ForegroundColor $ColorWarning
+}
+
+# 1. Configure global WSL2 resource limits (.wslconfig)
+$totalRamGB = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+$wslConfigPath = Join-Path $env:USERPROFILE ".wslconfig"
+if (-not (Test-Path $wslConfigPath)) {
+    # Scale RAM cap sensibly (WSL2 allocates dynamically): keep 4GB minimum to avoid OOM with Supabase + Playwright
+    $memCap = if ($totalRamGB -le 8) {
+        "4GB"
+    } elseif ($totalRamGB -le 16) {
+        "6GB"
+    } else {
+        "8GB"
+    }
+    $cpuCap = if ($totalRamGB -le 8) { "2" } else { "4" }
 
     Write-Host "Creating $wslConfigPath (memory=$memCap, processors=$cpuCap)..." -ForegroundColor $ColorInfo
     $wslConfigContent = @"
@@ -66,231 +94,190 @@ localhostForwarding=true
 "@
     Set-Content -Path $wslConfigPath -Value $wslConfigContent -Encoding ASCII
     Write-Host "[OK] .wslconfig created.`n" -ForegroundColor $ColorSuccess
-
-    if ($TotalRamGB -le 8) {
+    if ($totalRamGB -le 8) {
         Write-Host "Tip (8GB host): Use 'supabase start --exclude studio,logflare,vector' to keep RAM usage low.`n" -ForegroundColor $ColorWarning
     }
+} else {
+    Write-Host "[OK] $wslConfigPath already exists (left unchanged).`n" -ForegroundColor $ColorSuccess
 }
 
-function Install-VsCodeWslExtension {
-    if (Get-Command code -ErrorAction SilentlyContinue) {
-        Write-Host "Installing VS Code WSL extension..." -ForegroundColor $ColorInfo
-        code --install-extension ms-vscode-remote.remote-wsl --force | Out-Null
+# 2. Install VS Code WSL extension if VS Code is available
+if (Get-Command code -ErrorAction SilentlyContinue) {
+    Write-Host "Installing VS Code WSL extension..." -ForegroundColor $ColorInfo
+    code --install-extension ms-vscode-remote.remote-wsl --force | Out-Null
+    if ($LASTEXITCODE -eq 0) {
         Write-Host "[OK] VS Code WSL extension installed.`n" -ForegroundColor $ColorSuccess
+    } else {
+        Write-Host "Warning: Failed to install VS Code WSL extension (exit code $LASTEXITCODE). You can install 'ms-vscode-remote.remote-wsl' manually later.`n" -ForegroundColor $ColorWarning
     }
 }
 
-function Install-WslDistro {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name
-    )
+# 3. Check WSL2 kernel status and whether the target Ubuntu LTS distro is installed
+$wslInstalled = $false
+$distroInstalled = $false
 
-    wsl --install -d $Name --web-download
-    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) {
-        Write-Host "Direct web download failed (exit code $LASTEXITCODE), falling back to default wsl --install..." -ForegroundColor $ColorWarning
-        wsl --install -d $Name
-        if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3010) {
-            Write-Error "Installation of $Name failed (exit code $LASTEXITCODE)."
-            exit 1
-        }
+try {
+    $null = wsl --status 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        $wslInstalled = $true
     }
+} catch {
+    $wslInstalled = $false
 }
 
-function Test-WslEnabled {
-    try {
-        $null = wsl --status 2>$null
-        return ($LASTEXITCODE -eq 0)
-    } catch {
-        return $false
-    }
-}
-
-function Test-WslDistroInstalled {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name
-    )
-
+if ($wslInstalled) {
     try {
         $rawList = wsl --list --quiet 2>$null
-        if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($rawList)) {
-            $distros = ($rawList -replace "`0", "") -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
-            return ($distros -contains $Name)
+        if ($LASTEXITCODE -eq 0 -and $rawList) {
+            $listText = (($rawList -join "`n") -replace "`0", "")
+            $distros = $listText -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
+            if ($distros -contains $DistroName) {
+                $distroInstalled = $true
+            }
         }
     } catch {
-        return $false
-    }
-
-    return $false
-}
-
-function Assert-OnlineDistroAvailable {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name
-    )
-
-    $rawOnline = wsl --list --online 2>$null
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($rawOnline)) {
-        return
-    }
-
-    $onlineLines = ($rawOnline -replace "`0", "") -split "`r?`n"
-    $pattern = "^\s*" + [regex]::Escape($Name) + "(\s|$)"
-    $distroAvailable = $onlineLines | Where-Object { $_ -match $pattern }
-    if (-not $distroAvailable) {
-        Write-Error "Distribution '$Name' was not found in 'wsl --list --online'. Update Windows/WSL or verify the distro name in setup.ps1."
-        exit 1
+        $distroInstalled = $false
     }
 }
 
-function Enable-WslFirstStage {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name
-    )
-
-    if (Test-WslEnabled) {
-        return
-    }
-
-    Write-Host "WSL2 is not enabled yet. Enabling WSL2 and installing $Name..." -ForegroundColor $ColorWarning
-    Install-WslDistro -Name $Name
+# 4. Enable WSL2 (if needed) and install the specific Ubuntu LTS distro
+if (-not $wslInstalled) {
+    Write-Host "WSL2 is not enabled yet. Enabling WSL2 and installing $DistroName..." -ForegroundColor $ColorWarning
+    Install-WslDistro -Name $DistroName
     Write-Host "`n========================================================" -ForegroundColor $ColorWarning
     Write-Host "WSL2 features enabled." -ForegroundColor $ColorWarning
     Write-Host "1. REBOOT Windows now (required to activate WSL2 virtualization)." -ForegroundColor White
-    Write-Host "2. After reboot, re-run .\scripts\setup.ps1 to install $Name and configure the environment." -ForegroundColor White
+    Write-Host "2. After reboot, re-run .\scripts\setup.ps1 to install $DistroName and configure the environment." -ForegroundColor White
     Write-Host "========================================================" -ForegroundColor $ColorWarning
     exit 0
 }
 
-function Install-MissingWslDistro {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name
-    )
-
-    if (Test-WslDistroInstalled -Name $Name) {
-        return
-    }
-
+if (-not $distroInstalled) {
     Write-Host "Updating WSL to refresh kernel and online distribution catalog..." -ForegroundColor $ColorInfo
     wsl --update
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Warning: 'wsl --update' returned exit code $LASTEXITCODE. Continuing with current WSL version..." -ForegroundColor $ColorWarning
     }
 
-    Assert-OnlineDistroAvailable -Name $Name
+    # Ensure new distros install directly as WSL2 to avoid a slow WSL1 -> WSL2 conversion
+    wsl --set-default-version 2 2>$null
 
-    Write-Host "WSL2 is active, but $Name is not installed. Installing $Name..." -ForegroundColor $ColorWarning
-    Install-WslDistro -Name $Name
+    # Verify target distro exists in the online WSL catalog before attempting installation
+    $rawOnline = wsl --list --online 2>$null
+    if ($LASTEXITCODE -eq 0 -and $rawOnline) {
+        $onlineText = (($rawOnline -join "`n") -replace "`0", "")
+        $onlineLines = $onlineText -split "`r?`n"
+        $pattern = "^\s*" + [regex]::Escape($DistroName) + "(\s|$)"
+        $distroAvailable = $onlineLines | Where-Object { $_ -match $pattern }
+        if (-not $distroAvailable) {
+            Write-Host "Error: Distribution '$DistroName' was not found in 'wsl --list --online'. Update Windows/WSL or verify the distro name in setup.ps1." -ForegroundColor $ColorError
+            exit 1
+        }
+    }
 
-    wsl --set-default $Name 2>$null
-    wsl --set-version $Name 2 2>$null
+    Write-Host "WSL2 is active, but $DistroName is not installed. Installing $DistroName..." -ForegroundColor $ColorWarning
+    Install-WslDistro -Name $DistroName
 
+    if ($script:WslRebootRequired) {
+        Write-Host "`n========================================================" -ForegroundColor $ColorWarning
+        Write-Host "A Windows reboot is required to complete $DistroName installation." -ForegroundColor $ColorWarning
+        Write-Host "1. REBOOT Windows now." -ForegroundColor White
+        Write-Host "2. After reboot, re-run .\scripts\setup.ps1 to complete the setup." -ForegroundColor White
+        Write-Host "========================================================" -ForegroundColor $ColorWarning
+        exit 0
+    }
+
+    wsl --set-default $DistroName 2>$null
+    wsl --set-version $DistroName 2 2>$null
+}
+
+Write-Host "[OK] WSL2 with $DistroName detected." -ForegroundColor $ColorSuccess
+
+# 5. Verify the Ubuntu LTS distro has a non-root default user
+$wslUser = ""
+try {
+    $whoamiOut = wsl -d $DistroName -- whoami 2>$null
+    if ($LASTEXITCODE -eq 0 -and $whoamiOut) {
+        $lastLine = ($whoamiOut | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Last 1)
+        if ($lastLine) {
+            $wslUser = ($lastLine -replace "`0", "").Trim()
+        }
+    }
+} catch {
+    $wslUser = ""
+}
+
+if ([string]::IsNullOrWhiteSpace($wslUser) -or $wslUser -eq "root") {
     Write-Host "`n========================================================" -ForegroundColor $ColorWarning
-    Write-Host "$Name installation completed." -ForegroundColor $ColorWarning
-    Write-Host "1. If the terminal did not open automatically, launch '$Name' from the Start menu and create your Linux username/password." -ForegroundColor White
+    Write-Host "$DistroName is installed, but first-time Linux user setup is not complete yet." -ForegroundColor $ColorWarning
+    Write-Host "1. Open '$DistroName' from the Start menu and create your Linux username/password." -ForegroundColor White
     Write-Host "2. Then re-run .\scripts\setup.ps1 to automatically configure Docker Engine and the Pharos toolchain." -ForegroundColor White
     Write-Host "========================================================" -ForegroundColor $ColorWarning
     exit 0
 }
 
-function Get-WslReadyUser {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name
-    )
-
-    $wslUser = ""
-    try {
-        $wslUser = (wsl -d $Name -- whoami 2>$null).Trim()
-    } catch {
-        $wslUser = ""
-    }
-
-    if ([string]::IsNullOrWhiteSpace($wslUser) -or $wslUser -eq "root") {
-        Write-Host "`n$Name is installed, but first-time Linux user setup is not complete yet." -ForegroundColor $ColorWarning
-        Write-Host "Open '$Name' from the Start menu, create your Linux user, then re-run .\scripts\setup.ps1." -ForegroundColor White
-        exit 0
-    }
-
-    return $wslUser
+# 6. Automatically run setup.sh inside the Ubuntu LTS distro
+$setupShWindows = Join-Path $PSScriptRoot "setup.sh"
+if (-not (Test-Path $setupShWindows)) {
+    Write-Host "Error: Could not find $setupShWindows." -ForegroundColor $ColorError
+    exit 1
 }
 
-function Invoke-WslSetupScript {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name,
-        [Parameter(Mandatory = $true)]
-        [string]$WslUser
-    )
+Write-Host "Launching Pharos environment setup inside WSL2 ($DistroName, user: $wslUser)...`n" -ForegroundColor $ColorInfo
 
-    $setupShWindows = Join-Path $PSScriptRoot "setup.sh"
-    if (-not (Test-Path $setupShWindows)) {
-        Write-Host "Error: Could not find $setupShWindows." -ForegroundColor $ColorError
-        exit 1
+$setupShWslRaw = wsl -d $DistroName -- wslpath -a ($setupShWindows -replace "\\", "/")
+if ($LASTEXITCODE -ne 0 -or -not $setupShWslRaw) {
+    Write-Host "Error: Could not convert '$setupShWindows' to a WSL path." -ForegroundColor $ColorError
+    exit 1
+}
+$setupShWsl = (($setupShWslRaw -join "`n") -replace "`0", "").Trim()
+
+$tmpScriptRaw = wsl -d $DistroName -- mktemp /tmp/pharos_setup.XXXXXX.sh
+if ($LASTEXITCODE -ne 0 -or -not $tmpScriptRaw) {
+    Write-Host "Error: Could not create temporary script inside $DistroName." -ForegroundColor $ColorError
+    exit 1
+}
+$tmpScript = (($tmpScriptRaw -join "`n") -replace "`0", "").Trim()
+
+$setupExitCode = 1
+try {
+    wsl -d $DistroName -- cp -- $setupShWsl $tmpScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to copy setup.sh into $DistroName (exit code $LASTEXITCODE)."
     }
 
-    Write-Host "Launching Pharos environment setup inside WSL2 ($Name, user: $WslUser)...`n" -ForegroundColor $ColorInfo
+    wsl -d $DistroName -- sed -i 's/\r$//' $tmpScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to normalize line endings on $tmpScript (exit code $LASTEXITCODE)."
+    }
 
-    $setupShWsl = (wsl -d $Name -- wslpath -a ($setupShWindows -replace "\\", "/")).Trim()
-    wsl -d $Name -- bash -c "tr -d '\r' < '$setupShWsl' > /tmp/pharos_setup.sh && chmod +x /tmp/pharos_setup.sh"
-    wsl -d $Name -- bash /tmp/pharos_setup.sh --env-only
+    wsl -d $DistroName -- chmod +x $tmpScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to mark $tmpScript executable (exit code $LASTEXITCODE)."
+    }
+
+    wsl -d $DistroName -- bash $tmpScript --env-only
     $setupExitCode = $LASTEXITCODE
-    wsl -d $Name -- rm -f /tmp/pharos_setup.sh
-
-    if ($setupExitCode -ne 0) {
-        Write-Host "`nWSL2 environment setup exited with code $setupExitCode." -ForegroundColor $ColorError
-        exit $setupExitCode
-    }
+} catch {
+    Write-Host "`nError: $($_.Exception.Message)" -ForegroundColor $ColorError
+    exit 1
+} finally {
+    wsl -d $DistroName -- rm -f $tmpScript 2>$null
 }
 
-function Write-CompletionSummary {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name,
-        [Parameter(Mandatory = $true)]
-        [int]$TotalRamGB
-    )
-
-    Write-Host "`n========================================================" -ForegroundColor $ColorSuccess
-    Write-Host "WSL2 $Name environment is configured!" -ForegroundColor $ColorSuccess
-    Write-Host "Next steps inside ${Name}:" -ForegroundColor White
-    Write-Host "  1. Run in PowerShell to activate systemd:  wsl --shutdown" -ForegroundColor $ColorWarning
-    Write-Host "  2. Open $Name and clone the repository in your Linux home (NOT /mnt/c):" -ForegroundColor White
-    Write-Host "       mkdir -p ~/projects && cd ~/projects && git clone --recurse-submodules https://github.com/pharos-oss/pharos.git" -ForegroundColor $ColorInfo
-    Write-Host "  3. Inside the cloned repo, run ./scripts/setup.sh to install Git hooks, npm packages, and Playwright." -ForegroundColor White
-    if ($TotalRamGB -le 8) {
-        Write-Host "  4. On 8GB hosts, prefer lightweight Supabase startup: supabase start --exclude studio,logflare,vector" -ForegroundColor $ColorWarning
-    }
-    Write-Host "========================================================" -ForegroundColor $ColorSuccess
+if ($setupExitCode -ne 0) {
+    Write-Host "`nWSL2 environment setup exited with code $setupExitCode." -ForegroundColor $ColorError
+    exit $setupExitCode
 }
 
-function Invoke-PharosBootstrap {
-    Assert-WindowsAdmin
-    Write-Host "Starting Windows host setup for Pharos (WSL2 + $DistroName)...`n" -ForegroundColor $ColorInfo
-    Test-DockerDesktopWarning
-
-    # 1. Configure global WSL2 resource limits (.wslconfig)
-    $totalRamGB = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
-    Initialize-WslConfig -TotalRamGB $totalRamGB
-
-    # 2. Install VS Code WSL extension if VS Code is available
-    Install-VsCodeWslExtension
-
-    # 3-4. Enable WSL2 (if needed) and install the specific Ubuntu LTS distro
-    Enable-WslFirstStage -Name $DistroName
-    Install-MissingWslDistro -Name $DistroName
-    Write-Host "[OK] WSL2 with $DistroName detected." -ForegroundColor $ColorSuccess
-
-    # 5. Verify the Ubuntu LTS distro has a non-root default user
-    $wslUser = Get-WslReadyUser -Name $DistroName
-
-    # 6. Automatically run setup.sh inside the Ubuntu LTS distro
-    Invoke-WslSetupScript -Name $DistroName -WslUser $wslUser
-    Write-CompletionSummary -Name $DistroName -TotalRamGB $totalRamGB
+Write-Host "`n========================================================" -ForegroundColor $ColorSuccess
+Write-Host "WSL2 $DistroName environment is configured!" -ForegroundColor $ColorSuccess
+Write-Host "Next steps inside ${DistroName}:" -ForegroundColor White
+Write-Host "  1. Run in PowerShell to activate systemd:  wsl --shutdown" -ForegroundColor $ColorWarning
+Write-Host "  2. Open $DistroName and clone the repository in your Linux home (NOT /mnt/c):" -ForegroundColor White
+Write-Host "       mkdir -p ~/projects && cd ~/projects && git clone --recurse-submodules https://github.com/pharos-oss/pharos.git" -ForegroundColor $ColorInfo
+Write-Host "  3. Inside the cloned repo, run ./scripts/setup.sh to install Git hooks, frontend dependencies, and Playwright (Chromium)." -ForegroundColor White
+if ($totalRamGB -le 8) {
+    Write-Host "  4. On 8GB hosts, prefer lightweight Supabase startup: supabase start --exclude studio,logflare,vector" -ForegroundColor $ColorWarning
 }
-
-Invoke-PharosBootstrap
+Write-Host "========================================================" -ForegroundColor $ColorSuccess

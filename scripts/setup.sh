@@ -8,11 +8,20 @@
 #   - WSL2 (Ubuntu/Linux): configures systemd + native Docker Engine + full toolchain.
 #   - Native Linux (universal): supports apt, dnf, pacman, zypper + native Docker Engine +
 #     full toolchain + automatic PATH persistence for non-package-manager binaries.
-#   - Cross-platform: Node.js LTS managed uniformly via nvm.
+#   - Cross-platform: Node.js (nvm) and Deno pinned uniformly across environments.
 # =====================================
 
-# Pinned Typst version for Linux static binary (keep aligned with docs/ templates)
+# Pinned tool versions (keep aligned across team environments)
 TYPST_VERSION="0.15.1"
+JUST_VERSION="1.59.0"
+PREK_VERSION="0.5.11"
+SUPABASE_VERSION="3.5.0"
+DENO_VERSION="2.1.4"
+NVM_VERSION="0.41.0"
+NODE_VERSION="22"
+
+# Default Playwright browser set for MVP + @axe-core/playwright (override via env var if needed)
+PLAYWRIGHT_BROWSERS="${PLAYWRIGHT_BROWSERS:-chromium}"
 
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
@@ -21,6 +30,33 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 set -euo pipefail
+
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    echo -e "${RED}Error: Do not run setup.sh as root or with sudo.${NC}"
+    echo -e "${YELLOW}Run it as your regular user; sudo will be invoked automatically when needed.${NC}"
+    exit 1
+fi
+
+TMP_DIRS=()
+cleanup_tmp_dirs() {
+    local d
+    if [[ ${#TMP_DIRS[@]} -gt 0 ]]; then
+        for d in "${TMP_DIRS[@]}"; do
+            [[ -n "$d" && -d "$d" ]] && rm -rf "$d"
+        done
+    fi
+}
+trap cleanup_tmp_dirs EXIT
+
+# Expose previously installed user-local tool directories on re-runs before shell reload
+for extra_dir in "$HOME/.local/bin" "$HOME/.deno/bin" "$HOME/.cargo/bin"; do
+    if [[ -d "$extra_dir" ]]; then
+        case ":$PATH:" in
+            *":$extra_dir:"*) ;;
+            *) export PATH="$extra_dir:$PATH" ;;
+        esac
+    fi
+done
 
 ENV_ONLY=false
 for arg in "$@"; do
@@ -99,6 +135,16 @@ register_path_dir() {
     fi
 }
 
+# Warn if an installed tool version differs from the pinned target
+check_tool_version() {
+    local name="$1"
+    local installed="$2"
+    local expected="$3"
+    if [[ -n "$installed" && "$installed" != "$expected" ]]; then
+        echo -e "${YELLOW}  [!] $name version drift: installed=${installed}, pinned=${expected}${NC}"
+    fi
+}
+
 # Detect Linux system package manager
 detect_linux_pkg_manager() {
     if command -v apt-get &> /dev/null; then echo "apt"
@@ -146,7 +192,8 @@ if [[ "$OS_TYPE" == "Darwin" ]]; then
 
     echo -e "${BLUE}[1/2] Installing toolchain, fonts, and headless Docker Engine via Homebrew...${NC}"
     # Formulae: Docker CLI + Compose + Colima (lightweight Linux VM running Docker Engine without Docker Desktop)
-    for formula in docker docker-compose colima deno supabase/tap/supabase just prek git-lfs typst; do
+    # Note: Deno is installed cross-platform below with a pinned version to avoid Linux/macOS drift.
+    for formula in docker docker-compose colima supabase/tap/supabase just prek git-lfs typst; do
         cmd_name="${formula##*/}"
         if ! brew list --formula "$formula" &> /dev/null; then
             echo -e "${YELLOW}Installing $formula via Homebrew...${NC}"
@@ -176,9 +223,24 @@ if [[ "$OS_TYPE" == "Darwin" ]]; then
 
     # Start Colima Docker Engine daemon if no Docker daemon is currently responding
     echo -e "\n${BLUE}[2/2] Checking Docker Engine daemon (Colima)...${NC}"
+    TOTAL_RAM_GB="$(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 ))"
+    if (( TOTAL_RAM_GB <= 8 )); then
+        COLIMA_MEM=4
+        COLIMA_CPU=2
+    elif (( TOTAL_RAM_GB <= 16 )); then
+        COLIMA_MEM=6
+        COLIMA_CPU=4
+    else
+        COLIMA_MEM=8
+        COLIMA_CPU=4
+    fi
+
     if ! docker info &> /dev/null; then
-        echo -e "${YELLOW}Starting Colima Docker Engine...${NC}"
-        colima start --cpu 2 --memory 4
+        echo -e "${YELLOW}Starting Colima Docker Engine (cpu=${COLIMA_CPU}, memory=${COLIMA_MEM}GB, host RAM=${TOTAL_RAM_GB}GB)...${NC}"
+        colima start --cpu "$COLIMA_CPU" --memory "$COLIMA_MEM"
+        if (( TOTAL_RAM_GB <= 8 )); then
+            echo -e "${YELLOW}Tip (8GB host): Use 'supabase start --exclude studio,logflare,vector' to keep RAM usage low.${NC}"
+        fi
     fi
 
     # Expose Colima socket via DOCKER_HOST only when Docker Desktop is not installed
@@ -204,14 +266,14 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     mkdir -p "$HOME/.local/bin"
     register_path_dir "$HOME/.local/bin"
 
-    echo -e "${BLUE}[1/6] Installing base system dependencies, Git LFS, and Liberation Sans font...${NC}"
+    echo -e "${BLUE}[1/5] Installing base system dependencies, Git LFS, and Liberation fonts...${NC}"
     case "$PKG_MGR" in
         apt)
             sudo apt-get update -qq
             sudo apt-get install -y -qq ca-certificates curl gnupg git git-lfs unzip tar xz-utils build-essential fontconfig fonts-liberation
             ;;
         dnf)
-            sudo dnf install -y -q ca-certificates curl gnupg2 git git-lfs unzip tar xz gcc gcc-c++ make fontconfig liberation-sans-fonts
+            sudo dnf install -y -q ca-certificates curl gnupg2 git git-lfs unzip tar xz gcc gcc-c++ make fontconfig liberation-sans-fonts liberation-serif-fonts liberation-mono-fonts
             ;;
         pacman)
             sudo pacman -Syu --noconfirm --needed ca-certificates curl gnupg git git-lfs unzip tar xz base-devel fontconfig ttf-liberation
@@ -220,7 +282,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
             sudo zypper --non-interactive install ca-certificates curl gpg2 git git-lfs unzip tar xz gcc gcc-c++ make fontconfig liberation-fonts
             ;;
         *)
-            echo -e "${YELLOW}Warning: Unrecognized package manager. Ensure curl, git, git-lfs, unzip, tar, xz, build tools, and Liberation Sans font are installed.${NC}"
+            echo -e "${YELLOW}Warning: Unrecognized package manager. Ensure curl, git, git-lfs, unzip, tar, xz, build tools, and Liberation fonts are installed.${NC}"
             ;;
     esac
     if has_native_cmd git-lfs; then
@@ -229,7 +291,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     if command -v fc-cache &> /dev/null; then
         fc-cache -f
     fi
-    echo -e "${GREEN}✓ Base dependencies, Git LFS, and Liberation Sans font ready.${NC}\n"
+    echo -e "${GREEN}✓ Base dependencies, Git LFS, and Liberation fonts ready.${NC}\n"
 
     # WSL2-specific configuration
     if [[ "$IS_WSL" == true ]]; then
@@ -246,7 +308,7 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
         fi
     fi
 
-    echo -e "${BLUE}[2/6] Checking Native Docker Engine...${NC}"
+    echo -e "${BLUE}[2/5] Checking Native Docker Engine...${NC}"
     if ! has_native_cmd dockerd; then
         echo -e "${YELLOW}Installing native Docker Engine...${NC}"
         case "$PKG_MGR" in
@@ -281,46 +343,36 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     fi
     echo -e "${GREEN}✓ Native Docker Engine configured.${NC}\n"
 
-    echo -e "${BLUE}[3/6] Checking Deno...${NC}"
-    export DENO_INSTALL="$HOME/.deno"
-    append_shell_profile_line 'export DENO_INSTALL="$HOME/.deno"'
-    register_path_dir "$HOME/.deno/bin"
-    if ! has_native_cmd deno; then
-        curl --proto '=https' --tlsv1.2 -fsSL https://deno.land/install.sh | sh -s -- -y --no-modify-path
-    fi
-    echo -e "${GREEN}✓ $(deno --version | sed -n '1p') installed.${NC}\n"
-
-    echo -e "${BLUE}[4/6] Checking Supabase CLI (universal Linux binary)...${NC}"
+    echo -e "${BLUE}[3/5] Checking Supabase CLI v${SUPABASE_VERSION} (universal Linux binary)...${NC}"
     if ! has_native_cmd supabase; then
         TMP_DIR="$(mktemp -d)"
-        DIRECT_URL="https://github.com/supabase/cli/releases/latest/download/supabase_linux_${ARCH}.tar.gz"
+        TMP_DIRS+=("$TMP_DIR")
+        DIRECT_URL="https://github.com/supabase/cli/releases/download/v${SUPABASE_VERSION}/supabase_linux_${ARCH}.tar.gz"
         if ! curl --proto '=https' --tlsv1.2 -fsSL "$DIRECT_URL" -o "$TMP_DIR/supabase.tar.gz"; then
-            TAR_URL="$(curl --proto '=https' --tlsv1.2 -fsSL https://api.github.com/repos/supabase/cli/releases/latest \
+            TAR_URL="$(curl --proto '=https' --tlsv1.2 -fsSL "https://api.github.com/repos/supabase/cli/releases/tags/v${SUPABASE_VERSION}" \
                 | grep -oE '"browser_download_url": *"[^"]*linux_'"${ARCH}"'\.tar\.gz"' \
                 | sed -n '1p' | cut -d '"' -f 4 || true)"
             if [[ -z "$TAR_URL" ]]; then
-                rm -rf "$TMP_DIR"
-                echo -e "${RED}Failed to resolve Supabase CLI tarball for linux_${ARCH}.${NC}"
+                echo -e "${RED}Failed to resolve Supabase CLI v${SUPABASE_VERSION} tarball for linux_${ARCH}.${NC}"
                 exit 1
             fi
-            curl -fsSL "$TAR_URL" -o "$TMP_DIR/supabase.tar.gz"
+            curl --proto '=https' --tlsv1.2 -fsSL "$TAR_URL" -o "$TMP_DIR/supabase.tar.gz"
         fi
         tar -xzf "$TMP_DIR/supabase.tar.gz" -C "$TMP_DIR"
         install -m 0755 "$TMP_DIR/supabase" "$HOME/.local/bin/supabase"
-        rm -rf "$TMP_DIR"
     fi
     echo -e "${GREEN}✓ Supabase CLI $(supabase --version) installed.${NC}\n"
 
-    echo -e "${BLUE}[5/6] Checking just and prek...${NC}"
+    echo -e "${BLUE}[4/5] Checking just v${JUST_VERSION} and prek v${PREK_VERSION}...${NC}"
     if ! has_native_cmd just; then
         curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh \
-            | bash -s -- --to "$HOME/.local/bin"
+            | bash -s -- --tag "$JUST_VERSION" --to "$HOME/.local/bin"
     fi
     if [[ -x "$HOME/.cargo/bin/prek" ]]; then
         register_path_dir "$HOME/.cargo/bin"
     fi
     if ! has_native_cmd prek; then
-        curl --proto '=https' --tlsv1.2 -LsSf https://github.com/j178/prek/releases/latest/download/prek-installer.sh \
+        curl --proto '=https' --tlsv1.2 -LsSf "https://github.com/j178/prek/releases/download/v${PREK_VERSION}/prek-installer.sh" \
             | PREK_INSTALL_DIR="$HOME/.local/bin" PREK_NO_MODIFY_PATH=1 sh
         if [[ -x "$HOME/.cargo/bin/prek" && ! -x "$HOME/.local/bin/prek" ]]; then
             register_path_dir "$HOME/.cargo/bin"
@@ -328,14 +380,14 @@ elif [[ "$OS_TYPE" == "Linux" ]]; then
     fi
     echo -e "${GREEN}✓ just and prek installed.${NC}\n"
 
-    echo -e "${BLUE}[6/6] Checking Typst v${TYPST_VERSION} (official static Linux binary)...${NC}"
+    echo -e "${BLUE}[5/5] Checking Typst v${TYPST_VERSION} (official static Linux binary)...${NC}"
     if ! has_native_cmd typst; then
         TMP_DIR="$(mktemp -d)"
+        TMP_DIRS+=("$TMP_DIR")
         TYPST_URL="https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${RUST_ARCH}-unknown-linux-musl.tar.xz"
         curl --proto '=https' --tlsv1.2 -fsSL "$TYPST_URL" -o "$TMP_DIR/typst.tar.xz"
         tar -xJf "$TMP_DIR/typst.tar.xz" -C "$TMP_DIR"
         install -m 0755 "$TMP_DIR"/typst-*/typst "$HOME/.local/bin/typst"
-        rm -rf "$TMP_DIR"
     fi
     echo -e "${GREEN}✓ $(typst --version) installed.${NC}\n"
 else
@@ -344,12 +396,25 @@ else
 fi
 
 # =====================================
-# Cross-platform Node.js Setup (LTS via nvm)
+# Cross-platform Deno Setup (pinned)
 # =====================================
-echo -e "${BLUE}Checking Node.js (LTS via nvm)...${NC}"
+echo -e "${BLUE}Checking Deno v${DENO_VERSION}...${NC}"
+export DENO_INSTALL="$HOME/.deno"
+append_shell_profile_line 'export DENO_INSTALL="$HOME/.deno"'
+register_path_dir "$HOME/.deno/bin"
+if ! has_native_cmd deno; then
+    curl --proto '=https' --tlsv1.2 -fsSL https://deno.land/install.sh \
+        | sh -s -- -y --no-modify-path "v${DENO_VERSION}"
+fi
+echo -e "${GREEN}✓ $(deno --version | sed -n '1p') installed.${NC}\n"
+
+# =====================================
+# Cross-platform Node.js Setup (via nvm v0.41.0)
+# =====================================
+echo -e "${BLUE}Checking Node.js (via nvm v${NVM_VERSION})...${NC}"
 export NVM_DIR="$HOME/.nvm"
 if [[ ! -s "$NVM_DIR/nvm.sh" ]]; then
-    curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
+    curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh" | PROFILE=/dev/null bash
 fi
 append_shell_profile_line 'export NVM_DIR="$HOME/.nvm"'
 append_shell_profile_line '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"'
@@ -359,17 +424,22 @@ set +u
 # shellcheck disable=SC1091
 source "$NVM_DIR/nvm.sh"
 
-NEED_NODE=true
-if has_native_cmd node; then
-    NODE_MAJOR="$(node -v | sed -E 's/^v([0-9]+).*/\1/')"
-    if [[ "$NODE_MAJOR" -ge 20 ]]; then
-        NEED_NODE=false
+if [[ -f "$REPO_ROOT/.nvmrc" ]]; then
+    nvm install
+    nvm use > /dev/null
+else
+    NEED_NODE=true
+    if has_native_cmd node; then
+        NODE_MAJOR="$(node -v | sed -E 's/^v([0-9]+).*/\1/')"
+        if [[ "$NODE_MAJOR" -ge "$NODE_VERSION" ]]; then
+            NEED_NODE=false
+        fi
     fi
-fi
-if [[ "$NEED_NODE" == true ]]; then
-    nvm install --lts
-    nvm alias default 'lts/*'
-    nvm use default > /dev/null
+    if [[ "$NEED_NODE" == true ]]; then
+        nvm install "$NODE_VERSION"
+        nvm alias default "$NODE_VERSION"
+        nvm use default > /dev/null
+    fi
 fi
 set -u
 echo -e "${GREEN}✓ Node.js $(node -v) installed.${NC}\n"
@@ -389,32 +459,53 @@ if [[ "$ENV_ONLY" == false ]]; then
         prek install
         echo -e "${GREEN}✓ Git hooks successfully installed.${NC}\n"
     else
-        echo -e "${YELLOW}Warning: .pre-commit-config.yaml not found. Ensure you are in the project root.${NC}\n"
+        echo -e "${YELLOW}Warning: .pre-commit-config.yaml not found. Skipping git hooks setup.${NC}\n"
     fi
 
-    echo -e "${BLUE}Installing frontend dependencies and Playwright...${NC}"
+    echo -e "${BLUE}Checking frontend dependencies and Playwright...${NC}"
     if [[ -d "$REPO_ROOT/frontend" ]]; then
         (
             cd "$REPO_ROOT/frontend"
-            npm ci --ignore-scripts
-            npm rebuild esbuild
-            if [[ "$OS_TYPE" == "Linux" && "${PKG_MGR:-}" == "apt" ]]; then
-                npx --no-install playwright install --with-deps
+
+            if [[ ! -f "package.json" ]]; then
+                echo -e "${YELLOW}No 'frontend/package.json' found yet; skipping npm and Playwright setup.${NC}"
+            elif [[ ! -f "package-lock.json" ]]; then
+                echo -e "${YELLOW}Warning: 'frontend/package-lock.json' not found; skipping 'npm ci'. Run 'npm install' inside frontend/ once dependencies are initialized, then re-run ./scripts/setup.sh.${NC}"
             else
-                npx --no-install playwright install
-                if [[ "$OS_TYPE" == "Linux" ]]; then
-                    echo -e "${YELLOW}Note: On non-Debian/Ubuntu distros, ensure browser system libraries (NSS, GTK, libasound) are installed if Playwright reports missing libs.${NC}"
+                npm ci --ignore-scripts
+                # Rebuild native binaries that rely on post-install steps while --ignore-scripts is active.
+                # Note: When initializing/updating Vue/Vite/Tailwind dependencies, verify on a clean machine
+                # whether any additional native package requires an explicit `npm rebuild`.
+                if [[ -d "node_modules/esbuild" ]]; then
+                    npm rebuild esbuild
                 fi
+                echo -e "${GREEN}✓ Frontend npm dependencies installed.${NC}"
+            fi
+
+            if [[ -x "node_modules/.bin/playwright" ]]; then
+                read -r -a PW_BROWSERS <<< "$PLAYWRIGHT_BROWSERS"
+                echo -e "${BLUE}Installing Playwright browser(s): ${PW_BROWSERS[*]}...${NC}"
+                if [[ "$OS_TYPE" == "Linux" && "${PKG_MGR:-}" == "apt" ]]; then
+                    npx --no-install playwright install --with-deps "${PW_BROWSERS[@]}"
+                else
+                    npx --no-install playwright install "${PW_BROWSERS[@]}"
+                    if [[ "$OS_TYPE" == "Linux" ]]; then
+                        echo -e "${YELLOW}Note: On non-Debian/Ubuntu distros, ensure browser system libraries (NSS, GTK, libasound) are installed if Playwright reports missing libs.${NC}"
+                    fi
+                fi
+                echo -e "${GREEN}✓ Playwright browser(s) installed.${NC}"
+            else
+                echo -e "${YELLOW}Playwright not found in frontend/node_modules; skipping browser download.${NC}"
             fi
         )
-        echo -e "${GREEN}✓ Frontend and Playwright setup completed.${NC}\n"
+        echo ""
     else
         echo -e "${YELLOW}Directory 'frontend/' not found; skipping npm and Playwright setup.${NC}\n"
     fi
 fi
 
 # =====================================
-# Summary
+# Summary & Version Alignment Check
 # =====================================
 echo -e "${GREEN}========================================================${NC}"
 echo -e "${GREEN}Setup completed! Installed versions:${NC}"
@@ -434,6 +525,18 @@ else
     echo "  font:     Liberation Sans (not detected by typst)"
 fi
 
+INSTALLED_DENO="$(deno --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
+INSTALLED_SUPABASE="$(supabase --version 2>/dev/null | awk 'NR==1 {v=$1; sub(/^v/, "", v); sub(/[^0-9.].*$/, "", v); print v}' || true)"
+INSTALLED_JUST="$(just --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
+INSTALLED_PREK="$(prek --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
+INSTALLED_TYPST="$(typst --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
+
+check_tool_version "deno"     "$INSTALLED_DENO"     "$DENO_VERSION"
+check_tool_version "supabase" "$INSTALLED_SUPABASE" "$SUPABASE_VERSION"
+check_tool_version "just"     "$INSTALLED_JUST"     "$JUST_VERSION"
+check_tool_version "prek"     "$INSTALLED_PREK"     "$PREK_VERSION"
+check_tool_version "typst"    "$INSTALLED_TYPST"    "$TYPST_VERSION"
+
 if [[ "$OS_TYPE" == "Linux" && "$IS_WSL" == true && "${SYSTEMD_ACTIVE:-false}" == false ]]; then
     echo -e "\n${YELLOW}ACTION REQUIRED (one-time WSL restart for systemd + docker group):${NC}"
     echo "  1. Open Windows PowerShell and run:  wsl --shutdown"
@@ -441,6 +544,6 @@ if [[ "$OS_TYPE" == "Linux" && "$IS_WSL" == true && "${SYSTEMD_ACTIVE:-false}" =
 elif [[ "$OS_TYPE" == "Linux" ]]; then
     echo -e "\n${YELLOW}Note: Open a new terminal (or run 'exec \$SHELL -l') to load updated PATH, nvm, and docker group permissions.${NC}"
 elif [[ "$OS_TYPE" == "Darwin" ]]; then
-    echo -e "\n${YELLOW}Note: Open a new terminal (or run 'exec \$SHELL -l') to load nvm and Colima environment variables.${NC}"
+    echo -e "\n${YELLOW}Note: Open a new terminal (or run 'exec \$SHELL -l') to load nvm, Deno, and Colima environment variables.${NC}"
 fi
 echo -e "${GREEN}========================================================${NC}"
