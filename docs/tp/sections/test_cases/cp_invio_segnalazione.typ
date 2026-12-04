@@ -146,7 +146,7 @@ Il vincolo `[IF: ha_eventi]` impedisce la generazione delle combinazioni inconsi
       [*Oracolo atteso*],
       [*Test Case*],
     ),
-    [*`TF_INV_01`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova], [Stato `INVIATA`, codice pratica generato, payload cifrato su DB (`RNF_A_01`), `MetadatoStatistico` anonimo creato, notifica cieca al CDF (da confermare con il PM: invio con `0` eventi, `SC_U_01`).], [`TC-SYS-100`],
+    [*`TF_INV_01`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova], [Stato `INVIATA`, codice pratica generato, payload cifrato su DB (`RNF_A_01`), `MetadatoStatistico` anonimo creato, notifica cieca al CDF (assunzione di test: invio ammesso con `0` eventi, come da `SC_U_01`).], [`TC-SYS-100`],
     [*`TF_INV_02`*], [Valida], [Compilata], [`0`], [Nessuno], [Bozza], [Come `TF_INV_01`; bozza cifrata eliminata dopo l'invio e assente dall'elenco bozze.], [`TC-SYS-103`],
     [*`TF_INV_03`*], [Valida], [Compilata], [`1`], [Nessuno], [Nuova], [Come `TF_INV_01`; evento associato alla segnalazione in forma cifrata.], [`TC-SYS-101`],
     [*`TF_INV_04`*], [Valida], [Compilata], [`1`], [Nessuno], [Bozza], [Come `TF_INV_03`; bozza cifrata eliminata dopo l'invio.], [`TC-SYS-103`],
@@ -158,7 +158,7 @@ Il vincolo `[IF: ha_eventi]` impedisce la generazione delle combinazioni inconsi
     [*`TF_INV_10`*], [Valida], [Compilata], [`> 1`], [Presenti], [Bozza], [Come `TF_INV_09`; bozza cifrata eliminata dopo l'invio.], [`TC-SYS-103`],
     [*`TF_INV_11`*], [Non selez. `[ERROR]`], [Compilata], [`0`], [Nessuno], [Nuova], [Invio bloccato, nessuna riga creata su DB, errore accessibile su tipologia, dati preservati.], [`TC-SYS-104`],
     [*`TF_INV_12`*], [Valida], [Vuota `[ERROR]`], [`0`], [Nessuno], [Nuova], [Invio bloccato, nessuna riga creata su DB, errore accessibile su descrizione, dati preservati.], [`TC-SYS-105`],
-    [*`TF_INV_13`*], [Valida], [Compilata], [Già usato `[ERROR]`], [Nessuno], [Nuova], [Evento rifiutato, nessuna nuova segnalazione creata, pratica esistente invariata (da confermare con PM su `RF_GU_03`).], [`TC-SYS-106`],
+    [*`TF_INV_13`*], [Valida], [Compilata], [Già usato `[ERROR]`], [Nessuno], [Nuova], [Evento rifiutato, nessuna nuova segnalazione creata, pratica esistente invariata (assunzione di test: un evento è associabile a una sola segnalazione).], [`TC-SYS-106`],
     [*`TF_INV_14`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova (err. `5xx` `[ERROR]`)], [Errore mostrato all'utente, dati mantenuti in bozza locale cifrata su `IndexedDB`, nessuna notifica al CDF.], [`TC-SYS-107`],
     [*`TF_INV_15`*], [Valida], [Compilata], [`0`], [Nessuno], [Nuova (payload in chiaro `[ERROR]`)], [Payload rifiutato da `verificaTransitoCifrato`, nessuna riga creata su DB, nessuna notifica al CDF, nessun `MetadatoStatistico`.], [`TC-SYS-108`],
   )
