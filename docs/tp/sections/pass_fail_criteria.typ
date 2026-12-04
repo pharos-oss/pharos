@@ -69,19 +69,29 @@ Ogni difetto tracciato in un `TIR` è classificato secondo quattro livelli di se
 Per prevenire l'accumulo di difetti latenti nei livelli architetturali inferiori prima dell'esecuzione dei test di sistema, il completamento delle suite di unità e integrazione è subordinato al raggiungimento delle seguenti soglie oggettive:
 
 - *Test di Unità (`Vitest` – Frontend PWA/CDF, servizi client e modulo crittografico):*
+
   - *Tasso di superamento:* *100%* dei Test Case di unità in stato `PASS` (0 fallimenti).
-  - *Soglia minima di copertura strutturale (Branch Coverage globale):* *≥ 80%* di _branch coverage_ sull'insieme dei moduli applicativi, degli store di stato, dei gestori di validazione e dei servizi client sottoposti a test di unità, misurata tramite il motore di coverage integrato in `Vitest`.
-  - *Soglia rafforzata di Branch Coverage sui moduli critici di sicurezza:* *≥ 90%* di _branch coverage_ sui componenti crittografici e di protezione (Web Crypto API, generazione e wrapping di `DEK_Diario`, `DEK_Pratica` e `DEK_Interna_Pratica`, `Recovery Key`, logica di azzeramento del Panic Button e validazione di allegati/stati), al fine di esercitare sia i rami nominali sia tutti i percorsi di eccezione ed errore.
+  
+  - *Soglia rafforzata sui moduli critici di sicurezza:* *≥ 90%* di _branch coverage_ sui componenti crittografici e di protezione (Web Crypto API, generazione e wrapping di `DEK_Diario`, `DEK_Pratica` e `DEK_Interna_Pratica`, `Recovery Key`, logica di azzeramento del Panic Button e validazione di allegati/stati), al fine di esercitare sia i rami nominali sia tutti i percorsi di eccezione ed errore.
+  
+  - *Soglia sulla logica applicativa client:* *≥ 80%* di _branch coverage_ su store di stato, validatori, gestori di sincronizzazione e servizi client, misurata tramite il motore di coverage integrato in `Vitest`.
+  
+  - *Soglia sui componenti di interfaccia (UI):* *≥ 80%* di _line coverage_ sui componenti Vue 3/PrimeVue, così da verificare i flussi di rendering e interazione senza introdurre test fragili sui singoli rami condizionali grafici.
 
 - *Test di Integrazione Database e Sicurezza (`pgTAP` – PostgreSQL):*
+
   - *Tasso di superamento:* *100%* delle asserzioni `pgTAP` in stato `PASS`.
+  
   - *Copertura di sicurezza DB:* *100%* delle tabelle sottoposte a policy RLS _default-deny_ verificate in positivo e in negativo per ciascun ruolo (`UTENTE`, `CDF`, `AUDIT_AUTORIZZATO`, utente non autenticato); *100%* dei trigger di immutabilità (`CHIUSA`/`ARCHIVIATA`, `VoceAudit`, `StoricoTransizione`) e delle funzioni `SECURITY DEFINER` (`search_path` fissato) verificati con esito `PASS`.
 
 - *Test di Integrazione Applicativa (`Deno Test` – Supabase Edge Functions):*
+
   - *Tasso di superamento:* *100%* dei Test Case di integrazione API/Edge Functions in stato `PASS`.
+  
   - *Soglia minima di Branch Coverage:* *≥ 80%* di _branch coverage_ sulle funzioni critiche di perimetro e orchestrazione (`auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).
 
 == Criteri oggettivi di accettazione complessiva per i Test di Sistema
+
 La campagna di verifica dell'MVP di Pharos è dichiarata *superata (Global PASS)* esclusivamente al soddisfacimento simultaneo di tutti i criteri oggettivi di sistema e di accettazione riportati nella tabella seguente. Il mancato rispetto anche di uno solo dei vincoli obbligatori comporta l'esito *Global FAIL* e l'apertura di un ciclo di correzione e regressione.
 
 #[
@@ -114,11 +124,8 @@ La campagna di verifica dell'MVP di Pharos è dichiarata *superata (Global PASS)
     [*0* `S1`, *0* `S2`, \ *≤ 3* `S3`],
     [Nessun difetto aperto di severità `S1 – Critico` o `S2 – Maggiore` al termine della campagna; al più 3 difetti `S3 – Minore` con _workaround_ documentato; eventuali `S4 – Cosmetico` tracciati nel *TSR*.],
     [*Copertura strutturale (Test di Unità)*],
-    [*≥ 80%* globale \ (*≥ 90%* sicurezza)],
-    [_Branch coverage_ misurata da `Vitest` sui moduli client/applicativi e sui componenti crittografici e di protezione, con *100%* di test unitari in stato `PASS`.],
-    [*Accessibilità WCAG 2.1 livello AA*],
-    [*0* violazioni `critical` / `serious`],
-    [Audit automatizzato tramite `@axe-core/playwright` su tutte le viste core dell'Applicazione Web Utente (PWA) e dell'Applicazione Web CDF, integrato da verifica manuale di navigazione da tastiera e contrasto.],
+    [*≥ 90%* branch (sicurezza) \ *≥ 80%* branch (logica) \ *≥ 80%* line (UI)],
+    [Copertura differenziata misurata da `Vitest`: _branch coverage_ su moduli critici di sicurezza e logica applicativa/store/validatori, _line coverage_ sui componenti UI Vue 3/PrimeVue, con *100%* di test unitari in stato `PASS`.],
     [*Prestazioni e reattività*],
     [Panic Button *< 200 ms*; \ Caricamento CDF *≤ 2 s*],
     [Misurazione automatizzata in `Playwright` del tempo di oscuramento/reindirizzamento del Panic Button (`ADR-002`) e del tempo di caricamento delle pratiche lato CDF (`RNF_P_02`).],

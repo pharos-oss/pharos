@@ -1,7 +1,7 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Introduzione <introduzione>
-Il presente Test Plan Document (`TPD_Pharos`) definisce l'organizzazione, la strategia, i ruoli, gli ambienti, gli strumenti, i criteri di accettazione e la pianificazione temporale delle attività di Verifica e Convalida (V&V) della piattaforma Pharos. L'obiettivo è individuare in modo sistematico le discrepanze tra il comportamento osservato del sistema implementato (SUT) e le specifiche formalizzate nei documenti di analisi, progettazione e decisione architetturale, riducendo il rischio di difetti critici prima del rilascio operativo.
+Il presente Test Plan Document (`TP_Pharos`) definisce l'organizzazione, la strategia, i ruoli, gli ambienti, gli strumenti, i criteri di accettazione e la pianificazione temporale delle attività di Verifica e Convalida (V&V) della piattaforma Pharos. L'obiettivo è individuare in modo sistematico le discrepanze tra il comportamento osservato del sistema implementato (SUT) e le specifiche formalizzate nei documenti di analisi, progettazione e decisione architetturale, riducendo il rischio di difetti critici prima del rilascio operativo.
 
 == Obiettivo del documento
 Il Test Plan stabilisce un quadro metodologico e operativo condiviso per dimostrare, in modo tracciabile e ripetibile, che l'MVP di Pharos soddisfi i requisiti funzionali, di sicurezza, di riservatezza, di affidabilità e di accessibilità stabiliti a monte.
@@ -104,7 +104,7 @@ La tabella seguente raccoglie la terminologia specifica delle attività di Verif
 
 - *Statement of Work (SoW / Scope Statement) – Progetto Pharos:* Documento fondativo del progetto; definisce _scope_, suddivisione modulare iniziale, vincoli, esclusioni originarie e obiettivi concordati.
 
-- *Requirements Analysis Document (`RAD_Pharos`), v1.0:* Specifica dei requisiti funzionali e non funzionali, degli scenari e dei casi d'uso costituenti l'oracolo primario per i test di sistema e di accettazione.
+- *Requirements Analysis Document (`RAD_Pharos`), v1.1:* Specifica dei requisiti funzionali e non funzionali, degli scenari e dei casi d'uso costituenti l'oracolo primario per i test di sistema e di accettazione.
 
 - *System Design Document (`SDD_Pharos`), v1.0:* Documento di progettazione architetturale del sistema e dei sottosistemi, riferimento per la definizione dei test di integrazione.
 

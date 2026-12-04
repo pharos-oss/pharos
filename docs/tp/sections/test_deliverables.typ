@@ -20,7 +20,7 @@ In conformità allo standard *IEEE Std 829-1998*, la fase di verifica della piat
       [*Riferimento IEEE 829*],
       [*Contenuto e Scopo*],
     ),
-    [*Test Plan Document* \ (`TPD`)],
+    [*Test Plan Document* \ (`TP`)],
     [Test Plan],
     [Definisce obiettivi, relazioni documentali, panoramica del SUT, perimetro di verifica (`FT_01`–`FT_09` ed esclusioni), criteri di pass/fail, approccio e strumenti per tutti i livelli (inclusa la revisione del codice), criteri di sospensione e rimessa in attività, Test Deliverables e Materiale di testing.],
     [*Test Case Specification* \ (`TCS`)],

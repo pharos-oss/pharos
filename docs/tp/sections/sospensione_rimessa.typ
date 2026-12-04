@@ -2,7 +2,7 @@
 
 = Sospensione e rimessa in attività <criteri_sospensione_ripresa>
 
-Per evitare l'esecuzione di casi di test su build compromesse o su ambienti instabili, la campagna di V&V applica condizioni oggettive di sospensione e ripresa, coerenti con la classificazione di severità (S1–S4) e gli stati dei Test Case (PASS, FAIL, BLOCKED) definiti in precedenza.
+Per evitare l'esecuzione di casi di test su build compromesse o su ambienti instabili, la campagna di V&V applica condizioni oggettive di sospensione e ripresa, coerenti con la classificazione di severità (S1–S4) e gli stati dei Test Case (PASS, FAIL, BLOCKED) definiti in @criteri_pass_fail.
 
 == Condizioni di sospensione
 
@@ -33,7 +33,7 @@ L'esecuzione della campagna (o della fase attiva) è sospesa al verificarsi di a
     [Fase attiva e fasi successive dipendenti.],
     [*CS_03*],
     [Fallimento analisi statica o suite propedeutiche],
-    [Build non compilabile, fallimento dell'analisi statica, ≥ 1 fallimento in Vitest, pgTAP o Deno Test, oppure branch coverage inferiore alle soglie minime (< 80% globale, < 90% sicurezza, < 80% Edge Functions critiche).],
+    [Build non compilabile, fallimento dell'analisi statica, ≥ 1 fallimento in Vitest, pgTAP o Deno Test, oppure copertura inferiore alle soglie minime (< 90% branch su sicurezza, < 80% branch su logica client ed Edge Functions critiche, < 80% line su componenti UI).],
     [Avvio o prosecuzione di Playwright e `@axe-core/playwright`.],
     [*CS_04*],
     [Indisponibilità o instabilità dell'ambiente],
@@ -70,7 +70,7 @@ Le attività sospese riprendono esclusivamente al soddisfacimento di tutti i req
     [CS_01, CS_02],
     [*RR_02*],
     [Build pulita, analisi statica e suite propedeutiche verdi],
-    [Nuova build compilabile con analisi statica superata, 100% PASS su Vitest, pgTAP e Deno Test e pieno ripristino delle soglie di branch coverage (≥ 80% globale, ≥ 90% sicurezza, ≥ 80% Edge Functions critiche).],
+    [Nuova build compilabile con analisi statica superata, 100% PASS su Vitest, pgTAP e Deno Test e pieno ripristino delle soglie di copertura (≥ 90% branch su sicurezza, ≥ 80% branch su logica client ed Edge Functions critiche, ≥ 80% line su componenti UI).],
     [CS_01, CS_02, CS_03],
     [*RR_03*],
     [Ripristino deterministico dell'ambiente],

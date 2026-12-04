@@ -8,7 +8,7 @@ La strategia di Verifica e Convalida (V&V) della piattaforma Pharos adotta un mo
 
 Verifica in isolamento i singoli moduli TypeScript, gli store di stato, i validatori, i componenti Vue 3/PrimeVue e i servizi crittografici del client.
 
-- *Approccio operativo:* combina tecniche *White-Box* orientate alla _branch coverage_ (≥ 80% globale e ≥ 90% sui moduli critici di sicurezza) con tecniche *Black-Box* di partizionamento in classi di equivalenza e analisi ai valori limite (dimensione allegati 0 B, superamento della soglia di 50 MB, formati/MIME ammessi e vietati secondo `RNF_U_02`, lunghezza minima della passphrase del keystore `CDF` pari a 20 caratteri, whitelist domini istituzionali, transizioni lecite e illecite della `Pratica`).
+- *Approccio operativo:* combina tecniche *White-Box* con copertura differenziata per criticità — _branch coverage_ ≥ 90% sui moduli critici di sicurezza, _branch coverage_ ≥ 80% sulla logica applicativa client (servizi, store di stato e validatori) e _line coverage_ ≥ 80% sui componenti di interfaccia Vue 3/PrimeVue — con tecniche *Black-Box* di partizionamento in classi di equivalenza e analisi ai valori limite (dimensione allegati 0 B, superamento della soglia di 50 MB, formati/MIME ammessi e vietati secondo `RNF_U_02`, lunghezza minima della passphrase del keystore `CDF` pari a 20 caratteri, whitelist domini istituzionali, transizioni lecite e illecite della `Pratica`).
 
 - *Giustificazione:* i moduli basati su Web Crypto API (`AES-256-GCM`, `RSA-OAEP` SHA-256, `PBKDF2-SHA256`), la gestione delle chiavi (`DEK_Diario`, `DEK_Pratica`, `DEK_Interna_Pratica`, `Recovery Key`), la non esportabilità delle `CryptoKey`, il Panic Button e i design pattern attivi di `DPD_Pharos` (`State` e `Observer`) includono percorsi difensivi ed eccezioni critiche (tag GCM alterati, chiavi corrotte, stati terminali) non osservabili solo dall'esterno. L'approccio ibrido, quindi, assicura contemporaneamente la copertura dei rami interni di errore e la verifica dei confini di dominio.
 
@@ -54,11 +54,11 @@ La tabella riepiloga gli strumenti adottati in coerenza con la toolchain definit
     table.header(
       [*Strumento*],
       [*Livello / Ambito*],
-      [*Utilizzo Operativo*],
+      [*Utilizzo Operativo*]
     ),
     [*`Vitest`*, *`@vue/test-utils`*, *`fake-indexeddb`*],
     [Unità e Integrazione client],
-    [Test di moduli TypeScript, Web Crypto API, validazioni, Panic Button, componenti Vue/PrimeVue, `IndexedDB` e `sync_queue`, con calcolo della _branch coverage_.],
+    [Test di moduli TypeScript, Web Crypto API, validazioni, Panic Button, componenti Vue/PrimeVue, `IndexedDB` e `sync_queue`, con calcolo differenziato di _branch coverage_ (sicurezza e logica applicativa) e _line coverage_ (componenti UI).],
     [*`pgTAP`* (`supabase test db`)],
     [Integrazione Database],
     [Verifica SQL con rollback transazionale di policy RLS _default-deny_, trigger `CHIUSA`/`ARCHIVIATA`, _append-only_, _hash-chaining_ e `SECURITY DEFINER`.],
