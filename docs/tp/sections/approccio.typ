@@ -71,6 +71,9 @@ La tabella riepiloga gli strumenti adottati in coerenza con la toolchain definit
     [*`@axe-core/playwright`*],
     [Sistema - Accessibilità],
     [Audit automatizzato WCAG 2.1 livello AA sulle viste core dell'Applicazione Web Utente (PWA) e dell'Applicazione Web CDF.],
+    [*`vue-tsc`*, *`ESLint`*, *`deno check`*, *`deno lint`*, *`deno fmt`*],
+    [Analisi statica e Qualità del codice],
+    [Controllo statico dei tipi TypeScript su client Vue 3 (`vue-tsc`) ed Edge Functions (`deno check`), analisi sintattica e standardizzazione dello stile (`ESLint`, `deno lint`, `deno fmt --check`) eseguite automaticamente in CI prima del merge.],
     [*`Supabase CLI`*, *`Mailpit`/`Inbucket`*, *`GitHub Actions`*],
     [Infrastruttura, Mock SMTP, CI],
     [Avvio containerizzato dello stack locale, intercettazione e-mail _opt-in_ e di verifica via API HTTP, esecuzione automatica delle suite di regressione in CI.],
@@ -82,7 +85,7 @@ La tabella riepiloga gli strumenti adottati in coerenza con la toolchain definit
 == Revisione del codice
 A complemento delle verifiche dinamiche, la qualità del codice è garantita attraverso un flusso uniforme di analisi statica e revisione su GitHub:
 
-- *Analisi statica automatizzata:* ogni modifica è sottoposta al controllo statico dei tipi TypeScript (client Vue 3 ed Edge Functions Deno), all'analisi sintattica e di stile del codice, alla verifica della compilazione del frontend e alla validazione dell'applicazione pulita delle migrazioni SQL sullo stack `Supabase CLI`.
+- *Analisi statica automatizzata:* ogni modifica è sottoposta al controllo statico dei tipi TypeScript (`vue-tsc` sul client Vue 3 e `deno check` sulle Edge Functions), all'analisi sintattica e di stile (`ESLint`, `deno lint`, `deno fmt --check`), alla verifica della compilazione del frontend e alla validazione dell'applicazione pulita delle migrazioni SQL sullo stack `Supabase CLI`.
 
 - *Flusso di Pull Request su GitHub:* ogni sviluppo o correzione avviene su un branch dedicato collegato alla relativa Issue. Il merge verso il branch principale è consentito solo tramite Pull Request che soddisfi congiuntamente:
 
