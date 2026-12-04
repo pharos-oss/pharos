@@ -8,7 +8,7 @@ Per *oracolo di test* si intende il meccanismo o la fonte autorevole e determini
 
 In coerenza con la gerarchia delle fonti stabilita in @relazione_documenti, l'oracolo di verifica per Pharos deriva da tre livelli complementari:
 
-- *Oracolo funzionale e qualitativo primario (`RAD_Pharos` v1.0 e Statement of Work):* definisce i comportamenti attesi, le precondizioni, le postcondizioni, le transizioni di stato e i requisiti non funzionali per gli Use Case ad alta priorità (`UC_01`, `UC_03`, `UC_04`, `UC_CDF_01`, `UC_CDF_02`) e per i criteri qualitativi di sicurezza, affidabilità, usabilità e prestazioni concordati nello Statement of Work.
+- *Oracolo funzionale e qualitativo primario (`RAD_Pharos` v1.1 e Statement of Work):* definisce i comportamenti attesi, le precondizioni, le postcondizioni, le transizioni di stato e i requisiti non funzionali per gli Use Case ad alta priorità (`UC_01`, `UC_03`, `UC_04`, `UC_CDF_01`, `UC_CDF_02`) e per i criteri qualitativi di sicurezza, affidabilità, usabilità e prestazioni concordati nello Statement of Work.
 
 - *Oracolo architetturale e di progettazione (`SDD_Pharos` v1.0 e `DPD_Pharos` v1.0):* stabilisce i contratti tra sottosistemi, le interfacce dei servizi, la separazione delle responsabilità e il rispetto dei design pattern strutturali (Adapter, State, Observer) nei test di unità e di integrazione.
 
