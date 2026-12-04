@@ -14,6 +14,8 @@ L'adozione del metodo *Category-Partition* per la derivazione dei *Test Frame* c
 
 == Convenzioni di formalizzazione e criteri di completamento
 
+Il metodo *Category-Partition* si applica esclusivamente ai test di sistema; i test di unità sono definiti con criteri di _code coverage_ e restano fuori dal perimetro di questa sezione.
+
 Per ogni area funzionale sottoposta a specifica, la derivazione dei *Test Frame* segue una struttura standardizzata articolata in tre elementi:
 
 1. *Riferimenti architetturali e contratto del metodo:* tracciabilità verso requisiti `RAD`, sottosistemi e firme del Class Diagram ristrutturato (`SDD_Pharos` V1.0), pattern architetturali (`DPD_Pharos` V1.0), componenti implementativi MVP (`ADR-002`), pre-condizioni e post-condizioni.
@@ -59,7 +61,7 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     ),
     [*Invio segnalazione* \ (`FT_04`, flusso `[F3]`)],
     [`Gestione Utente` (`MO_GU`) \ _Observer_ (`ConcreteSubject`)],
-    [`GestoreSegnalazione.inviaSegnalazione(datiCifrati: Byte[], metadati: MetadatoStatistico, allegati: List<Allegato>): Segnalazione` \ (`GestoreCifraturaClient.cifraE2E`)],
+    [`GestoreSegnalazione.inviaSegnalazione(datiCifrati: Byte[], metadati: MetadatoStatistico, allegati: List<Allegato>): Segnalazione` \ (`GestoreCifraturaClient.cifraE2EE`)],
     [`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `RNF_U_02`, `UC_03`, `SC_U_01`, `SC_U_06`],
     [`allegati-prepara-upload`, `segnalazione-invia`, `notifica-invia-cieca`],
     [*Richiesta integrazioni* \ (`FT_06`, flusso `[F3]`)],
@@ -69,12 +71,12 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     [`pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`],
     [*Chiusura formale pratica* \ (`FT_08`, flusso `[F3]`)],
     [`Gestione CDF` (`MO_GCDF`) \ _State_ (stato terminale), _Observer_],
-    [`GestorePratiche.chiudiPratica(idPratica: String, esito: EsitoPratica, notaCifrata: Byte[]): void` \ (`Pratica.chiudi`, `GestoreAuditLog.registraOperazione`)],
+    [`GestorePratiche.chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void` \ (`Pratica.chiudi`, `GestoreAuditLog.registraOperazione`)],
     [`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`],
     [`pratica-chiudi`, `rpc_registra_voce_audit`, trigger read-only DB],
     [*Ricezione notifiche di stato* \ (`FT_06`, flusso `[F3]`)],
     [`Gestione Notifiche` \ _Observer_ (`ConcreteObserver 1`)],
-    [`GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica` \ (`IServizioNotifiche.inviaEmail`, `inviaPushInApp`)],
+    [`GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica` \ (`IServizioNotifiche.inviaEmail`, `inviaPushInApp`); invocato solo alle transizioni verso `PRESA_IN_CARICO` e `IN_ATTESA_INTEGRAZIONI` (`STD_01`)],
     [`RF_GU_07`, `RF_GCDF_03`--`06`, `RNF_A_01`, `SC_U_01`, `SC_U_03`],
     [`notifica-invia-cieca`, Supabase Realtime, Mailpit/SMTP (_opt-in_)],
   )

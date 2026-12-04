@@ -1,7 +1,7 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
 == Area: Ricezione notifiche di stato
-Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_NOT_01`--`TF_NOT_09`) per il recapito delle notifiche cieche/neutre all'utente a seguito di un aggiornamento di stato della pratica (`FT_06` / flusso `[F3]`), da cui derivano i casi di test `TC-SYS-400`--`TC-SYS-402`.
+Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_NOT_01`--`TF_NOT_09`) per il recapito delle notifiche cieche/neutre all'utente a seguito di un aggiornamento di stato della pratica (`FT_06` / flusso `[F3]`), da cui derivano i casi di test `TC-SYS-400`--`TC-SYS-403`.
 
 #v(0.5em)
 
@@ -36,6 +36,8 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   
   - Edge Function / Canali MVP: `notifica-invia-cieca`, Supabase Realtime (in-app predefinito) e server SMTP locale Mailpit/Inbucket (e-mail su _opt-in_ esplicito dell'utente).
   
+- *Regola di emissione (`STD_01`):* `notificaUtente()` è eseguita solo all'ingresso negli stati `PRESA_IN_CARICO` e `IN_ATTESA_INTEGRAZIONI`; le transizioni verso `IN_LAVORAZIONE` e `CHIUSA` non generano notifiche (divergenza con `RF_GU_07` da risolvere con PM/TM). Il contenuto è sempre cieco/neutro.
+
 - *Pre-condizioni:* transizione di stato della `Pratica` già validata ed eseguita da `GestorePratiche` (`MO_GCDF`); evento pubblicato verso gli observer composto esclusivamente da metadati operativi (`DPD`), senza esposizione di contenuti cifrati né di riferimenti parlanti a Pharos.
 
 - *Post-condizioni:* creazione persistente dell'entità `Notifica` (notifica cieca in-app via Supabase Realtime); invio e-mail neutra tramite `:NotificationService` / Mailpit se e solo se l'utente ha attivato esplicitamente l'_opt-in_ e-mail (`ADR-002`); isolamento di eventuali errori del servizio di notifica rispetto alla transizione di stato principale (`DPD`).
@@ -65,10 +67,10 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `CHIUSA`
     ],
     [
-      - --
-      - --
-      - `[PROPERTY: con_richiesta]`
-      - --
+      - `[PROPERTY: notifica_prevista]`
+      - `[ERROR]`
+      - `[PROPERTY: notifica_prevista]` `[PROPERTY: con_richiesta]`
+      - `[ERROR]`
     ],
     [*`preferenzaEmail`*],
     [Impostazione canale e-mail dell'utente (`ADR-002`)],
@@ -88,12 +90,12 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
     ],
     [
       - --
-      - `[ERROR]`
+      - `[ERROR]` `[IF: notifica_prevista]`
     ],
   )
 ]
 
-Il prodotto cartesiano tra i quattro stati notificabili e le due impostazioni del canale e-mail genera 8 combinazioni nominali (`TF_NOT_01`--`TF_NOT_08`), tutte coerenti con il modello di recapito duale definito in `ADR-002` e `TP_Pharos`, integrate dal frame di guasto isolato `TF_NOT_09` (`DPD`).
+Le scelte `[ERROR]` di `nuovoStato` (`IN_LAVORAZIONE`, `CHIUSA`) indicano stati che, per `STD_01`, non devono produrre alcuna notifica: i relativi frame (`TF_NOT_03`, `TF_NOT_04`, `TF_NOT_07`, `TF_NOT_08`) verificano l'assenza di `Notifica` e di e-mail. Il prodotto cartesiano tra i due stati notificanti e le due impostazioni del canale e-mail genera 4 frame nominali (`TF_NOT_01`, `TF_NOT_02`, `TF_NOT_05`, `TF_NOT_06`), integrati dal frame di guasto isolato `TF_NOT_09`, ammesso solo con `[IF: notifica_prevista]` (`DPD`).
 
 #v(0.5em)
 
@@ -116,14 +118,14 @@ Il prodotto cartesiano tra i quattro stati notificabili e le due impostazioni de
       [*Oracolo atteso*],
       [*Test Case*],
     ),
-    [*`TF_NOT_01`*], [`PRESA_IN_CARICO`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail su Mailpit con soli metadati operativi, senza riferimenti a Pharos né dettagli riservati.], [`TC-SYS-400`],
+    [*`TF_NOT_01`*], [`PRESA_IN_CARICO`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra su Mailpit con soli metadati operativi, senza riferimenti a Pharos né dettagli riservati.], [`TC-SYS-400`],
     [*`TF_NOT_02`*], [`PRESA_IN_CARICO`], [Non attivata], [Operativo], [Solo notifica in-app (`Notifica` creata); nessuna e-mail inviata su Mailpit.], [`TC-SYS-401`],
-    [*`TF_NOT_03`*], [`IN_LAVORAZIONE`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail su Mailpit con soli metadati operativi e neutri.], [`TC-SYS-400`],
-    [*`TF_NOT_04`*], [`IN_LAVORAZIONE`], [Non attivata], [Operativo], [Solo notifica in-app; nessuna e-mail inviata su Mailpit.], [`TC-SYS-401`],
-    [*`TF_NOT_05`*], [`IN_ATTESA_INTEGRAZIONI`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra; richiesta di integrazione visibile aprendo la segnalazione.], [`TC-SYS-400`],
+    [*`TF_NOT_03`*], [`IN_LAVORAZIONE` `[ERROR]`], [Attivata (`opt-in`)], [Operativo], [Nessuna `Notifica` creata e nessuna e-mail su Mailpit (`STD_01`).], [`TC-SYS-403`],
+    [*`TF_NOT_04`*], [`IN_LAVORAZIONE` `[ERROR]`], [Non attivata], [Operativo], [Nessuna `Notifica` creata (`STD_01`).], [`TC-SYS-403`],
+    [*`TF_NOT_05`*], [`IN_ATTESA_INTEGRAZIONI`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra; richiesta di integrazione visibile solo aprendo la segnalazione.], [`TC-SYS-400`],
     [*`TF_NOT_06`*], [`IN_ATTESA_INTEGRAZIONI`], [Non attivata], [Operativo], [Solo notifica in-app + richiesta visibile aprendo la segnalazione; nessuna e-mail.], [`TC-SYS-401`],
-    [*`TF_NOT_07`*], [`CHIUSA`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail conclusiva neutra con soli metadati operativi.], [`TC-SYS-400`],
-    [*`TF_NOT_08`*], [`CHIUSA`], [Non attivata], [Operativo], [Solo notifica in-app conclusiva; nessuna e-mail inviata su Mailpit.], [`TC-SYS-401`],
-    [*`TF_NOT_09`*], [`IN_LAVORAZIONE`], [Attivata (`opt-in`)], [Errore temp. `[ERROR]`], [Stato pratica aggiornato regolarmente (`DPD` Sez. 2.3); errore di notifica loggato; nessuna e-mail recapitata.], [`TC-SYS-402`],
+    [*`TF_NOT_07`*], [`CHIUSA` `[ERROR]`], [Attivata (`opt-in`)], [Operativo], [Nessuna `Notifica` creata e nessuna e-mail su Mailpit (`STD_01`; da riallineare a `RF_GU_07` con PM/TM).], [`TC-SYS-403`],
+    [*`TF_NOT_08`*], [`CHIUSA` `[ERROR]`], [Non attivata], [Operativo], [Nessuna `Notifica` creata (`STD_01`).], [`TC-SYS-403`],
+    [*`TF_NOT_09`*], [`PRESA_IN_CARICO`], [Attivata (`opt-in`)], [Errore temp. `[ERROR]`], [Stato pratica aggiornato regolarmente (`DPD` Sez. 2.3); errore di notifica loggato; nessuna e-mail recapitata.], [`TC-SYS-402`],
   )
 ]
