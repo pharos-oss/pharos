@@ -106,7 +106,7 @@ Il vincolo `[IF: stato_attivo]` limita la variazione dell'esito di `GestoreNotif
   #set par(justify: false)
   #set text(hyphenate: false, size: 8.5pt)
   #table(
-    columns: (11%, 15%, 10%, 10%, 10%, 11%, 22%, 11%),
+    columns: (11%, 21%, 10%, 10%, 10%, 11%, 23%, 11%),
     ..table-style(palette-primary),
     inset: 6pt,
     align: horizon,
@@ -130,6 +130,6 @@ Il vincolo `[IF: stato_attivo]` limita la variazione dell'esito di `GestoreNotif
     [*`TF_RIC_08`*], [`IN_LAVORAZIONE`], [Vuota `[ERROR]`], [`CDF`], [OK], [--], [Errore di validazione sul campo, stato invariato, nessuna notifica.], [`TC-SYS-205`],
     [*`TF_RIC_09`*], [`IN_LAVORAZIONE`], [Compilata], [`UTENTE` `[ERROR]`], [OK], [--], [Operazione negata (`403` / policy RLS), stato invariato, nessuna notifica.], [`TC-SYS-206`],
     [*`TF_RIC_10`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [Errore `[ERROR]`], [--], [Rollback transazionale ACID (`DPD`), stato invariato, nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-207`],
-    [*`TF_RIC_11`*], [`IN_LAVORAZIONE`], [In chiaro `[ERROR]`], [`CDF`], [OK], [--], [Payload rifiutato da `GestoreAccessiSicurezza.verificaTransitoCifrato`, stato invariato, nessuna richiesta salvata, nessuna notifica.], [`TC-SYS-208`],
+    [*`TF_RIC_11`*], [`IN_LAVORAZIONE`], [In chiaro `[ERROR]`], [`CDF`], [OK], [--], [Payload rifiutato da `GestoreAccessiSicurezza.- verificaTransitoCifrato`, stato invariato, nessuna richiesta salvata, nessuna notifica.], [`TC-SYS-208`],
   )
 ]

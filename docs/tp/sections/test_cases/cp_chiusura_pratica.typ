@@ -122,7 +122,7 @@ Il vincolo `[IF: chiudibile]` evita la generazione ridondante del prodotto carte
   #set par(justify: false)
   #set text(hyphenate: false, size: 8.5pt)
   #table(
-    columns: (10%, 22%, 18%, 10%, 9%, 9%, 22%, 11%),
+    columns: (10%, 20%, 18%, 10%, 9%, 9%, 22%, 11%),
     ..table-style(palette-primary),
     inset: 6pt,
     align: horizon,
@@ -148,7 +148,7 @@ Il vincolo `[IF: chiudibile]` evita la generazione ridondante del prodotto carte
     [*`TF_CHI_10`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Vuota `[ERROR]`], [`CDF`], [OK], [Chiusura rifiutata, errore sulla nota conclusiva obbligatoria (`FT_08`), pratica aperta, nessuna notifica.], [`TC-SYS-306`],
     [*`TF_CHI_11`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`UTENTE` `[ERROR]`], [OK], [Operazione negata (`403` / RLS), stato invariato, nessuna notifica.], [`TC-SYS-307`],
     [*`TF_CHI_12`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [In chiaro `[ERROR]`], [`CDF`], [OK], [Nota rifiutata da `verificaTransitoCifrato`, pratica aperta, nessun `EsitoPratica` salvato, nessuna notifica.], [`TC-SYS-308`],
-    [*`TF_CHI_13`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. audit `[ERROR]`], [Rollback transazionale ACID (`DPD` Sez. 2.3), pratica ancora `IN_LAVORAZIONE`, nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-309`],
-    [*`TF_CHI_14`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. notifica `[ERROR]`], [Pratica comunque `CHIUSA` e `VoceAudit` scritta; errore di notifica loggato senza rollback (`DPD` Sez. 2.3).], [`TC-SYS-310`],
+    [*`TF_CHI_13`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. audit `[ERROR]`], [Rollback transazionale ACID (`DPD`), pratica ancora `IN_LAVORAZIONE`, nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-309`],
+    [*`TF_CHI_14`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. notifica `[ERROR]`], [Pratica comunque `CHIUSA` e `VoceAudit` scritta; errore di notifica loggato senza rollback (`DPD`).], [`TC-SYS-310`],
   )
 ]
