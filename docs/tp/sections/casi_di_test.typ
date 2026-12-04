@@ -66,7 +66,7 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     [`allegati-prepara-upload`, `segnalazione-invia`, `notifica-invia-cieca`],
     [*Richiesta integrazioni* \ (`FT_06`, flusso `[F3]`)],
     [`Gestione CDF` (`MO_GCDF`) \ _State_, _Observer_ (`ConcreteSubject`)],
-    [`GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` \ (`Pratica.richiediIntegrazione`)],
+    [`GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` \ (`Pratica.richiediIntegrazioni`)],
     [`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`],
     [`pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`],
     [*Chiusura formale pratica* \ (`FT_08`, flusso `[F3]`)],

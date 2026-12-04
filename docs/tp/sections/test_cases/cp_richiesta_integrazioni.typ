@@ -9,7 +9,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
 - *Firma SDD e componenti MVP:*
 
-  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` (delega a `Pratica.richiediIntegrazione(richiesta: Byte[])`, controllata da `GestoreAccessiSicurezza.verificaAutorizzazione(sessione, RuoloSistema.CDF)`).
+  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` (delega a `Pratica.richiediIntegrazioni(richiesta: Byte[])`, controllata da `GestoreAccessiSicurezza.verificaAutorizzazione(sessione, RuoloSistema.CDF)`).
   
   - Edge Functions / RPC MVP: `pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
   
