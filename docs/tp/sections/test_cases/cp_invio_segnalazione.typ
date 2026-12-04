@@ -34,7 +34,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   #set par(justify: false)
   #set text(hyphenate: false)
   #table(
-    columns: (20%, 24%, 36%, 21%),
+    columns: (20%, 30%, 36%, 21%),
     ..table-style(palette-primary),
     inset: 8pt,
     align: horizon,
@@ -89,7 +89,8 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `[IF: ha_eventi]`
     ],
     [*Cifratura del payload*],
-    [Forma di `datiCifrati` ricevuto dal server (`GestoreAccessiSicurezza.verificaTransitoCifrato`)],
+    [Forma di `datiCifrati` ricevuto dal server (`GestoreAccessiSicurezza
+    .verificaTransitoCifrato`)],
     [
       - Payload cifrato E2EE (`Byte[]` opaco)
       - Payload in chiaro o non conforme al formato cifrato
