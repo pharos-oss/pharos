@@ -26,6 +26,7 @@
 // The last row's version is the one shown in the footer.
 #let revision-history = (
   ("30/11/2026", "0.1", "Stesura sezioni: introduzione, relazioni con altri documenti e panoramica del sistema", "Gianmarco Raimondi, Carmine Saggese, Alessia D'Amico, Francesco Imbriaco"),
+  ("03/12/2026", "0.2", "Stesura sezioni: feature da testare e pass/fail criteria", "Gianmarco Raimondi, Leonardo Trotta"),
 
 )
 
@@ -49,3 +50,11 @@
 #pagebreak(weak: true)
 
 #include "sections/panoramica_sistema.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/feature_da_testare.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/pass_fail_criteria.typ"
