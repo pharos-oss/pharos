@@ -77,29 +77,36 @@ export interface Previsione {
   tipo: TipoNotifica
 }
 
+/** Avvisi fissi: dipendono solo dallo stato di arrivo. Gli altri casi hanno una regola a parte (sotto). */
+const AVVISO_PER_STATO: Partial<Record<StatoPratica, Previsione>> = {
+  INVIATA: { destinatario: 'CDF', tipo: 'NUOVA_SEGNALAZIONE' },
+  PRESA_IN_CARICO: { destinatario: 'UTENTE', tipo: 'PRESA_IN_CARICO' },
+  IN_ATTESA_INTEGRAZIONI: { destinatario: 'UTENTE', tipo: 'INTEGRAZIONI_RICHIESTE' },
+  CHIUSA: { destinatario: 'UTENTE', tipo: 'CHIUSURA' },
+}
+
+/** Da «In attesa di integrazioni» l'utente ha appena inviato le integrazioni: avvisa il CDF, non l'utente. */
+function avvisiInLavorazione(t: Transizione): Previsione[] {
+  return t.da === 'IN_ATTESA_INTEGRAZIONI'
+    ? [{ destinatario: 'CDF', tipo: 'INTEGRAZIONI_RICEVUTE' }]
+    : [{ destinatario: 'UTENTE', tipo: 'AGGIORNAMENTO' }]
+}
+
+/** Solo la rinuncia dell'utente avvisa il CDF; la scadenza dei 30 giorni non avvisa nessuno. */
+function avvisiArchiviata(t: Transizione): Previsione[] {
+  return t.motivo === 'RINUNCIA' ? [{ destinatario: 'CDF', tipo: 'ITER_INTERROTTO' }] : []
+}
+
 /**
  * Chi va avvisato e di cosa, a ogni transizione (STD_01).
  * DA CONFERMARE con i PM: l'issue #94 elenca l'archiviazione tra gli eventi per l'utente,
  * ma STD_01 e i test frame TF_NOT non prevedono `notificaUtente()` in `Archiviata`.
  */
 export function notificheDaInviare(t: Transizione): Previsione[] {
-  switch (t.a) {
-    case 'INVIATA':
-      return [{ destinatario: 'CDF', tipo: 'NUOVA_SEGNALAZIONE' }]
-    case 'PRESA_IN_CARICO':
-      return [{ destinatario: 'UTENTE', tipo: 'PRESA_IN_CARICO' }]
-    case 'IN_LAVORAZIONE':
-      // Da «In attesa di integrazioni» l'utente ha appena inviato le integrazioni: avvisa il CDF, non l'utente.
-      return t.da === 'IN_ATTESA_INTEGRAZIONI'
-        ? [{ destinatario: 'CDF', tipo: 'INTEGRAZIONI_RICEVUTE' }]
-        : [{ destinatario: 'UTENTE', tipo: 'AGGIORNAMENTO' }]
-    case 'IN_ATTESA_INTEGRAZIONI':
-      return [{ destinatario: 'UTENTE', tipo: 'INTEGRAZIONI_RICHIESTE' }]
-    case 'CHIUSA':
-      return [{ destinatario: 'UTENTE', tipo: 'CHIUSURA' }]
-    case 'ARCHIVIATA':
-      return t.motivo === 'RINUNCIA' ? [{ destinatario: 'CDF', tipo: 'ITER_INTERROTTO' }] : []
-  }
+  if (t.a === 'IN_LAVORAZIONE') return avvisiInLavorazione(t)
+  if (t.a === 'ARCHIVIATA') return avvisiArchiviata(t)
+  const avviso = AVVISO_PER_STATO[t.a]
+  return avviso ? [avviso] : []
 }
 
 /** In-app: generico, con il riferimento alla pratica come dato separato. */
