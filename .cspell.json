@@ -161,7 +161,18 @@
     "cifrabile",
     "deserializzazione",
     "validatore",
-    "msdownload"
+    "msdownload",
+    "idempotente",
+    "unipd",
+    "nextval",
+    "ERRCODE",
+    "plpgsql",
+    "webp",
+    "spki",
+    "typname",
+    "pgcrypto",
+    "EHLO",
+    "apikey"
   ],
   "ignorePaths": [
     "docs/out/**",
