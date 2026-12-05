@@ -154,7 +154,14 @@
     "logflare",
     "alsa",
     "tulpn",
-    "nvm"
+    "nvm",
+    "Deserializza",
+    "deserializza",
+    "Validatore",
+    "cifrabile",
+    "deserializzazione",
+    "validatore",
+    "msdownload"
   ],
   "ignorePaths": [
     "docs/out/**",
