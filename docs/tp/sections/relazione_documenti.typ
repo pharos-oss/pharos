@@ -10,7 +10,7 @@ La tabella seguente sintetizza le relazioni tra il Test Plan e gli altri documen
   #set par(justify: false)
   #set text(hyphenate: false)
   #table(
-    columns: (24%, 17%, 59%),
+    columns: (25%, 17%, 59%),
     ..table-style(palette-primary),
     inset: 8pt,
     align: horizon,

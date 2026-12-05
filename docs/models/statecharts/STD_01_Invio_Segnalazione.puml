@@ -40,6 +40,7 @@ state Archiviata {
 
 state Chiusa {
   Chiusa : entry / creaEsitoPratica()
+  Chiusa : entry / notificaUtente()
   Chiusa : entry / rendiSolaLettura()
   Chiusa : any / ignora()
 }
@@ -50,7 +51,7 @@ Bozza --> [*] : eliminaBozza / eliminaDati()
 Inviata --> PresaInCarico : prendiInCarico / impostaStato("Presa in carico")
 Inviata --> Archiviata : interrompiIter / archiviaPratica()
 
-PresaInCarico --> InLavorazione : avviaLavorazione / inserisciNotaCDF(), impostaStato("In lavorazione")
+PresaInCarico --> InLavorazione : avviaLavorazione / inserisciNotaCDF(), notificaUtente(), impostaStato("In lavorazione")
 PresaInCarico --> Archiviata : interrompiIter / archiviaPratica()
 
 InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni / impostaStato("In attesa di integrazioni")

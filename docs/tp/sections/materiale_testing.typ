@@ -104,6 +104,8 @@ La tabella definisce i requisiti minimi per l'esecuzione uniforme dei test nella
   )
 ]
 
+#pagebreak()
+
 == Configurazione, isolamento delle dipendenze e dati di test
 Nella configurazione MVP, il database di test PostgreSQL containerizzato replica integralmente le quattro aree logiche dello schema (Anagrafica e Identità, Contenuti Cifrati, Metadati e Supporto, Audit/Log isolati), complete di policy RLS default-deny, trigger di sola lettura su CHIUSA/ARCHIVIATA, trigger append-only con hash-chaining su VoceAudit, vincoli CHECK e bucket Storage privati (UUID opachi). La configurazione di test utilizza esclusivamente variabili d'ambiente e chiavi non produttive.
 
