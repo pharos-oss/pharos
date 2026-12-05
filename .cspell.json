@@ -154,7 +154,13 @@
     "logflare",
     "alsa",
     "tulpn",
-    "nvm"
+    "nvm",
+    "bytea",
+    "msdownload",
+    "feff",
+    "relrowsecurity",
+    "regclass",
+    "hasnt"
   ],
   "ignorePaths": [
     "docs/out/**",
