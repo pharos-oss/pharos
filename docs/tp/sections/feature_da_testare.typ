@@ -1,7 +1,7 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Feature da Testare e da Non Testare <feature_da_testare>
-Il perimetro funzionale e qualitativo della campagna di Verifica e Convalida (V&V) della piattaforma *Pharos* è definito secondo un approccio _risk-based_ e _priority-driven_. Le scelte di inclusione ed esclusione assicurano il pieno allineamento con i casi d'uso e i requisiti a priorità elevata formalizzati in `RAD_Pharos` (v1.0), con i criteri qualitativi stabiliti nello Statement of Work (SoW), con la decomposizione modulare di `SDD_Pharos` (v1.0) e con le decisioni architetturali e di _scope_ dell'MVP formalizzate nella Minuta n. 7 (`C09_Minuta_2026-11-27`) e nell'`ADR-002`.
+Il perimetro funzionale e qualitativo della campagna di Verifica e Convalida (V&V) della piattaforma *Pharos* è definito secondo un approccio _risk-based_ e _priority-driven_. Le scelte di inclusione ed esclusione assicurano il pieno allineamento con i casi d'uso e i requisiti a priorità elevata formalizzati in `RAD_Pharos` (v1.1), con i criteri qualitativi stabiliti nello Statement of Work (SoW), con la decomposizione modulare di `SDD_Pharos` (v1.0) e con le decisioni architetturali e di _scope_ dell'MVP formalizzate nella Minuta n. 7 (`C09_Minuta_2026-11-27`) e nell'`ADR-002`.
 
 Lo sforzo di testing è concentrato su tutte e sole le funzionalità e gli Use Case ad alta priorità critici per la tutela dell'utente, la riservatezza End-to-End, l'integrità probatoria, la disponibilità _offline-first_, l'immodificabilità dell'Audit Log e l'usabilità del sistema, integrati dai controlli di sicurezza trasversali e di anonimato statistico previsti per i quattro flussi architetturali attivi (`[F1]`–`[F4]`).
 

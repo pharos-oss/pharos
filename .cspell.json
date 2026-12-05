@@ -160,7 +160,12 @@
     "feff",
     "relrowsecurity",
     "regclass",
-    "hasnt"
+    "hasnt",
+    "correlabilità",
+    "versionati",
+    "versionato",
+    "riconnessioni",
+    "versionate"
   ],
   "ignorePaths": [
     "docs/out/**",
