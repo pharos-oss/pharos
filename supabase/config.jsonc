@@ -77,6 +77,12 @@
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/cdf-recupera-keystore/index.ts"
+    },
+    "notifiche": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/notifiche/deno.json",
+      "entrypoint": "./functions/notifiche/index.ts"
     }
   }
 }
