@@ -1,10 +1,14 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Materiale di testing <materiale_testing>
-Per assicurare esecuzioni deterministiche, isolate e riproducibili da parte di tutto il team, la verifica dell'MVP di Pharos utilizza lo stack open-source containerizzato definito nell'ADR-002, in coerenza con il vincolo di residenza primaria dei dati in area UE (RNF_PK_01).
+Per assicurare esecuzioni deterministiche, isolate e riproducibili da parte di tutto il team, la verifica dell'MVP di Pharos adotta esclusivamente lo stack open-source containerizzato definito nell'ADR-002, eseguito in locale sulle workstation di sviluppo e in Continuous Integration. In coerenza con la stessa decisione architetturale, il provisioning degli ambienti cloud di pre-produzione e produzione in area UE - necessario per il vincolo di residenza primaria dei dati in esercizio (RNF_PK_01) - è differito alla fase di rilascio post-MVP.
 
-== Ambienti di esecuzione: locale e ambienti condivisi
-Le attività di testing si svolgono in locale sulle workstation del team e su due ambienti condivisi:
+== Ambienti di esecuzione: fase MVP e fase di rilascio (post-MVP)
+Per coerenza documentale con l'ADR-002, gli ambienti sono distinti in due configurazioni separate: gli ambienti operativi obbligatori per la validazione dell'MVP (scope corrente) e gli ambienti cloud destinati alla messa in esercizio effettiva (condizionali al provisioning post-MVP).
+
+*Configurazione per la fase MVP (scope corrente: esecuzione locale e CI)*
+
+Nell'ambito dell'MVP, sviluppo, demo e validazione completa — inclusi Acceptance Testing, verifiche prestazionali locali e audit di accessibilità WCAG 2.1 AA — avvengono interamente tramite lo stack locale containerizzato e i runner di Continuous Integration:
 
 #[
   #set par(justify: false)
@@ -23,21 +27,47 @@ Le attività di testing si svolgono in locale sulle workstation del team e su du
     ),
     [*Ambiente Locale*],
     [Workstation sviluppatore con Docker, Supabase CLI (PostgreSQL, Auth, Edge Runtime, Storage, Realtime, Mailpit/Inbucket) e server Vite],
-    [Analisi statica, Vitest, pgTAP, Deno Test, Playwright, `@axe-core/playwright`],
-    [Sviluppo, debug pre-PR e riproduzione isolata dei TIR.],
+    [Analisi statica, Vitest, pgTAP, Deno Test, Playwright, `@axe-core/playwright`; Acceptance Testing e verifiche manuali WCAG],
+    [Sviluppo, debug pre-PR, demo, riproduzione isolata dei TIR e validazione completa dell'MVP in locale.],
     [*Ambiente Condiviso CI* \ (GitHub Actions)],
     [Runner Linux effimeri con avvio da zero dello stack Supabase CLI e applicazione pulita di migrazioni e dati di seed],
-    [Analisi statica, tutte le 5 suite automatizzate e verifica soglie di coverage],
-    [Regressione uniforme su ogni Pull Request e gate di merge.],
-    [*Ambiente Condiviso di Staging* \ (Supabase UE)],
-    [Istanza cloud Supabase configurata in regione europea (area UE) con HTTPS/TLS reale e frontend PWA servito in origine sicura],
-    [Acceptance testing, subset E2E critico, verifiche prestazioni e WCAG],
-    [Validazione residenza dati UE (RNF_PK_01), latenza CDF (≤ 2 s) e comportamento PWA su HTTPS.],
+    [Analisi statica, tutte le 5 suite automatizzate, verifiche prestazionali locali e controllo delle soglie di _line coverage_],
+    [Regressione uniforme su ogni Pull Request, verifica continua dei criteri di accettazione MVP e gate di merge.],
+  )
+]
+
+*Configurazione per la fase di rilascio / Post-MVP (pre-produzione e produzione effettiva)*
+
+Gli ambienti seguenti sono *condizionali al provisioning di rilascio* previsto dopo il completamento dell'MVP e non costituiscono prerequisito bloccante per la chiusura della fase MVP:
+
+#[
+  #set par(justify: false)
+  #set text(hyphenate: false)
+  #set table.cell(breakable: false)
+  #table(
+    columns: (21%, 32%, 23%, 24%),
+    ..table-style(palette-primary),
+    inset: 7pt,
+    align: horizon,
+    table.header(
+      [*Ambiente*],
+      [*Infrastruttura*],
+      [*Attività Eseguite*],
+      [*Finalità*],
+    ),
+    [*Ambiente di Staging* \ (Pre-produzione UE - _condizionale al rilascio_)],
+    [Istanza cloud Supabase in regione europea (area UE) con HTTPS/TLS reale, frontend PWA su origine sicura e integrazioni esterne in collaudo],
+    [Smoke test, subset E2E critico, verifica comportamento PWA/Service Worker su HTTPS, latenza reale CDF (≤ 2 s) e audit WCAG su deploy reale],
+    [Collaudo pre-esercizio su infrastruttura cloud UE (RNF_PK_01) prima del go-live; attivato solo in fase di rilascio.],
+    [*Ambiente di Produzione* \ (Esercizio effettivo UE — _post-MVP_)],
+    [Infrastruttura produttiva in area UE con HTTPS/TLS, chiavi produttive e integrazioni esterne attive (SSO SAML 2.0, HSM/KMS hardware, Storage WORM, SMTP di Ateneo)],
+    [Esclusivamente smoke test non distruttivi post-deploy, controlli di disponibilità e monitoraggio operativo (nessun dato sintetico né test invasivi)],
+    [Erogazione del servizio reale in conformità a residenza dati UE (RNF_PK_01), E2EE e integrità probatoria.],
   )
 ]
 
 == Requisiti Hardware e Software
-La tabella definisce i requisiti minimi per l'esecuzione uniforme dei test in locale e sui runner condivisi:
+La tabella definisce i requisiti minimi per l'esecuzione uniforme dei test nella fase MVP (workstation locali e runner CI condivisi):
 
 #[
   #set par(justify: false)
@@ -75,7 +105,7 @@ La tabella definisce i requisiti minimi per l'esecuzione uniforme dei test in lo
 ]
 
 == Configurazione, isolamento delle dipendenze e dati di test
-Il database di test PostgreSQL replica integralmente le quattro aree logiche dello schema (Anagrafica e Identità, Contenuti Cifrati, Metadati e Supporto, Audit/Log isolati), complete di policy RLS default-deny, trigger di sola lettura su CHIUSA/ARCHIVIATA, trigger append-only con hash-chaining su VoceAudit, vincoli CHECK e bucket Storage privati (UUID opachi). La configurazione di test utilizza esclusivamente variabili d'ambiente e chiavi non produttive.
+Nella configurazione MVP, il database di test PostgreSQL containerizzato replica integralmente le quattro aree logiche dello schema (Anagrafica e Identità, Contenuti Cifrati, Metadati e Supporto, Audit/Log isolati), complete di policy RLS default-deny, trigger di sola lettura su CHIUSA/ARCHIVIATA, trigger append-only con hash-chaining su VoceAudit, vincoli CHECK e bucket Storage privati (UUID opachi). La configurazione di test utilizza esclusivamente variabili d'ambiente e chiavi non produttive.
 
 Per isolare le dipendenze esterne escluse dall'MVP (SSO SAML 2.0, HSM/KMS hardware IServizioHSM, Object Storage WORM esterno e SMTP di Ateneo), l'ambiente adotta i seguenti meccanismi:
 
@@ -97,7 +127,7 @@ Dati di test sintetici (GDPR-compliant): nessun dato personale reale è impiegat
 
 - Record sintetici in ServizioTerritoriale e in MetadatoStatistico (calibrati sotto e sopra la soglia minima di anonimato CUG per verificare la soppressione automatica delle celle aggregate).
 
-Procedura di inizializzazione ed esecuzione (identica in locale e in GitHub Actions):
+Procedura di inizializzazione ed esecuzione MVP (identica in locale e in GitHub Actions):
 
 1. Caricamento delle variabili d'ambiente di test con endpoint locali e chiavi non produttive.
 
