@@ -2,7 +2,16 @@
 // Il trasporto è iniettato: in produzione lo implementa supabase-js (Realtime), nei test un finto.
 export interface NotificaClient {
   id: string
-  tipo: 'PRESA_IN_CARICO' | 'AGGIORNAMENTO' | 'INTEGRAZIONI_RICHIESTE' | 'CHIUSURA'
+  tipo:
+    | 'PRESA_IN_CARICO'
+    | 'AGGIORNAMENTO'
+    | 'INTEGRAZIONI_RICHIESTE'
+    | 'CHIUSURA'
+    | 'NUOVA_SEGNALAZIONE'
+    | 'INTEGRAZIONI_RICEVUTE'
+    | 'ITER_INTERROTTO'
+  /** Riferimento opaco alla pratica a cui si riferisce l'avviso. */
+  idPratica: string
   messaggioGenerico: string
   creataIl: string
   letta: boolean

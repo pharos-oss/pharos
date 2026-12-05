@@ -205,7 +205,9 @@
     "committati",
     "mappabile",
     "relrowsecurity",
-    "regclass"
+    "regclass",
+    "deduplica",
+    "hasnt"
   ],
   "ignorePaths": [
     "docs/out/**",
