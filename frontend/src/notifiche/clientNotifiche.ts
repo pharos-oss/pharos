@@ -65,5 +65,5 @@ export class ClientNotifiche {
 
   #notifica() { this.#ascoltatori.forEach((fn) => fn()) }
 }
-// TODO (dopo #96): TrasportoSupabase con supabase.channel(...).on('postgres_changes', ...) e
-// opzionale Web Push per la PWA (da confermare con i PM se richiesto).
+// Il trasporto reale (Supabase Realtime) è in trasportoSupabase.ts.
+// Web Push per la PWA: fuori da questa issue, in attesa di conferma dei PM.
