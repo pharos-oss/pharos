@@ -1,13 +1,14 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
 == Area: Ricezione notifiche di stato
-Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_NOT_01`--`TF_NOT_09`) per il recapito delle notifiche cieche/neutre all'utente a seguito di un aggiornamento di stato della pratica (`FT_06` / flusso `[F3]`), da cui derivano i casi di test `TC-SYS-400`--`TC-SYS-402`.
+
+Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_NOT_01`--`TF_NOT_09`) per il recapito delle notifiche cieche/neutre all'utente a seguito di un aggiornamento di stato della pratica (`FT_06`--`FT_08`, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-400`--`TC-SYS-402`.
 
 #v(0.5em)
 
-=== Riferimenti architetturali e firma del metodo 
+=== Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD` (`RF_GU_07`, `RF_GCDF_03`--`RF_GCDF_06`, `RNF_A_01`, `SC_U_01`, `SC_U_03`, `UC_01`), `SDD_Pharos` V1.0 (`:NotificationService`), `DPD_Pharos` V1.0 (_Observer_), `ADR-002` (`FT_06`, notifiche cieche/neutre e semantica _opt-in_ e-mail).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.1 (`RF_GU_07`, `RF_GCDF_03`--`RF_GCDF_06`, `RNF_A_01`, `SC_U_03`, `UC_01`, `UC_CDF_01`, `UC_CDF_02`), `SDD_Pharos` v1.0 (`:NotificationService`), `STD_01`, `DPD_Pharos` v1.0 (_Observer_), `TP_Pharos`, `ADR-002` (`FT_06`, notifiche cieche/neutre e semantica _opt-in_ e-mail).
 
 - *Firma SDD e componenti MVP:*
 
@@ -33,14 +34,16 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       testo: String
     ): Boolean
     ```
-  
+
   - Edge Function / Canali MVP: `notifica-invia-cieca`, Supabase Realtime (in-app predefinito) e server SMTP locale Mailpit/Inbucket (e-mail su _opt-in_ esplicito dell'utente).
-  
-- *Regola di emissione (`RF_GU_07`, `STD_01`):* `notificaUtente()` è eseguita a ogni cambio di stato della pratica (`PRESA_IN_CARICO`, `IN_LAVORAZIONE`, `IN_ATTESA_INTEGRAZIONI`, `CHIUSA`); il contenuto è sempre cieco/neutro.
 
-- *Pre-condizioni:* transizione di stato della `Pratica` già validata ed eseguita da `GestorePratiche` (`MO_GCDF`); evento pubblicato verso gli observer composto esclusivamente da metadati operativi (`DPD`), senza esposizione di contenuti cifrati né di riferimenti parlanti a Pharos.
+- *Regola di emissione (`RF_GU_07`, `STD_01`):* la presente specifica copre esattamente le quattro transizioni di `STD_01` che invocano `notificaUtente()`: ingresso in `PRESA_IN_CARICO` (`entry`), transizione `PresaInCarico --> InLavorazione` (`avviaLavorazione`, escluso il rientro da `inviaIntegrazioni`), ingresso in `IN_ATTESA_INTEGRAZIONI` (`entry`) e ingresso in `CHIUSA` (`entry`). Restano invece verificati nei rispettivi flussi lo stato `INVIATA` (che in `STD_01` invoca `notificaCDF()`, coperto in `FT_04`) e lo stato terminale `ARCHIVIATA` (privo di `notificaUtente()` in `STD_01`, con eventuale notifica cieca al `CDF` coperta in `FT_05`). Il contenuto di ogni notifica è sempre cieco/neutro.
 
-- *Post-condizioni:* creazione persistente dell'entità `Notifica` (notifica cieca in-app via Supabase Realtime); invio e-mail neutra tramite `:NotificationService` / Mailpit se e solo se l'utente ha attivato esplicitamente l'_opt-in_ e-mail (`ADR-002`); isolamento di eventuali errori del servizio di notifica rispetto alla transizione di stato principale (`DPD`).
+- *Pre-condizioni:* transizione di stato della `Pratica` già validata ed eseguita da `GestorePratiche` (`MO_GCDF`); evento pubblicato verso gli observer composto esclusivamente da metadati operativi (`DPD_Pharos` v1.0), senza esposizione di contenuti cifrati né di riferimenti parlanti a Pharos.
+
+- *Post-condizioni:* creazione persistente dell'entità `Notifica` (notifica cieca in-app via Supabase Realtime); invio e-mail neutra tramite `:NotificationService` / Mailpit se e solo se l'utente ha attivato esplicitamente l'_opt-in_ e-mail (`ADR-002`); isolamento di eventuali errori del servizio di notifica rispetto alla transizione di stato principale (`DPD_Pharos` v1.0).
+
+#pagebreak()
 
 === Parametri, categorie e scelte
 
@@ -48,9 +51,9 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   #set par(justify: false)
   #set text(hyphenate: false)
   #table(
-    columns: (20%, 25%, 36%, 21%),
+    columns: (20%, 26%, 36%, 20%),
     ..table-style(palette-primary),
-    inset: 8pt,
+    inset: 7pt,
     align: horizon,
     table.header(
       [*Parametro*],
@@ -59,17 +62,17 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       [*Vincoli / Annotazioni*],
     ),
     [*`nuovoStato` (`StatoPratica`)*],
-    [Nuovo stato della pratica notificato all'utente],
+    [Nuovo stato notificato all'utente (`notificaUtente()` in `STD_01`)],
     [
       - `PRESA_IN_CARICO`
-      - `IN_LAVORAZIONE`
+      - `IN_LAVORAZIONE` (da `avviaLavorazione`)
       - `IN_ATTESA_INTEGRAZIONI`
       - `CHIUSA`
     ],
     [
       - --
       - --
-      - `[PROPERTY: con_richiesta]`
+      - --
       - --
     ],
     [*`preferenzaEmail`*],
@@ -90,14 +93,14 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
     ],
     [
       - --
-      - `[ERROR]`
+      - `[ERROR]` (guasto isolato)
     ],
   )
 ]
 
-Il prodotto cartesiano tra i quattro stati notificabili e le due impostazioni del canale e-mail genera 8 combinazioni nominali (`TF_NOT_01`--`TF_NOT_08`), tutte coerenti con il modello di recapito duale definito in `ADR-002` e `TP_Pharos`, integrate dal frame di guasto isolato `TF_NOT_09` (`DPD`).
+Il prodotto cartesiano tra i quattro stati che invocano `notificaUtente()` in `STD_01` e le due impostazioni del canale e-mail genera esattamente 8 combinazioni nominali (`TF_NOT_01`--`TF_NOT_08`), tutte coerenti con il modello di recapito duale definito in `ADR-002` e `TP_Pharos`, integrate dal frame di guasto isolato `TF_NOT_09` (`DPD_Pharos` v1.0).
 
-#v(0.5em)
+#pagebreak()
 
 === Tabella dei Test Frame di sistema
 
@@ -106,7 +109,7 @@ Il prodotto cartesiano tra i quattro stati notificabili e le due impostazioni de
   #set text(hyphenate: false, size: 8.5pt)
   #set table.cell(breakable: false)
   #table(
-    columns: (11%, 22%, 14%, 14%, 33%, 11%),
+    columns: (10%, 21%, 14%, 13%, 31%, 11%),
     ..table-style(palette-primary),
     inset: 6pt,
     align: horizon,
@@ -120,12 +123,12 @@ Il prodotto cartesiano tra i quattro stati notificabili e le due impostazioni de
     ),
     [*`TF_NOT_01`*], [`PRESA_IN_CARICO`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra su Mailpit con soli metadati operativi, senza riferimenti a Pharos né dettagli riservati.], [`TC-SYS-400`],
     [*`TF_NOT_02`*], [`PRESA_IN_CARICO`], [Non attivata], [Operativo], [Solo notifica in-app (`Notifica` creata); nessuna e-mail inviata su Mailpit.], [`TC-SYS-401`],
-    [*`TF_NOT_03`*], [`IN_LAVORAZIONE`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra su Mailpit con soli metadati operativi.], [`TC-SYS-400`],
-    [*`TF_NOT_04`*], [`IN_LAVORAZIONE`], [Non attivata], [Operativo], [Solo notifica in-app; nessuna e-mail inviata su Mailpit.], [`TC-SYS-401`],
-    [*`TF_NOT_05`*], [`IN_ATTESA_INTEGRAZIONI`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra; richiesta di integrazione visibile solo aprendo la segnalazione.], [`TC-SYS-400`],
-    [*`TF_NOT_06`*], [`IN_ATTESA_INTEGRAZIONI`], [Non attivata], [Operativo], [Solo notifica in-app + richiesta visibile aprendo la segnalazione; nessuna e-mail.], [`TC-SYS-401`],
+    [*`TF_NOT_03`*], [`IN_LAVORAZIONE` \ (da `avviaLavorazione`)], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra su Mailpit con soli metadati operativi.], [`TC-SYS-400`],
+    [*`TF_NOT_04`*], [`IN_LAVORAZIONE` \ (da `avviaLavorazione`)], [Non attivata], [Operativo], [Solo notifica in-app; nessuna e-mail inviata su Mailpit.], [`TC-SYS-401`],
+    [*`TF_NOT_05`*], [`IN_ATTESA_INTEGRAZIONI`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail neutra; richiesta di integrazione cifrata visibile solo aprendo la segnalazione.], [`TC-SYS-400`],
+    [*`TF_NOT_06`*], [`IN_ATTESA_INTEGRAZIONI`], [Non attivata], [Operativo], [Solo notifica in-app + richiesta visibile aprendo la segnalazione; nessuna e-mail su Mailpit.], [`TC-SYS-401`],
     [*`TF_NOT_07`*], [`CHIUSA`], [Attivata (`opt-in`)], [Operativo], [Notifica in-app + e-mail conclusiva neutra con soli metadati operativi.], [`TC-SYS-400`],
     [*`TF_NOT_08`*], [`CHIUSA`], [Non attivata], [Operativo], [Solo notifica in-app conclusiva; nessuna e-mail inviata su Mailpit.], [`TC-SYS-401`],
-    [*`TF_NOT_09`*], [`IN_LAVORAZIONE`], [Attivata (`opt-in`)], [Errore temp. `[ERROR]`], [Stato pratica aggiornato regolarmente (`DPD` Sez. 2.3); errore di notifica loggato; nessuna e-mail recapitata.], [`TC-SYS-402`],
+    [*`TF_NOT_09`*], [`IN_LAVORAZIONE` \ (da `avviaLavorazione`)], [Attivata (`opt-in`)], [Errore temp. \ `[ERROR]`], [Stato pratica aggiornato regolarmente (`DPD_Pharos` v1.0 Sez. 2.3); errore sul canale esterno loggato senza rollback; nessuna e-mail recapitata su Mailpit (notifica in-app persistita se il guasto riguarda il solo canale SMTP).], [`TC-SYS-402`],
   )
 ]

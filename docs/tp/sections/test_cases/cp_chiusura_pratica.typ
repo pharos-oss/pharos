@@ -6,17 +6,19 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD` (`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`, `SC_CDF_03`), `SDD_Pharos` V1.0, `STD_01`, `DPD_Pharos` V1.0, `TP_Pharos`, `ADR-002` (`FT_08`).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.1 (`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`, `SC_CDF_03`), `SDD_Pharos` v1.0, `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos`, `ADR-002` (`FT_08`).
 
 - *Firma SDD e componenti MVP:*
 
-  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void` (delega a `Pratica.chiudi(...)` e persiste `EsitoPratica` con `notaConclusivaCifrata: Byte[]`; `esito` ∈ `RISOLTA_INFORMALE`, `AVVIATA_FORMALE`, `NON_PROCEDIBILE`).
-  
-  - Edge Functions / RPC MVP: `pratica-chiudi`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
-  
-- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`SSO + MFA`) e chiave privata CDF sbloccata tramite `:HSM_KMS`; pratica nello stato `IN_LAVORAZIONE` (`[esito definito]` in `STD_01`, unico stato da cui è ammessa la chiusura); sottosistema `Audit Log Immodificabile` (`:AuditBackupStorage`) operativo per la registrazione sincrona e vincolante (`DPD`, `RNF_L_02`).
+  - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void` (delega a `Pratica.chiudi(...)` e persiste `EsitoPratica` con `notaConclusivaCifrata: Byte[]`; `esito` ∈ {`RISOLTA_INFORMALE`, `AVVIATA_FORMALE`, `NON_PROCEDIBILE`}).
 
-- *Post-condizioni:* transizione atomica della `Pratica` allo stato terminale `CHIUSA`; persistenza obbligatoria di `EsitoPratica` (`esito` e `notaConclusivaCifrata`); attivazione del vincolo di sola lettura applicativo (pattern _State_, `DPD`) e di database (`solaLetturaDB == true` + trigger PostgreSQL `RNF_A_02`); registrazione sincrona su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) con hash-chaining (`hashPrecedente` -> `hashCorrente`); invio disaccoppiato di notifica cieca conclusiva tramite `GestoreNotifiche.inviaNotificaStato` (`RF_GU_07`, `STD_01`).
+  - Edge Functions / RPC MVP: `pratica-chiudi`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
+
+- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (nell'MVP: e-mail istituzionale, password e MFA TOTP con sblocco del keystore `RSA-OAEP` tramite `cdf-recupera-keystore`, in sostituzione di `SSO + MFA` e `:HSM_KMS` previsti a regime in `SDD_Pharos` v1.0); pratica nello stato `IN_LAVORAZIONE` con guardia `[esito definito]` soddisfatta (`InLavorazione --> Chiusa : chiudiPratica [esito definito] / registraEsito()` in `STD_01`, unico stato da cui è ammessa la chiusura; lo stato `BOZZA` è escluso lato client); sottosistema `Audit Log Immodificabile` operativo per la registrazione sincrona e vincolante (`DPD_Pharos` v1.0, `RNF_L_02`).
+
+- *Post-condizioni:* transizione atomica della `Pratica` allo stato operativo terminale `CHIUSA` (distinto dal parallelo stato terminale `ARCHIVIATA` prodotto da rinuncia utente `FT_05` o decadenza termini in `STD_01`, entrambi con `entry / rendiSolaLettura()` e sola eliminazione finale a `termineRetention`, fuori perimetro MVP); persistenza obbligatoria di `EsitoPratica` (`esito` e `notaConclusivaCifrata`); attivazione del vincolo di sola lettura applicativo (pattern _State_, `DPD_Pharos` v1.0) e di database (trigger PostgreSQL `RNF_A_02` che blocca `UPDATE`/`DELETE`); registrazione sincrona su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) con _hash-chaining_ (`hashPrecedente` → `hashCorrente`); invio disaccoppiato di notifica cieca conclusiva tramite `GestoreNotifiche.inviaNotificaStato` (`entry / notificaUtente()` in `STD_01`, `RF_GU_07`).
+
+#pagebreak()
 
 === Parametri, categorie e scelte
 
@@ -24,9 +26,9 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   #set par(justify: false)
   #set text(hyphenate: false)
   #table(
-    columns: (19%, 30%, 30%, 21%),
+    columns: (19%, 28%, 33%, 20%),
     ..table-style(palette-primary),
-    inset: 8pt,
+    inset: 7pt,
     align: horizon,
     table.header(
       [*Parametro*],
@@ -41,11 +43,11 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `PRESA_IN_CARICO`
       - `IN_ATTESA_INTEGRAZIONI`
       - `INVIATA`
-      - `CHIUSA`
-      - `ARCHIVIATA`
+      - `CHIUSA` (terminale sola lettura)
+      - `ARCHIVIATA` (terminale sola lettura)
     ],
     [
-      - `[PROPERTY: chiudibile]`
+      - --
       - `[ERROR]`
       - `[ERROR]`
       - `[ERROR]`
@@ -53,7 +55,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `[ERROR]`
     ],
     [*`esito`*],
-    [Valore di `EsitoPratica` (`SDD` Sez. 7, `FT_08`)],
+    [Valore di `EsitoPratica` (`SDD_Pharos` v1.0 Sez. 7, `FT_08`, guardia `[esito definito]`)],
     [
       - `RISOLTA_INFORMALE` («Risolta con procedura informale»)
       - `AVVIATA_FORMALE` («Avviata procedura formale»)
@@ -61,14 +63,14 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - Non selezionato (`null`)
     ],
     [
-      - `[IF: chiudibile]`
-      - `[IF: chiudibile]`
-      - `[IF: chiudibile]`
+      - --
+      - --
+      - --
       - `[ERROR]`
     ],
     [*`notaCifrata`*],
-    [Testo della nota conclusiva cifrata (`EsitoPratica
-     .notaConclusivaCifrata`)],
+    [Testo della nota conclusiva cifrata (`EsitoPratica.
+    notaConclusivaCifrata`)],
     [
       - Compilata (testo non vuoto cifrato E2EE)
       - Vuota o composta da soli spazi
@@ -82,7 +84,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
     [*`sessione.ruolo`*],
     [Autorizzazione RBAC (`GestoreAccessiSicurezza`)],
     [
-      - `RuoloSistema.CDF` autenticato (`SSO + MFA`)
+      - `RuoloSistema.CDF` autenticato (MFA TOTP)
       - Ruolo non `CDF` (`RuoloSistema.UTENTE`)
     ],
     [
@@ -100,7 +102,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `[ERROR]` (guasto isolato)
     ],
     [*`GestoreAuditLog`*],
-    [Esito scrittura sincrona WORM (`ConcreteObserver 2`)],
+    [Esito scrittura sincrona _append-only_ (`ConcreteObserver 2`)],
     [
       - Registrazione `VoceAudit` confermata
       - Errore simulato scrittura su Audit Log
@@ -112,7 +114,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   )
 ]
 
-Il vincolo `[IF: chiudibile]` evita la generazione ridondante del prodotto cartesiano dei tre esiti validi sugli stati terminali o non presi in carico, ciascuno già verificato dal corrispondente frame d'errore (`TF_CHI_04`--`TF_CHI_08`).
+Il prodotto cartesiano delle scelte valide genera esattamente 3 frame nominali corrispondenti ai tre valori di `EsitoPratica` (`TF_CHI_01`--`TF_CHI_03`). In base alla regola di _Single-Error partitioning_, ciascuna delle 11 scelte marcate `[ERROR]` produce un singolo frame dedicato mantenendo validi i restanti parametri (`TF_CHI_04`--`TF_CHI_14`), evitando ogni moltiplicazione ridondante degli esiti sugli stati vietati.
 
 #v(0.5em)
 
@@ -120,11 +122,12 @@ Il vincolo `[IF: chiudibile]` evita la generazione ridondante del prodotto carte
 
 #[
   #set par(justify: false)
-  #set text(hyphenate: false, size: 8.5pt)
+  #set text(hyphenate: false, size: 8pt)
+  #set table.cell(breakable: false)
   #table(
-    columns: (10%, 20%, 18%, 10%, 9%, 9%, 22%, 11%),
+    columns: (9%, 19%, 16%, 10%, 7%, 10%, 22%, 10%),
     ..table-style(palette-primary),
-    inset: 6pt,
+    inset: 5pt,
     align: horizon,
     table.header(
       [*Codice TF*],
@@ -136,19 +139,19 @@ Il vincolo `[IF: chiudibile]` evita la generazione ridondante del prodotto carte
       [*Oracolo atteso*],
       [*Test Case*],
     ),
-    [*`TF_CHI_01`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Stato `CHIUSA`, esito e nota cifrata salvati, sola lettura DB (`UPDATE` rifiutato), `VoceAudit` e `StoricoTransizione` registrati nella stessa transazione, notifica cieca conclusiva recapitata.], [`TC-SYS-300`],
+    [*`TF_CHI_01`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Stato `CHIUSA`, esito e nota cifrata salvati, sola lettura DB (`UPDATE`/`DELETE` rifiutati), `VoceAudit` e `StoricoTransizione` registrati nella stessa transazione ACID, notifica cieca conclusiva recapitata.], [`TC-SYS-300`],
     [*`TF_CHI_02`*], [`IN_LAVORAZIONE`], [`AVVIATA_FORMALE`], [Compilata], [`CDF`], [OK], [Come `TF_CHI_01` con esito `AVVIATA_FORMALE`.], [`TC-SYS-300`],
     [*`TF_CHI_03`*], [`IN_LAVORAZIONE`], [`NON_PROCEDIBILE`], [Compilata], [`CDF`], [OK], [Come `TF_CHI_01` con esito `NON_PROCEDIBILE`.], [`TC-SYS-300`],
-    [*`TF_CHI_04`*], [`PRESA_IN_CARICO` `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata, stato invariato (`PRESA_IN_CARICO`), nessuna notifica: ammessa solo da `IN_LAVORAZIONE` (`STD_01`).], [`TC-SYS-301`],
-    [*`TF_CHI_05`*], [`IN_ATTESA_INTEGRAZIONI` `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata, stato invariato (`IN_ATTESA_INTEGRAZIONI`), nessuna notifica, in attesa di `inviaIntegrazioni` (`STD_01`).], [`TC-SYS-302`],
-    [*`TF_CHI_06`*], [`INVIATA` `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata, stato invariato (`INVIATA`), nessuna notifica.], [`TC-SYS-303`],
-    [*`TF_CHI_07`*], [`CHIUSA` `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata con informativa, stato terminale _State_ + trigger DB attivi, esito invariato.], [`TC-SYS-304`],
-    [*`TF_CHI_08`*], [`ARCHIVIATA` `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata con informativa, stato terminale _State_ + trigger DB attivi, record invariato.], [`TC-SYS-304`],
-    [*`TF_CHI_09`*], [`IN_LAVORAZIONE`], [Non selez. `[ERROR]`], [Compilata], [`CDF`], [OK], [Errore di validazione sull'esito, pratica ancora `IN_LAVORAZIONE`, nessuna notifica.], [`TC-SYS-305`],
-    [*`TF_CHI_10`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Vuota `[ERROR]`], [`CDF`], [OK], [Chiusura rifiutata, errore sulla nota conclusiva obbligatoria (`FT_08`), pratica aperta, nessuna notifica.], [`TC-SYS-306`],
-    [*`TF_CHI_11`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`UTENTE` `[ERROR]`], [OK], [Operazione negata (`403` / RLS), stato invariato, nessuna notifica.], [`TC-SYS-307`],
-    [*`TF_CHI_12`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [In chiaro `[ERROR]`], [`CDF`], [OK], [Nota rifiutata da `verificaTransitoCifrato`, pratica aperta, nessun `EsitoPratica` salvato, nessuna notifica.], [`TC-SYS-308`],
-    [*`TF_CHI_13`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. audit `[ERROR]`], [Rollback transazionale ACID (`DPD`), pratica ancora `IN_LAVORAZIONE`, nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-309`],
-    [*`TF_CHI_14`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. notifica `[ERROR]`], [Pratica comunque `CHIUSA` e `VoceAudit` scritta; errore di notifica loggato senza rollback (`DPD`).], [`TC-SYS-310`],
+    [*`TF_CHI_04`*], [`PRESA_IN_CARICO` \ `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata, stato invariato (`PRESA_IN_CARICO`), nessuna notifica: ammessa solo da `IN_LAVORAZIONE` (`STD_01`).], [`TC-SYS-301`],
+    [*`TF_CHI_05`*], [`IN_ATTESA_INTEGRAZIONI` \ `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata, stato invariato (`IN_ATTESA_INTEGRAZIONI`), nessuna notifica, in attesa di `inviaIntegrazioni` (`STD_01`).], [`TC-SYS-302`],
+    [*`TF_CHI_06`*], [`INVIATA` \ `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata, stato invariato (`INVIATA`), nessuna notifica.], [`TC-SYS-303`],
+    [*`TF_CHI_07`*], [`CHIUSA` \ `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata con informativa, stato terminale _State_ + trigger DB attivi (`RNF_A_02`), esito invariato.], [`TC-SYS-304`],
+    [*`TF_CHI_08`*], [`ARCHIVIATA` \ `[ERROR]`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [OK], [Chiusura rifiutata con informativa, stato terminale _State_ + trigger DB attivi (`RNF_A_02`), record invariato.], [`TC-SYS-304`],
+    [*`TF_CHI_09`*], [`IN_LAVORAZIONE`], [Non selez. \ `[ERROR]`], [Compilata], [`CDF`], [OK], [Guardia `[esito definito]` non soddisfatta: errore di validazione sull'esito, pratica ancora `IN_LAVORAZIONE`, nessuna notifica.], [`TC-SYS-305`],
+    [*`TF_CHI_10`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Vuota \ `[ERROR]`], [`CDF`], [OK], [Chiusura rifiutata, errore sulla nota conclusiva obbligatoria (`FT_08`), pratica aperta, nessuna notifica.], [`TC-SYS-306`],
+    [*`TF_CHI_11`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`UTENTE` \ `[ERROR]`], [OK], [Operazione negata (`403` / RLS), stato invariato, nessuna notifica.], [`TC-SYS-307`],
+    [*`TF_CHI_12`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [In chiaro \ `[ERROR]`], [`CDF`], [OK], [Nota rifiutata da `verificaTransitoCifrato`, pratica aperta, nessun `EsitoPratica` salvato, nessuna notifica.], [`TC-SYS-308`],
+    [*`TF_CHI_13`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. audit \ `[ERROR]`], [Rollback transazionale ACID (`DPD_Pharos` v1.0), pratica ancora `IN_LAVORAZIONE`, nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-309`],
+    [*`TF_CHI_14`*], [`IN_LAVORAZIONE`], [`RISOLTA_INFORMALE`], [Compilata], [`CDF`], [Err. notifica \ `[ERROR]`], [Pratica comunque `CHIUSA` e `VoceAudit` scritta; errore di notifica loggato senza rollback (`DPD_Pharos` v1.0).], [`TC-SYS-310`],
   )
 ]

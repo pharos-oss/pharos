@@ -1,21 +1,22 @@
 #import "../../../templates/common.typ": table-style, palette-primary
 
 == Area: Richiesta integrazioni
+
 Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`TF_RIC_01`--`TF_RIC_11`) per la richiesta di integrazioni da parte del CDF (`FT_06` lato CDF, flusso `[F3]`), da cui derivano i casi di test `TC-SYS-200`--`TC-SYS-208`.
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD` (`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`), `SDD_Pharos` V1.0, `STD_01`, `DPD_Pharos` V1.0, `ADR-002` (`FT_06`).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.1 (`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`), `SDD_Pharos` v1.0, `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos`, `ADR-002` (`FT_06`).
 
 - *Firma SDD e componenti MVP:*
 
   - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` (delega a `Pratica.richiediIntegrazioni(richiesta: Byte[])`, controllata da `GestoreAccessiSicurezza.verificaAutorizzazione(sessione, RuoloSistema.CDF)`).
-  
-  - Edge Functions / RPC MVP: `pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
-  
-- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`SSO + MFA` verso `:UniversityIdP`) e chiave privata CDF sbloccata tramite `:HSM_KMS` (`cdf-recupera-keystore`); pratica nello stato `IN_LAVORAZIONE` (`[esito definito]` in `STD_01`, unico stato da cui è ammessa la transizione verso `IN_ATTESA_INTEGRAZIONI`); sottosistema `Audit Log Immodificabile` (`:AuditBackupStorage`) operativo per la scrittura sincrona e vincolante (`DPD`, `RNF_L_02`).
 
-- *Post-condizioni:* transizione atomica della `Pratica` allo stato `IN_ATTESA_INTEGRAZIONI`; salvataggio di `richiestaCifrata` (cifrata E2EE con `DEK_Pratica`) e registrazione su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) nella stessa transazione ACID; emissione disaccoppiata della notifica cieca all'utente tramite `GestoreNotifiche.inviaNotificaStato` (`ConcreteObserver 1`).
+  - Edge Functions / RPC MVP: `pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
+
+- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (nell'MVP: e-mail istituzionale, password e MFA TOTP con sblocco del keystore `RSA-OAEP` tramite `cdf-recupera-keystore`, in sostituzione di `SSO + MFA` e `:HSM_KMS` previsti a regime in `SDD_Pharos` v1.0); pratica nello stato `IN_LAVORAZIONE` (unico stato da cui `STD_01` ammette la transizione `InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni`, priva di guardia; lo stato `BOZZA` non compare tra gli stati errati poiché è confinato lato client e inaccessibile al `CDF`); sottosistema `Audit Log Immodificabile` operativo per la scrittura sincrona e vincolante (`DPD_Pharos` v1.0, `RNF_L_02`).
+
+- *Post-condizioni:* transizione atomica della `Pratica` allo stato `IN_ATTESA_INTEGRAZIONI` (`InAttesaDiIntegrazioni` in `STD_01`); salvataggio di `richiestaCifrata` (cifrata E2EE con `DEK_Pratica`) e registrazione su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) nella stessa transazione ACID; emissione disaccoppiata della notifica cieca all'utente tramite `GestoreNotifiche.inviaNotificaStato` (`entry / notificaUtente()` in `STD_01`, `ConcreteObserver 1`).
 
 === Parametri, categorie e scelte
 
@@ -23,9 +24,9 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   #set par(justify: false)
   #set text(hyphenate: false)
   #table(
-    columns: (19%, 27%, 36%, 21%),
+    columns: (19%, 26%, 35%, 20%),
     ..table-style(palette-primary),
-    inset: 8pt,
+    inset: 7pt,
     align: horizon,
     table.header(
       [*Parametro*],
@@ -40,11 +41,11 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `PRESA_IN_CARICO`
       - `INVIATA`
       - `IN_ATTESA_INTEGRAZIONI`
-      - `CHIUSA`
-      - `ARCHIVIATA`
+      - `CHIUSA` (terminale sola lettura)
+      - `ARCHIVIATA` (terminale sola lettura)
     ],
     [
-      - `[PROPERTY: stato_attivo]`
+      - --
       - `[ERROR]`
       - `[ERROR]`
       - `[ERROR]`
@@ -66,7 +67,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
     [*`sessione.ruolo`*],
     [Autorizzazione RBAC (`GestoreAccessiSicurezza`)],
     [
-      - `RuoloSistema.CDF` autenticato (`SSO + MFA`)
+      - `RuoloSistema.CDF` autenticato (MFA TOTP)
       - Ruolo non `CDF` (`RuoloSistema.UTENTE` o token manomesso)
     ],
     [
@@ -74,7 +75,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `[ERROR]`
     ],
     [*`GestoreAuditLog`*],
-    [Esito scrittura sincrona WORM (`ConcreteObserver 2`)],
+    [Esito scrittura sincrona _append-only_ (`ConcreteObserver 2`)],
     [
       - Registrazione `VoceAudit` confermata
       - Errore simulato scrittura su Audit Log
@@ -90,13 +91,13 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - Errore temporaneo del `:NotificationService`
     ],
     [
-      - `[IF: stato_attivo]`
-      - `[IF: stato_attivo]`
+      - --
+      - `[ERROR]` (guasto isolato)
     ],
   )
 ]
 
-Il vincolo `[IF: stato_attivo]` limita la variazione dell'esito di `GestoreNotifiche` ai soli stati in cui la transizione verso `IN_ATTESA_INTEGRAZIONI` è ammessa dal pattern _State_ (`DPD`); negli stati vietati (`INVIATA`, `PRESA_IN_CARICO`, `IN_ATTESA_INTEGRAZIONI`, `CHIUSA`, `ARCHIVIATA`; la richiesta è ammessa solo da `IN_LAVORAZIONE`, `STD_01`) l'operazione è rifiutata prima di notificare gli observer.
+Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` esercitati singolarmente (_Single-Error partitioning_, `TF_RIC_02`--`TF_RIC_11`). In `TF_RIC_02` il guasto del servizio di notifica è verificato come `[ERROR]` isolato: in coerenza con il pattern _Observer_ (`DPD_Pharos` v1.0), l'errore viene registrato senza annullare la transizione già consolidata. Gli stati `CHIUSA` e `ARCHIVIATA` rappresentano i due stati operativi terminali di sola lettura di `STD_01` (`entry / rendiSolaLettura()`; la sola eliminazione a `termineRetention` è fuori perimetro MVP).
 
 #v(0.5em)
 
@@ -105,8 +106,9 @@ Il vincolo `[IF: stato_attivo]` limita la variazione dell'esito di `GestoreNotif
 #[
   #set par(justify: false)
   #set text(hyphenate: false, size: 8.5pt)
+  #set table.cell(breakable: false)
   #table(
-    columns: (11%, 21%, 10%, 10%, 10%, 11%, 23%, 11%),
+    columns: (10%, 21%, 10%, 9%, 12%, 27%, 11%),
     ..table-style(palette-primary),
     inset: 6pt,
     align: horizon,
@@ -115,21 +117,21 @@ Il vincolo `[IF: stato_attivo]` limita la variazione dell'esito di `GestoreNotif
       [*Stato pratica*],
       [*Richiesta*],
       [*Ruolo*],
-      [*Audit Log*],
-      [*Notifiche*],
+      [*Servizi*],
       [*Oracolo atteso*],
       [*Test Case*],
     ),
-    [*`TF_RIC_01`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [OK], [Recapitata], [Stato `IN_ATTESA_INTEGRAZIONI`, richiesta cifrata visibile all'utente, `VoceAudit` scritta, notifica cieca recapitata senza dettagli riservati.], [`TC-SYS-200`],
-    [*`TF_RIC_02`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [OK], [Errore canale], [Stato `IN_ATTESA_INTEGRAZIONI`, richiesta e `VoceAudit` salvati, errore notifica loggato senza annullare l'operazione (isolamento _Observer_).], [`TC-SYS-201`],
-    [*`TF_RIC_03`*], [`PRESA_IN_CARICO` `[ERROR]`], [Compilata], [`CDF`], [OK], [--], [Richiesta rifiutata, stato invariato (`PRESA_IN_CARICO`), nessuna notifica (`STD_01`: ammessa solo da `IN_LAVORAZIONE`).], [`TC-SYS-202`],
-    [*`TF_RIC_04`*], [`INVIATA` `[ERROR]`], [Compilata], [`CDF`], [OK], [--], [Richiesta rifiutata, stato invariato (`INVIATA`), nessuna notifica.], [`TC-SYS-202`],
-    [*`TF_RIC_05`*], [`IN_ATTESA_INTEGRAZIONI` `[ERROR]`], [Compilata], [`CDF`], [OK], [--], [Richiesta duplicata rifiutata, stato e richiesta precedente invariati.], [`TC-SYS-203`],
-    [*`TF_RIC_06`*], [`CHIUSA` `[ERROR]`], [Compilata], [`CDF`], [OK], [--], [Richiesta rifiutata con informativa, blocco sola lettura applicativo e DB attivo (`RNF_A_02`).], [`TC-SYS-204`],
-    [*`TF_RIC_07`*], [`ARCHIVIATA` `[ERROR]`], [Compilata], [`CDF`], [OK], [--], [Richiesta rifiutata con informativa, blocco sola lettura applicativo e DB attivo (`RNF_A_02`).], [`TC-SYS-204`],
-    [*`TF_RIC_08`*], [`IN_LAVORAZIONE`], [Vuota `[ERROR]`], [`CDF`], [OK], [--], [Errore di validazione sul campo, stato invariato, nessuna notifica.], [`TC-SYS-205`],
-    [*`TF_RIC_09`*], [`IN_LAVORAZIONE`], [Compilata], [`UTENTE` `[ERROR]`], [OK], [--], [Operazione negata (`403` / policy RLS), stato invariato, nessuna notifica.], [`TC-SYS-206`],
-    [*`TF_RIC_10`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [Errore `[ERROR]`], [--], [Rollback transazionale ACID (`DPD`), stato invariato, nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-207`],
-    [*`TF_RIC_11`*], [`IN_LAVORAZIONE`], [In chiaro `[ERROR]`], [`CDF`], [OK], [--], [Payload rifiutato da `GestoreAccessiSicurezza.- verificaTransitoCifrato`, stato invariato, nessuna richiesta salvata, nessuna notifica.], [`TC-SYS-208`],
+    [*`TF_RIC_01`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [OK], [Stato `IN_ATTESA_INTEGRAZIONI`, richiesta cifrata visibile all'utente, `VoceAudit` e `StoricoTransizione` scritti nella stessa transazione ACID, notifica cieca recapitata senza dettagli riservati.], [`TC-SYS-200`],
+    [*`TF_RIC_02`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [Err. notifica \ `[ERROR]`], [Stato `IN_ATTESA_INTEGRAZIONI`, richiesta e `VoceAudit` salvati; errore del canale notifica loggato senza rollback della transizione (isolamento _Observer_).], [`TC-SYS-201`],
+    [*`TF_RIC_03`*], [`PRESA_IN_CARICO` \ `[ERROR]`], [Compilata], [`CDF`], [OK], [Richiesta rifiutata, stato invariato (`PRESA_IN_CARICO`), nessuna scrittura su `VoceAudit` né notifica (`STD_01`: transizione ammessa solo da `IN_LAVORAZIONE`).], [`TC-SYS-202`],
+    [*`TF_RIC_04`*], [`INVIATA` \ `[ERROR]`], [Compilata], [`CDF`], [OK], [Richiesta rifiutata, stato invariato (`INVIATA`), nessuna scrittura su `VoceAudit` né notifica.], [`TC-SYS-202`],
+    [*`TF_RIC_05`*], [`IN_ATTESA_INTEGRAZIONI` \ `[ERROR]`], [Compilata], [`CDF`], [OK], [Richiesta duplicata rifiutata, stato e richiesta precedente invariati, nessuna nuova notifica.], [`TC-SYS-203`],
+    [*`TF_RIC_06`*], [`CHIUSA` \ `[ERROR]`], [Compilata], [`CDF`], [OK], [Richiesta rifiutata con informativa, stato terminale _State_ + blocco sola lettura DB attivi (`RNF_A_02`).], [`TC-SYS-204`],
+    [*`TF_RIC_07`*], [`ARCHIVIATA` \ `[ERROR]`], [Compilata], [`CDF`], [OK], [Richiesta rifiutata con informativa, stato terminale _State_ + blocco sola lettura DB attivi (`RNF_A_02`).], [`TC-SYS-204`],
+    [*`TF_RIC_08`*], [`IN_LAVORAZIONE`], [Vuota \ `[ERROR]`], [`CDF`], [OK], [Errore di validazione sul campo, stato invariato (`IN_LAVORAZIONE`), nessuna notifica.], [`TC-SYS-205`],
+    [*`TF_RIC_09`*], [`IN_LAVORAZIONE`], [Compilata], [`UTENTE` \ `[ERROR]`], [OK], [Operazione negata (`403` / policy RLS), stato invariato, nessuna notifica.], [`TC-SYS-206`],
+    [*`TF_RIC_10`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [Err. audit \ `[ERROR]`], [Rollback transazionale ACID (`DPD_Pharos` v1.0), stato invariato (`IN_LAVORAZIONE`), nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-207`],
+    [*`TF_RIC_11`*], [`IN_LAVORAZIONE`], [In chiaro \ `[ERROR]`], [`CDF`], [OK], [Payload rifiutato da `GestoreAccessiSicurezza.
+    verificaTransitoCifrato`, stato invariato, nessuna richiesta salvata, nessuna notifica.], [`TC-SYS-208`],
   )
 ]

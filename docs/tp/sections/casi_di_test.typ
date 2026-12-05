@@ -2,7 +2,7 @@
 
 = Casi di Test <casi_test>
 
-La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma *Pharos*. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` V1.1) ai contratti progettuali del *System Design Document* (`SDD_Pharos` V1.0) e del *Design Pattern Document* (`DPD_Pharos` V1.0).
+La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma Pharos. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` v1.1) ai contratti progettuali del *System Design Document* (`SDD_Pharos` v1.0) e del *Design Pattern Document* (`DPD_Pharos` v1.0).
 
 L'adozione del metodo *Category-Partition* per la derivazione dei *Test Frame* consente di:
 
@@ -18,11 +18,11 @@ Il metodo *Category-Partition* si applica esclusivamente ai test di sistema; i t
 
 Per ogni area funzionale sottoposta a specifica, la derivazione dei *Test Frame* segue una struttura standardizzata articolata in tre elementi:
 
-1. *Riferimenti architetturali e contratto del metodo:* tracciabilità verso requisiti `RAD`, sottosistemi e firme del Class Diagram ristrutturato (`SDD_Pharos` V1.0), pattern architetturali (`DPD_Pharos` V1.0), componenti implementativi MVP (`ADR-002`), pre-condizioni e post-condizioni.
+1. *Riferimenti architetturali e contratto del metodo:* tracciabilità verso requisiti `RAD_Pharos` v1.1, diagramma degli stati `STD_01`, sottosistemi e firme del Class Diagram ristrutturato (`SDD_Pharos` v1.0), pattern architetturali (`DPD_Pharos` v1.0), componenti implementativi MVP (`ADR-002`), pre-condizioni e post-condizioni.
 
 2. *Tabella di partizionamento (`Parametri`, `Categorie`, `Scelte`, `Vincoli`):* scomposizione degli input e dello stato di contesto in partizioni disgiunte annotate mediante:
 
-   - `[ERROR]`: scelta che rappresenta una condizione di input non valida, uno stato non ammesso o un guasto di dipendenza critica; ciascuna scelta `[ERROR]` è esercitata singolarmente mantenendo validi i restanti parametri (_Single-Error partitioning_).
+   - `[ERROR]`: scelta che rappresenta una condizione di input non valida, uno stato non ammesso o un guasto di dipendenza (inclusi i guasti isolati di servizi disaccoppiati come `:NotificationService`, che non causano rollback della transizione principale); ciascuna scelta `[ERROR]` è esercitata singolarmente mantenendo validi i restanti parametri (_Single-Error partitioning_).
 
    - `[PROPERTY: <nome>]`: proprietà booleana associata a una scelta valida che attiva o vincola scelte di altri parametri.
 
@@ -34,29 +34,29 @@ Una specifica di area è considerata completa al soddisfacimento congiunto dei s
 
 - Definizione completa di parametri, categorie, scelte, annotazioni (`[ERROR]`, `[PROPERTY]`, `[IF]`) e *Test Frame* con relativo oracolo.
 
-- Assenza totale di combinazioni inconsistenti e univocità dei codici identificativi `TF_*` e `TC-SYS-*`.
+- Assenza totale di combinazioni inconsistenti, di proprietà non referenziate e univocità dei codici identificativi `TF_*` e `TC-SYS-*`.
 
-- Piena coerenza tra i parametri/vincoli modellati nei test, i requisiti del `RAD` e le firme dei metodi progettate in `SDD_Pharos` V1.0 e `DPD_Pharos` V1.0.
+- Piena coerenza tra i parametri/vincoli modellati nei test, il diagramma `STD_01`, i requisiti di `RAD_Pharos` v1.1 e le firme dei metodi progettate in `SDD_Pharos` v1.0 e `DPD_Pharos` v1.0.
 
 #pagebreak(weak: true)
 
 == Tracciabilità tra RAD, SDD, DPD e implementazione MVP
 
-La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_ (`SDD_Pharos` V1.0), i pattern GoF (`DPD_Pharos` V1.0) e la corrispondente realizzazione nello stack MVP (`ADR-002`) per le aree critiche oggetto di specifica.
+La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_ (`SDD_Pharos` v1.0), i pattern GoF (`DPD_Pharos` v1.0) e la corrispondente realizzazione nello stack MVP (`ADR-002`) per le aree critiche oggetto di specifica.
 
 #[
   #set par(justify: false)
   #set text(hyphenate: false, size: 8.5pt)
   #table(
-    columns: (14%, 16%, 44%, 12%, 21%),
+    columns: (13%, 16%, 44%, 12%, 22%),
     ..table-style(palette-primary),
     inset: 6pt,
     align: horizon,
     table.header(
       [*Area Funzionale*],
       [*Sottosistema SDD & Pattern DPD*],
-      [*Classe e Firma Metodo (`SDD_Pharos` V1.0)*],
-      [*Requisiti RAD*],
+      [*Classe e Firma Metodo (`SDD_Pharos` v1.0)*],
+      [*Requisiti `RAD_Pharos` v1.1*],
       [*Componenti MVP (`ADR-002`)*],
     ),
     [*Invio segnalazione* \ (`FT_04`, flusso `[F3]`)],
@@ -67,17 +67,17 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     [*Richiesta integrazioni* \ (`FT_06`, flusso `[F3]`)],
     [`Gestione CDF` (`MO_GCDF`) \ _State_, _Observer_ (`ConcreteSubject`)],
     [`GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` \ (`Pratica.richiediIntegrazioni`)],
-    [`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`],
+    [`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`],
     [`pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`],
     [*Chiusura formale pratica* \ (`FT_08`, flusso `[F3]`)],
-    [`Gestione CDF` (`MO_GCDF`) \ _State_ (stato terminale), _Observer_],
+    [`Gestione CDF` (`MO_GCDF`) \ _State_ (stato terminale `CHIUSA`), _Observer_],
     [`GestorePratiche.chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void` \ (`Pratica.chiudi`, `GestoreAuditLog.registraOperazione`)],
-    [`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`],
+    [`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`, `SC_CDF_03`],
     [`pratica-chiudi`, `rpc_registra_voce_audit`, trigger read-only DB],
-    [*Ricezione notifiche di stato* \ (`FT_06`, flusso `[F3]`)],
+    [*Ricezione notifiche di stato* \ (`FT_06`--`FT_08`, flusso `[F3]`)],
     [`Gestione Notifiche` \ _Observer_ (`ConcreteObserver 1`)],
-    [`GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica` \ (`IServizioNotifiche.inviaEmail`, `inviaPushInApp`); invocato a ogni cambio di stato (`RF_GU_07`, `STD_01`)],
-    [`RF_GU_07`, `RF_GCDF_03`--`06`, `RNF_A_01`, `SC_U_01`, `SC_U_03`],
+    [`GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica` \ (`IServizioNotifiche.inviaEmail`, `inviaPushInApp`); invocato sulle 4 transizioni `notificaUtente()` di `STD_01`],
+    [`RF_GU_07`, `RF_GCDF_03`--`06`, `RNF_A_01`, `SC_U_03`, `UC_01`, `UC_CDF_01`, `UC_CDF_02`],
     [`notifica-invia-cieca`, Supabase Realtime, Mailpit/SMTP (_opt-in_)],
   )
 ]
