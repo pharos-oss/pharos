@@ -5,6 +5,7 @@ import type { NotificaClient, TrasportoNotifiche } from './clientNotifiche'
 interface RigaNotifica {
   id: string
   tipo: NotificaClient['tipo']
+  id_pratica: string
   messaggio_generico: string
   creata_il: string
   letta: boolean
@@ -13,6 +14,7 @@ interface RigaNotifica {
 const mappa = (r: RigaNotifica): NotificaClient => ({
   id: r.id,
   tipo: r.tipo,
+  idPratica: r.id_pratica,
   messaggioGenerico: r.messaggio_generico,
   creataIl: r.creata_il,
   letta: r.letta,

@@ -156,7 +156,9 @@
     "tulpn",
     "nvm",
     "relrowsecurity",
-    "regclass"
+    "regclass",
+    "deduplica",
+    "hasnt"
   ],
   "ignorePaths": [
     "docs/out/**",

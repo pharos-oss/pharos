@@ -2,47 +2,85 @@
 // Solo server-to-server (chiave secret): l'utente finale non può crearsi notifiche da solo.
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
+import nodemailer from "nodemailer";
 import {
+  type CanaleEmail,
+  type Contatti,
   GestoreNotifiche,
-  type Notifica,
+  type RegistroErrori,
   type RepositoryNotifiche,
-  type StatoPratica,
+  type Transizione,
 } from "../_shared/notifiche.ts";
+
+/**
+ * Servizio di Notifiche esterno (e-mail) via SMTP. Configurazione da variabili d'ambiente:
+ * SMTP_HOST, SMTP_PORT, SMTP_FROM (e opzionalmente SMTP_USER / SMTP_PASS).
+ * Se manca la configurazione il canale risulta non disponibile: l'errore viene registrato e resta l'in-app.
+ * In locale si può puntare a Mailpit (vedi `supabase status`); da verificare l'host raggiungibile dal container.
+ */
+function canaleEmailSmtp(): CanaleEmail {
+  return {
+    async invia(a, oggetto, testo) {
+      const host = Deno.env.get("SMTP_HOST");
+      const from = Deno.env.get("SMTP_FROM");
+      if (!host || !from) throw new Error("SMTP non configurato");
+      const user = Deno.env.get("SMTP_USER");
+      const trasporto = nodemailer.createTransport({
+        host,
+        port: Number(Deno.env.get("SMTP_PORT") ?? 587),
+        auth: user ? { user, pass: Deno.env.get("SMTP_PASS") ?? "" } : undefined,
+      });
+      await trasporto.sendMail({ from, to: a, subject: oggetto, text: testo });
+    },
+  };
+}
 
 export default {
   fetch: withSupabase({ auth: ["secret"] }, async (req, ctx) => {
-    const { idUtente, nuovoStato } = (await req.json()) as {
-      idUtente: string;
-      nuovoStato: StatoPratica;
-    };
+    const t = (await req.json()) as Transizione;
+    // ctx.supabaseAdmin bypassa la RLS: serve perché INSERT e registro errori sono riservati al backend.
+    const db = ctx.supabaseAdmin;
 
-    // ctx.supabaseAdmin bypassa la RLS: serve perché l'INSERT è riservato al backend.
     const repo: RepositoryNotifiche = {
       async salva(n) {
-        const { data, error } = await ctx.supabaseAdmin
+        const riga = {
+          id_destinatario: n.idDestinatario,
+          tipo: n.tipo,
+          id_pratica: n.idPratica,
+          messaggio_generico: n.messaggioGenerico,
+          chiave_deduplica: n.chiaveDeduplica,
+          creata_il: n.creataIl,
+          letta: n.letta,
+        };
+        const { data, error } = await db
           .from("notifiche")
-          .insert({
-            id_destinatario: n.idDestinatario,
-            tipo: n.tipo,
-            messaggio_generico: n.messaggioGenerico,
-            creata_il: n.creataIl,
-            letta: n.letta,
-          })
-          .select()
-          .single();
+          .upsert(riga, { onConflict: "chiave_deduplica", ignoreDuplicates: true })
+          .select();
         if (error) throw error;
-        return {
-          id: data.id,
-          idDestinatario: data.id_destinatario,
-          tipo: data.tipo,
-          messaggioGenerico: data.messaggio_generico,
-          creataIl: data.creata_il,
-          letta: data.letta,
-        } satisfies Notifica;
+        const nuova = (data?.length ?? 0) > 0; // 0 righe = chiave già presente = evento duplicato
+        const { chiaveDeduplica: _scarta, ...senzaChiave } = n;
+        return { notifica: { ...senzaChiave, id: data?.[0]?.id ?? "esistente" }, nuova };
       },
     };
 
-    const notifica = await new GestoreNotifiche(repo).notificaCambioStato(idUtente, nuovoStato);
-    return Response.json({ notifica });
+    // Persistenza Dati: l'indirizzo e-mail dell'utente (Auth).
+    const contatti: Contatti = {
+      async emailDi(idDestinatario) {
+        const { data, error } = await db.auth.admin.getUserById(idDestinatario);
+        if (error) throw error;
+        return data.user?.email ?? null;
+      },
+    };
+
+    const registro: RegistroErrori = {
+      async registra(e) {
+        const { error } = await db.from("errori_notifiche").insert(e);
+        if (error) throw error;
+      },
+    };
+
+    const gestore = new GestoreNotifiche({ repo, contatti, email: canaleEmailSmtp(), registro });
+    const esiti = await gestore.notificaTransizione(t);
+    return Response.json({ esiti });
   }),
 };
