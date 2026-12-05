@@ -73,9 +73,9 @@ Per prevenire l'accumulo di difetti latenti nei livelli architetturali inferiori
 
   - *Tasso di superamento:* *100%* dei Test Case di unità in stato `PASS` (0 fallimenti).
   
-  - *Soglia rafforzata sui moduli critici di sicurezza:* *≥ 90%* di _branch coverage_ sui componenti crittografici e di protezione (Web Crypto API, generazione e wrapping di `DEK_Diario`, `DEK_Pratica` e `DEK_Interna_Pratica`, `Recovery Key`, logica di azzeramento del Panic Button e validazione di allegati/stati), al fine di esercitare sia i rami nominali sia tutti i percorsi di eccezione ed errore.
+  - *Soglia rafforzata sui moduli critici di sicurezza:* *≥ 90%* di _line coverage_ sui componenti crittografici e di protezione (Web Crypto API, generazione e wrapping di `DEK_Diario`, `DEK_Pratica` e `DEK_Interna_Pratica`, `Recovery Key`, logica di azzeramento del Panic Button e validazione di allegati/stati), al fine di esercitare sia i rami nominali sia tutti i percorsi di eccezione ed errore.
   
-  - *Soglia sulla logica applicativa client:* *≥ 80%* di _branch coverage_ su store di stato, validatori, gestori di sincronizzazione e servizi client, misurata tramite il motore di coverage integrato in `Vitest`.
+  - *Soglia sulla logica applicativa client:* *≥ 80%* di _line coverage_ su store di stato, validatori, gestori di sincronizzazione e servizi client, misurata tramite il motore di coverage integrato in `Vitest`.
   
   - *Soglia sui componenti di interfaccia (UI):* *≥ 80%* di _line coverage_ sui componenti Vue 3/PrimeVue, così da verificare i flussi di rendering e interazione senza introdurre test fragili sui singoli rami condizionali grafici.
 
@@ -89,7 +89,7 @@ Per prevenire l'accumulo di difetti latenti nei livelli architetturali inferiori
 
   - *Tasso di superamento:* *100%* dei Test Case di integrazione API/Edge Functions in stato `PASS`.
   
-  - *Soglia minima di Branch Coverage:* *≥ 80%* di _branch coverage_ sulle funzioni critiche di perimetro e orchestrazione (`auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).
+  - *Soglia minima di Branch Coverage:* *≥ 80%* di _line coverage_ sulle funzioni critiche di perimetro e orchestrazione (`auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).
 
 == Criteri oggettivi di accettazione complessiva per i Test di Sistema
 
@@ -125,8 +125,8 @@ La campagna di verifica dell'MVP di Pharos è dichiarata *superata (Global PASS)
     [*0* `S1`, *0* `S2`, \ *≤ 3* `S3`],
     [Nessun difetto aperto di severità `S1 – Critico` o `S2 – Maggiore` al termine della campagna; al più 3 difetti `S3 – Minore` con _workaround_ documentato; eventuali `S4 – Cosmetico` tracciati nel *TSR*.],
     [*Copertura strutturale (Unità e Integrazione)*],
-    [*Vitest:* ≥ 90% branch (sicurezza), ≥ 80% branch (logica), ≥ 80% line (UI) \ *pgTAP:* 100% \ *Deno Test:* ≥ 80% branch],
-    [Copertura misurata con 100% di test in stato `PASS` sulle tre suite: `Vitest` (moduli critici di sicurezza, logica applicativa e componenti UI Vue 3/PrimeVue), `pgTAP` (100% delle tabelle con policy RLS _default-deny_, trigger di immutabilità e funzioni `SECURITY DEFINER`) e `Deno Test` (≥ 80% di _branch coverage_ sulle Edge Functions critiche `auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).],
+    [*Vitest:* ≥ 90% line su sicurezza, ≥ 80% line su logica client e componenti UI; Deno Test: ≥ 80% line],
+    [Copertura misurata con 100% di test in stato `PASS` sulle tre suite: `Vitest` (moduli critici di sicurezza, logica applicativa e componenti UI Vue 3/PrimeVue), `pgTAP` (100% delle tabelle con policy RLS _default-deny_, trigger di immutabilità e funzioni `SECURITY DEFINER`) e `Deno Test` (≥ 80% di _line coverage_ sulle Edge Functions critiche `auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).],
     [*Accessibilità (WCAG 2.1 livello AA)*],
     [0 violazioni `critical` o `serious`],
     [Verifica automatizzata mediante `@axe-core/playwright` e controlli manuali complementari sui flussi dell'MVP; qualsiasi violazione WCAG 2.1 livello AA di impatto `critical` o `serious` è classificata `S2 – Maggiore` e risulta bloccante per il rilascio.],

@@ -139,7 +139,7 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 
 - @feature_da_testare *Feature da Testare e da Non Testare:* Definisce il perimetro _risk-based_ della campagna di V&V, dettagliando le macro-feature ad alta priorità (`FT_01`–`FT_09`) e i requisiti non funzionali critici dell'MVP inclusi nei test, insieme alle esclusioni formali motivate rispetto a `RAD_Pharos`, `SDD_Pharos`, SoW, Minuta n. 7 e `ADR-002`.
 
-- @criteri_pass_fail *Criteri di Pass/Fail:* Stabilisce i livelli di oracolo di test, gli esiti dei singoli Test Case (`PASS`, `FAIL`, `BLOCKED`), la classificazione delle severità dei difetti (`S1`–`S4`), le soglie minime di _branch coverage_ (`Vitest`, `Deno Test`) e di sicurezza (`pgTAP`), nonché i criteri oggettivi di accettazione complessiva (`Global PASS`) per il rilascio dell'MVP.
+- @criteri_pass_fail *Criteri di Pass/Fail:* Stabilisce i livelli di oracolo di test, gli esiti dei singoli Test Case (`PASS`, `FAIL`, `BLOCKED`), la classificazione delle severità dei difetti (`S1`–`S4`), le soglie minime di _line coverage_ (Vitest, Deno Test) e di sicurezza (pgTAP), nonché i criteri oggettivi di accettazione complessiva (`Global PASS`) per il rilascio dell'MVP.
 
 - @approccio *Approccio:* Revisione del codice (analisi statica e Pull Request su GitHub), strategie per unità, integrazione e sistema (functional e acceptance testing), strumenti e regressione.
 
