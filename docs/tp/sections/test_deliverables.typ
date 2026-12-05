@@ -31,6 +31,6 @@ In conformità allo standard *IEEE Std 829-1998*, la fase di verifica della piat
     [Registra ogni anomalia, inclusi i fallimenti in stato `FAIL` e i blocchi `BLOCKED` (tracciati tramite scheda dedicata e GitHub Issue): ID univoco, Test Case e build di riferimento, severità (`S1`–`S4`), configurazione ambiente, passi di riproduzione, comportamento osservato rispetto all'oracolo, evidenze allegate e stato fino alla chiusura post-regressione.],
     [*Test Summary Report* \ (`TSR`)],
     [Test Summary Report],
-    [Consolida gli esiti della campagna sulla build candidata al rilascio: riepilogo `PASS`/`FAIL`/`BLOCKED`, copertura dei requisiti e _branch coverage_, stato dei `TIR`, eventuali `S3`/`S4` accettati, esiti WCAG 2.1 AA e prestazioni, e giudizio finale (`Global PASS` / `Global FAIL`).],
+    [Consolida gli esiti della campagna sulla build candidata al rilascio: riepilogo `PASS`/`FAIL`/`BLOCKED`, copertura dei requisiti e _line coverage_ per le suite applicabili, stato dei `TIR`, eventuali `S3`/`S4` accettati, esiti WCAG 2.1 AA e prestazioni, e giudizio finale (`Global PASS` / `Global FAIL`).],
   )
 ]

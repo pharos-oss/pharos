@@ -89,7 +89,7 @@ Per prevenire l'accumulo di difetti latenti nei livelli architetturali inferiori
 
   - *Tasso di superamento:* *100%* dei Test Case di integrazione API/Edge Functions in stato `PASS`.
   
-  - *Soglia minima di Branch Coverage:* *≥ 80%* di _line coverage_ sulle funzioni critiche di perimetro e orchestrazione (`auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).
+  - *Soglia minima di Line Coverage:* *≥ 80%* di _line coverage_ sulle funzioni critiche di perimetro e orchestrazione (`auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`). 
 
 == Criteri oggettivi di accettazione complessiva per i Test di Sistema
 
