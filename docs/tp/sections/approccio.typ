@@ -39,6 +39,8 @@ I test di sistema, validano il System Under Test (SUT) integrato (PWA/CDF ↔ Ed
   
 - *Acceptance Testing:* esecuzione strutturata end-to-end dei cinque Use Case ad alta priorità di `RAD_Pharos` (`UC_01`, `UC_03`, `UC_04`, `UC_CDF_01`, `UC_CDF_02`) dal punto di vista degli attori `UTENTE`, `CDF` e `AUDIT_AUTORIZZATO`, integrata da verifica manuale di navigazione da tastiera, gestione del focus e contrasto cromatico (`RNF_U_03`, `RNF_U_04`) per confermare la conformità allo Statement of Work.
 
+#pagebreak()
+
 == Strumenti di testing
 La tabella riepiloga gli strumenti adottati in coerenza con la toolchain definita nell'`ADR-002`:
 
