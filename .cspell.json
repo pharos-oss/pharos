@@ -203,7 +203,9 @@
     "sottocartella",
     "Validatore",
     "committati",
-    "mappabile"
+    "mappabile",
+    "relrowsecurity",
+    "regclass"
   ],
   "ignorePaths": [
     "docs/out/**",
