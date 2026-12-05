@@ -154,7 +154,12 @@
     "logflare",
     "alsa",
     "tulpn",
-    "nvm"
+    "nvm",
+    "correlabilità",
+    "versionati",
+    "versionato",
+    "riconnessioni",
+    "versionate"
   ],
   "ignorePaths": [
     "docs/out/**",

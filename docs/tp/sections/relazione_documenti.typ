@@ -22,7 +22,7 @@ La tabella seguente sintetizza le relazioni tra il Test Plan e gli altri documen
     [*SoW* \ (Statement of Work / Scope Statement)],
     [Input],
     [Definisce lo _scope_ contrattuale del progetto, gli obiettivi di alto livello, la suddivisione modulare iniziale e le esclusioni formali originarie (tra cui gli iter esterni presso le Forze dell'Ordine), delimitando i confini generali della campagna di test.],
-    [*RAD* \ (v1.0)],
+    [*RAD* \ (v1.1)],
     [Input primario],
     [Fornisce i requisiti funzionali, i requisiti non funzionali (sicurezza, riservatezza, integrità, disponibilità _offline_, accessibilità) e i casi d'uso che fungono da oracolo per i test di sistema e di accettazione e per la matrice di tracciabilità.],
     [*SDD* \ (v1.0)],
