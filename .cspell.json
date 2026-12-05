@@ -154,7 +154,9 @@
     "logflare",
     "alsa",
     "tulpn",
-    "nvm"
+    "nvm",
+    "relrowsecurity",
+    "regclass"
   ],
   "ignorePaths": [
     "docs/out/**",

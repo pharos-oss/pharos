@@ -1,0 +1,60 @@
+// Ricezione notifiche lato client (RF_GU_07): sottoscrizione Realtime + elenco + segna come letta.
+// Il trasporto è iniettato: in produzione lo implementa supabase-js (Realtime), nei test un finto.
+export interface NotificaClient {
+  id: string
+  tipo: 'PRESA_IN_CARICO' | 'AGGIORNAMENTO' | 'INTEGRAZIONI_RICHIESTE' | 'CHIUSURA'
+  messaggioGenerico: string
+  creataIl: string
+  letta: boolean
+}
+
+export interface TrasportoNotifiche {
+  /** Ritorna la funzione per annullare la sottoscrizione. */
+  sottoscrivi(onNuova: (n: NotificaClient) => void): () => void
+  elenca(): Promise<NotificaClient[]>
+  segnaLetta(id: string): Promise<void>
+}
+
+export class ClientNotifiche {
+  #notifiche: NotificaClient[] = []
+  #ascoltatori = new Set<() => void>()
+  #annulla: (() => void) | null = null
+
+  readonly #trasporto: TrasportoNotifiche
+
+  constructor(trasporto: TrasportoNotifiche) {
+    this.#trasporto = trasporto
+  }
+
+  async avvia(): Promise<void> {
+    this.#notifiche = await this.#trasporto.elenca()
+    this.#annulla = this.#trasporto.sottoscrivi((n) => {
+      if (!this.#notifiche.some((x) => x.id === n.id)) this.#notifiche = [n, ...this.#notifiche]
+      this.#notifica()
+    })
+    this.#notifica()
+  }
+
+  ferma(): void {
+    this.#annulla?.()
+    this.#annulla = null
+  }
+
+  get elenco(): readonly NotificaClient[] { return this.#notifiche }
+  get nonLette(): number { return this.#notifiche.filter((n) => !n.letta).length }
+
+  async segnaLetta(id: string): Promise<void> {
+    await this.#trasporto.segnaLetta(id)
+    this.#notifiche = this.#notifiche.map((n) => (n.id === id ? { ...n, letta: true } : n))
+    this.#notifica()
+  }
+
+  alCambiamento(fn: () => void): () => void {
+    this.#ascoltatori.add(fn)
+    return () => this.#ascoltatori.delete(fn)
+  }
+
+  #notifica() { this.#ascoltatori.forEach((fn) => fn()) }
+}
+// TODO (dopo #96): TrasportoSupabase con supabase.channel(...).on('postgres_changes', ...) e
+// opzionale Web Push per la PWA (da confermare con i PM se richiesto).
