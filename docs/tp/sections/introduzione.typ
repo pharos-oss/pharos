@@ -144,12 +144,12 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 
 - @criteri_pass_fail *Criteri di Pass/Fail:* Stabilisce i livelli di oracolo di test, gli esiti dei singoli Test Case (`PASS`, `FAIL`, `BLOCKED`), la classificazione delle severità dei difetti (`S1`–`S4`), le soglie minime di _line coverage_ (Vitest, Deno Test) e di sicurezza (pgTAP), nonché i criteri oggettivi di accettazione complessiva (`Global PASS`) per il rilascio dell'MVP.
 
-- @approccio *Approccio:* Revisione del codice (analisi statica e Pull Request su GitHub), strategie per unità, integrazione e sistema (functional e acceptance testing), strumenti e regressione.
+- @approccio *Approccio:* Chiarisce revisione del codice (analisi statica e Pull Request su GitHub), strategie per unità, integrazione e sistema (functional e acceptance testing), strumenti e regressione.
 
 - @criteri_sospensione_ripresa *Sospensione e rimessa in attività:* Condizioni misurabili di sospensione (`CS_01`–`CS_04`), gestione dei blocchi e modalità di ripresa post-risoluzione (`RR_01`–`RR_03`).
 
-- @deliverable_test *Test Deliverables:* Deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`).
+- @deliverable_test *Test Deliverables:* Formalizza i deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`).
 
-- @materiale_testing *Materiale di Testing:*  Ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.
+- @materiale_testing *Materiale di Testing:*  Formalizza gli ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.
 
--@casi_test *Casi di Test:* 
+-@casi_test *Casi di Test:* Formalizza la derivazione sistematica dei test di sistema tramite il metodo _Category-Partition_ (parametri, categorie, scelte e vincoli), la tracciabilità tra la documentazione e componenti MVP, nonché i _Test Frame_ con i relativi oracoli e la mappatura verso i casi di test eseguibili per le funzionalità critiche del sistema.
