@@ -165,6 +165,7 @@
     "VFRF",
     "VOVE",
     "apikey",
+<<<<<<< HEAD
     "opencode",
     "pipx",
     "zizmor",
@@ -174,6 +175,7 @@
     "wrappare",
     "sincronamente",
     "rifattorizzato",
+<<<<<<< HEAD
     "spki",
     "dismissable",
     "inputtext",
@@ -184,6 +186,22 @@
     "Serializzabile",
     "Nodemailer",
     "EDNS"
+=======
+    "spki"
+
+=======
+    "auditata",
+    "plpgsql",
+    "ERRCODE",
+    "xact",
+    "hashtext",
+    "proconfig",
+    "proname",
+    "datatable",
+    "inputtext",
+    "CDF"
+>>>>>>> 391bb21 (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
+>>>>>>> cdba8bf (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
   ],
   "ignorePaths": [
     "docs/out/**",
