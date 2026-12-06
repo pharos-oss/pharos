@@ -16,22 +16,20 @@ function decodificaPayloadJwt(token: string): Record<string, unknown> | null {
   }
 }
 
-/**
- * Verifica JWT valido, ruolo `CDF` in `app_metadata` e livello MFA `aal2`.
- */
-export async function verificaAuthCdfMfa(req: Request): Promise<EsitoAuthCdf> {
-  const authHeader = req.headers.get('Authorization') ?? '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return {
-      ok: false,
-      status: 401,
-      codice: 'TOKEN_MANCANTE',
-      messaggio: 'Autenticazione richiesta.',
-    };
-  }
+function erroreAuth(status: number, codice: string, messaggio: string): EsitoAuthCdf {
+  return { ok: false, status, codice, messaggio };
+}
 
-  const jwt = authHeader.slice('Bearer '.length).trim();
-  const supabase = createClient(
+function estraiTokenBearer(req: Request): string | null {
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  return authHeader.slice('Bearer '.length).trim();
+}
+
+function creaClientSupabaseUtente(jwt: string) {
+  return createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_ANON_KEY') ?? '',
     {
@@ -39,35 +37,50 @@ export async function verificaAuthCdfMfa(req: Request): Promise<EsitoAuthCdf> {
       auth: { persistSession: false },
     },
   );
+}
 
-  const { data, error } = await supabase.auth.getUser(jwt);
-  if (error || !data?.user) {
-    return {
-      ok: false,
-      status: 401,
-      codice: 'SESSIONE_NON_VALIDA',
-      messaggio: 'Sessione scaduta o non valida.',
-    };
-  }
-
-  const ruolo = data.user.app_metadata?.ruolo;
-  if (ruolo !== 'CDF') {
-    return {
-      ok: false,
-      status: 403,
-      codice: 'RUOLO_NON_AUTORIZZATO',
-      messaggio: 'Accesso riservato esclusivamente al Consigliere di Fiducia.',
-    };
+function verificaRuoloEMfaCdf(
+  appMetadata: Record<string, unknown> | undefined,
+  jwt: string,
+): EsitoAuthCdf | null {
+  if (appMetadata?.ruolo !== 'CDF') {
+    return erroreAuth(
+      403,
+      'RUOLO_NON_AUTORIZZATO',
+      'Accesso riservato esclusivamente al Consigliere di Fiducia.',
+    );
   }
 
   const claims = decodificaPayloadJwt(jwt);
   if (claims?.aal !== 'aal2') {
-    return {
-      ok: false,
-      status: 403,
-      codice: 'MFA_RICHIESTA',
-      messaggio: 'Autenticazione a due fattori (MFA) obbligatoria per l’area CDF.',
-    };
+    return erroreAuth(
+      403,
+      'MFA_RICHIESTA',
+      'Autenticazione a due fattori (MFA) obbligatoria per l’area CDF.',
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Verifica JWT valido, ruolo `CDF` in `app_metadata` e livello MFA `aal2`.
+ */
+export async function verificaAuthCdfMfa(req: Request): Promise<EsitoAuthCdf> {
+  const jwt = estraiTokenBearer(req);
+  if (jwt === null) {
+    return erroreAuth(401, 'TOKEN_MANCANTE', 'Autenticazione richiesta.');
+  }
+
+  const supabase = creaClientSupabaseUtente(jwt);
+  const { data, error } = await supabase.auth.getUser(jwt);
+  if (error || !data?.user) {
+    return erroreAuth(401, 'SESSIONE_NON_VALIDA', 'Sessione scaduta o non valida.');
+  }
+
+  const errorePermessi = verificaRuoloEMfaCdf(data.user.app_metadata, jwt);
+  if (errorePermessi) {
+    return errorePermessi;
   }
 
   return { ok: true, userId: data.user.id };

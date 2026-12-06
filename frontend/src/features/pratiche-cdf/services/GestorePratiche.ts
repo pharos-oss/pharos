@@ -68,104 +68,118 @@ export class GestorePratiche extends SubjectOperazioniPratica {
     });
 
     try {
-      const dekPratica = await this.servizioHsm.unwrapDekPratica(
-        dto.dek_cifrata_cdf,
-        dto.key_version_id,
-      );
-
-      const segnalazioneChiaro =
-        await this.servizioHsm.decifraPayloadJson<PayloadSegnalazioneInChiaro>(
-          dto.segnalazione.payload_cifrato,
-          dto.segnalazione.iv,
-          dekPratica,
-        );
-
-      const eventiDecifrati: EventoDiarioDecifrato[] = await Promise.all(
-        dto.eventi_allegati.map(async (ev) => {
-          const contenuto = await this.servizioHsm.decifraPayloadJson<PayloadEventoInChiaro>(
-            ev.payload_cifrato,
-            ev.iv,
-            dekPratica,
-          );
-          return {
-            id: ev.id,
-            dataEvento: ev.data_evento,
-            oraEvento: ev.ora_evento,
-            dataInserimento: ev.data_inserimento,
-            luogo: contenuto.luogo,
-            descrizione: contenuto.descrizione,
-          };
-        }),
-      );
-
-      eventiDecifrati.sort((a, b) => {
-        const tsA = `${a.dataEvento}T${a.oraEvento ?? '00:00:00'}`;
-        const tsB = `${b.dataEvento}T${b.oraEvento ?? '00:00:00'}`;
-        if (tsA !== tsB) return tsA.localeCompare(tsB);
-        return a.dataInserimento.localeCompare(b.dataInserimento);
-      });
-
-      const allegatiDecifrati: AllegatoDecifrato[] = await Promise.all(
-        dto.allegati.map(async (all) => {
-          const meta =
-            await this.servizioHsm.decifraPayloadJson<PayloadMetadatiAllegatoInChiaro>(
-              all.metadati_cifrati,
-              all.iv,
-              dekPratica,
-            );
-          return {
-            id: all.id,
-            eventoDiarioId: all.evento_diario_id,
-            storageObjectKey: all.storage_object_key,
-            nomeFile: meta.nomeFile,
-            formato: meta.formato,
-            dimensioneByte: all.dimensione_byte,
-            creatoIl: all.creato_il,
-          };
-        }),
-      );
-
-      const risultato: PraticaDecifrata = {
-        auditId: dto.audit_id,
-        id: dto.id,
-        codicePratica: dto.codice_pratica,
-        tipologia: dto.tipologia,
-        dataRicezione: dto.data_ricezione,
-        dataInvio: dto.segnalazione.data_invio,
-        statoCorrente: dto.stato_corrente,
-        descrizione: segnalazioneChiaro.descrizione,
-        eventiAllegati: eventiDecifrati,
-        allegati: allegatiDecifrati,
-        cronologiaStati: dto.cronologia_stati.map((s) => ({
-          id: s.id,
-          stato: s.stato,
-          dataTransizione: s.data_transizione,
-        })),
-      };
-
-      await this.notificaOsservatori({
-        idPratica: dto.id,
-        codicePratica: dto.codice_pratica,
-        azione: 'CONSULTAZIONE_PRATICA',
-        statoCorrente: dto.stato_corrente,
-        auditIdServer: dto.audit_id,
-        timestampIso: new Date().toISOString(),
-        esito: 'SUCCESSO',
-      });
-
+      const risultato = await this.decifraPratica(dto);
+      await this.notificaConsultazione(dto, 'SUCCESSO');
       return risultato;
     } catch (errore) {
-      await this.notificaOsservatori({
-        idPratica: dto.id,
-        codicePratica: dto.codice_pratica,
-        azione: 'CONSULTAZIONE_PRATICA',
-        statoCorrente: dto.stato_corrente,
-        auditIdServer: dto.audit_id,
-        timestampIso: new Date().toISOString(),
-        esito: 'ERRORE',
-      });
+      await this.notificaConsultazione(dto, 'ERRORE');
       throw errore;
     }
+  }
+
+  private async decifraPratica(dto: PraticaCifrataDto): Promise<PraticaDecifrata> {
+    const dekPratica = await this.servizioHsm.unwrapDekPratica(
+      dto.dek_cifrata_cdf,
+      dto.key_version_id,
+    );
+
+    const [segnalazioneChiaro, eventiAllegati, allegati] = await Promise.all([
+      this.servizioHsm.decifraPayloadJson<PayloadSegnalazioneInChiaro>(
+        dto.segnalazione.payload_cifrato,
+        dto.segnalazione.iv,
+        dekPratica,
+      ),
+      this.decifraEOrdinaEventi(dto.eventi_allegati, dekPratica),
+      this.decifraAllegati(dto.allegati, dekPratica),
+    ]);
+
+    return {
+      auditId: dto.audit_id,
+      id: dto.id,
+      codicePratica: dto.codice_pratica,
+      tipologia: dto.tipologia,
+      dataRicezione: dto.data_ricezione,
+      dataInvio: dto.segnalazione.data_invio,
+      statoCorrente: dto.stato_corrente,
+      descrizione: segnalazioneChiaro.descrizione,
+      eventiAllegati,
+      allegati,
+      cronologiaStati: dto.cronologia_stati.map((s) => ({
+        id: s.id,
+        stato: s.stato,
+        dataTransizione: s.data_transizione,
+      })),
+    };
+  }
+
+  private async decifraEOrdinaEventi(
+    eventi: PraticaCifrataDto['eventi_allegati'],
+    dekPratica: CryptoKey,
+  ): Promise<EventoDiarioDecifrato[]> {
+    const eventiDecifrati = await Promise.all(
+      eventi.map(async (ev) => {
+        const contenuto = await this.servizioHsm.decifraPayloadJson<PayloadEventoInChiaro>(
+          ev.payload_cifrato,
+          ev.iv,
+          dekPratica,
+        );
+        return {
+          id: ev.id,
+          dataEvento: ev.data_evento,
+          oraEvento: ev.ora_evento,
+          dataInserimento: ev.data_inserimento,
+          luogo: contenuto.luogo,
+          descrizione: contenuto.descrizione,
+        };
+      }),
+    );
+
+    return eventiDecifrati.sort((a, b) => {
+      const tsA = `${a.dataEvento}T${a.oraEvento ?? '00:00:00'}`;
+      const tsB = `${b.dataEvento}T${b.oraEvento ?? '00:00:00'}`;
+      if (tsA !== tsB) return tsA.localeCompare(tsB);
+      return a.dataInserimento.localeCompare(b.dataInserimento);
+    });
+  }
+
+  private async decifraAllegati(
+    allegati: PraticaCifrataDto['allegati'],
+    dekPratica: CryptoKey,
+  ): Promise<AllegatoDecifrato[]> {
+    return Promise.all(
+      allegati.map(async (all) => {
+        const meta =
+          await this.servizioHsm.decifraPayloadJson<PayloadMetadatiAllegatoInChiaro>(
+            all.metadati_cifrati,
+            all.iv,
+            dekPratica,
+          );
+        return {
+          id: all.id,
+          eventoDiarioId: all.evento_diario_id,
+          storageObjectKey: all.storage_object_key,
+          nomeFile: meta.nomeFile,
+          formato: meta.formato,
+          dimensioneByte: all.dimensione_byte,
+          creatoIl: all.creato_il,
+        };
+      }),
+    );
+  }
+
+  private notificaConsultazione(
+    dto: PraticaCifrataDto,
+    esito: 'SUCCESSO' | 'ERRORE',
+  ): Promise<void> {
+    return this.notificaOsservatori({
+      idPratica: dto.id,
+      codicePratica: dto.codice_pratica,
+      azione: 'CONSULTAZIONE_PRATICA',
+      statoCorrente: dto.stato_corrente,
+      auditIdServer: dto.audit_id,
+      timestampIso: new Date().toISOString(),
+      esito,
+    });
   }
 }
 

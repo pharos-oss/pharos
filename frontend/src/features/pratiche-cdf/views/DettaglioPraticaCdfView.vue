@@ -38,6 +38,28 @@ const dialogSbloccoVisibile = ref(false);
 const erroreSblocco = ref<string | null>(null);
 const sbloccoInCorso = ref(false);
 
+const CODICI_SBLOCCO_KEYSTORE = new Set([
+  'KEYSTORE_NON_SBLOCCATO',
+  'VERSIONE_CHIAVE_NON_DISPONIBILE',
+]);
+
+function gestisciErroreCaricamento(err: unknown): void {
+  if (!(err instanceof ErroreCrittografiaHsm)) {
+    errore.value =
+      'Impossibile aprire la pratica o registrare l’accesso nell’Audit Log immodificabile.';
+    return;
+  }
+
+  if (CODICI_SBLOCCO_KEYSTORE.has(err.codice)) {
+    dialogSbloccoVisibile.value = true;
+    errore.value =
+      'Chiave privata HSM/KMS non attiva in sessione: sblocca il keystore per decifrare il fascicolo.';
+    return;
+  }
+
+  errore.value = err.message;
+}
+
 async function caricaDettaglio(): Promise<void> {
   const idPratica = String(route.params.idPratica ?? '');
   caricamento.value = true;
@@ -46,20 +68,7 @@ async function caricaDettaglio(): Promise<void> {
   try {
     pratica.value = await props.gestorePratiche.ottieniDettPratica(idPratica);
   } catch (err) {
-    if (
-      err instanceof ErroreCrittografiaHsm &&
-      (err.codice === 'KEYSTORE_NON_SBLOCCATO' ||
-        err.codice === 'VERSIONE_CHIAVE_NON_DISPONIBILE')
-    ) {
-      dialogSbloccoVisibile.value = true;
-      errore.value =
-        'Chiave privata HSM/KMS non attiva in sessione: sblocca il keystore per decifrare il fascicolo.';
-    } else if (err instanceof ErroreCrittografiaHsm) {
-      errore.value = err.message;
-    } else {
-      errore.value =
-        'Impossibile aprire la pratica o registrare l’accesso nell’Audit Log immodificabile.';
-    }
+    gestisciErroreCaricamento(err);
   } finally {
     caricamento.value = false;
   }
