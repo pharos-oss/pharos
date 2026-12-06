@@ -173,7 +173,8 @@
     "wrappa",
     "wrappare",
     "sincronamente",
-    "rifattorizzato"
+    "rifattorizzato",
+    "spki"
   ],
   "ignorePaths": [
     "docs/out/**",
