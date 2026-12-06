@@ -175,6 +175,7 @@
     "sincronamente",
     "rifattorizzato",
     "spki"
+
   ],
   "ignorePaths": [
     "docs/out/**",
@@ -186,6 +187,9 @@
     "frontend/package-lock.json",
     "frontend/public/**",
     "frontend/src/assets/**",
-    "supabase/config.jsonc"
+    "supabase/config.jsonc",
+    "supabase/migrations/*",
+    "supabase/seed.sql",
+    "supabase/tests/db/*.sql"
   ]
 }

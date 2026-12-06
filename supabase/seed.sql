@@ -111,22 +111,54 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
   END IF;
 
+  IF to_regclass('public.diario') IS NOT NULL THEN
+    INSERT INTO public.diario (id, owner_id, cifrato, key_bundle)
+    VALUES (
+      'dddddddd-dddd-4ddd-8ddd-000000000001',
+      v_utente_id,
+      true,
+      '{
+        "versione": 1,
+        "versione_algoritmo": "AES-256-GCM-v1",
+        "copiaUtente": {
+          "dek_wrapped": "U0VFRF9ERV9XUkFQUEVEX1VURU5URQ==",
+          "iv": "MTIzNDU2Nzg5MDEy",
+          "salt": "c2FsdC1zZWVkLWRpYXJpby0x",
+          "iterazioni": 600000
+        },
+        "copiaRecovery": {
+          "dek_wrapped": "U0VFRF9ERV9XUkFQUEVEX1JFQ09WRVJZ",
+          "iv": "MjM0NTY3ODkwMTIz"
+        },
+        "creatoIl": "2026-12-06T00:00:00.000Z",
+        "aggiornatoIl": "2026-12-06T00:00:00.000Z"
+      }'::jsonb
+    )
+    ON CONFLICT (owner_id) DO NOTHING;
+  END IF;
+
   IF to_regclass('public.evento_diario') IS NOT NULL THEN
-    INSERT INTO public.evento_diario (id, utente_id, payload_cifrato, iv, gia_segnalato)
+    INSERT INTO public.evento_diario (
+      id, diario_id, owner_id, payload_cifrato, iv, versione_algoritmo, stato
+    )
     VALUES
       (
         'eeeeeeee-eeee-4eee-8eee-000000000001',
-        v_profilo_utente_id,
+        'dddddddd-dddd-4ddd-8ddd-000000000001',
+        v_utente_id,
         'U0VFRF9FVkVOVE9fRElBUklPXzFfQ0lGUkFUTw==',
         'MTIzNDU2Nzg5MDEy',
-        false
+        'AES-256-GCM-v1',
+        'REGISTRATO'
       ),
       (
         'eeeeeeee-eeee-4eee-8eee-000000000002',
-        v_profilo_utente_id,
+        'dddddddd-dddd-4ddd-8ddd-000000000001',
+        v_utente_id,
         'U0VFRF9FVkVOVE9fRElBUklPXzJfQ0lGUkFUTw==',
         'MjM0NTY3ODkwMTIz',
-        false
+        'AES-256-GCM-v1',
+        'REGISTRATO'
       )
     ON CONFLICT (id) DO NOTHING;
   END IF;
