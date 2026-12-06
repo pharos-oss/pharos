@@ -159,7 +159,12 @@
     "versionati",
     "versionato",
     "riconnessioni",
-    "versionate"
+    "versionate",
+    "primeicons",
+    "regclass",
+    "VFRF",
+    "VOVE",
+    "apikey"
   ],
   "ignorePaths": [
     "docs/out/**",
