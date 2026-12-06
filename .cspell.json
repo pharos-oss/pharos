@@ -199,8 +199,11 @@
     "RIPROVABILE",
     "Audita",
     "riprovabile",
-    "lmcm"
-
+    "lmcm",
+    "sottocartella",
+    "Validatore",
+    "committati",
+    "mappabile"
   ],
   "ignorePaths": [
     "docs/out/**",
