@@ -164,7 +164,11 @@
     "regclass",
     "VFRF",
     "VOVE",
-    "apikey"
+    "apikey",
+    "opencode",
+    "pipx",
+    "zizmor",
+    "texpile"
   ],
   "ignorePaths": [
     "docs/out/**",
