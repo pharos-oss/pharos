@@ -67,15 +67,15 @@ package "Livello Presentazione" <<Presentazione>> {
     class GestoreCifraturaClient <<Control>> {
       + isSbloccato(): Boolean
       + blocca(): void
-      + inizializzaChiaveDiario(passphrase: String, iterazioni: Int): RisultatoInizializzazioneChiave
-      + sbloccaConPassphrase(passphrase: String, bundle: BundleChiaveDiario): void
-      + gestisciRecoveryKey(recoveryKey: String, bundle: BundleChiaveDiario, nuovaPassphrase: String): BundleChiaveDiario
+      + inizializzaChiaveDiario(opzioni: OpzioniInizializzazioneChiave): RisultatoInizializzazioneChiave
+      + sbloccaConPassphrase(credenziali: CredenzialiSbloccoPassphrase): void
+      + gestisciRecoveryKey(richiesta: RichiestaRecoveryKey): BundleChiaveDiario
       + cifraLocaleAES(dati: String): PayloadCifratoAES
       + decifraLocaleAES(payload: PayloadCifratoAES): String
-      + cifraAllegatoLocaleAES(dati: Byte[]): AllegatoCifratoAES
+      + cifraAllegatoLocaleAES(datiBinari: Byte[]): AllegatoCifratoAES
       + decifraAllegatoLocaleAES(allegato: AllegatoCifratoAES): Byte[]
       + importaChiavePubblicaCDF(spki: String): Key
-      + cifraE2EE(dati: String, chiavePubCDF: Key, keyVersionId: String, includiCopiaUtente: Boolean): PayloadCifratoE2EE
+      + cifraE2EE(richiesta: RichiestaCifraturaE2EE): PayloadCifratoE2EE
     }
 
     class RedattoreOnDevice <<Control>> {
@@ -85,24 +85,36 @@ package "Livello Presentazione" <<Presentazione>> {
     }
 
     class ArchivioOfflineLocale <<Service>> {
-      + salvaBundleChiave(bundle: BundleChiaveDiario): void
-      + ottieniBundleChiave(idUtente: String): BundleChiaveDiario
-      + salvaEventoLocale(evento: EventoDiario): void
-      + ottieniEventiLocale(idUtente: String): List<EventoDiario>
-      + rimuoviEventoLocale(idEvento: String): void
-      + salvaAllegatoLocale(allegato: Allegato): void
-      + salvaBozzaLocale(bozza: Segnalazione): void
+      + salvaBundleChiave(record: RecordBundleChiaveLocale): void
+      + ottieniBundleChiave(filtro: RiferimentoUtente): RecordBundleChiaveLocale
+      + salvaEventoLocale(record: RecordEventoDiarioCifrato): void
+      + ottieniEventoLocale(riferimento: RiferimentoRecord): RecordEventoDiarioCifrato
+      + ottieniEventiLocale(filtro: RiferimentoUtente): List<RecordEventoDiarioCifrato>
+      + rimuoviEventoLocale(riferimento: RiferimentoRecord): void
+      + salvaAllegatoLocale(record: RecordAllegatoCifrato): void
+      + ottieniAllegatoLocale(riferimento: RiferimentoRecord): RecordAllegatoCifrato
+      + ottieniAllegatiPerEntita(filtro: FiltroAllegatiEntita): List<RecordAllegatoCifrato>
+      + rimuoviAllegatoLocale(riferimento: RiferimentoRecord): void
+      + salvaBozzaLocale(record: RecordBozzaCifrata): void
+      + ottieniBozzaLocale(riferimento: RiferimentoRecord): RecordBozzaCifrata
+      + ottieniBozzeLocale(filtro: RiferimentoUtente): List<RecordBozzaCifrata>
+      + rimuoviBozzaLocale(riferimento: RiferimentoRecord): void
+      + accodaSincronizzazione(richiesta: RichiestaAccodamentoSync): Int
+      + ottieniCodaSincronizzazione(filtro: RiferimentoUtente): List<VoceSyncQueue>
+      + sincronizzaConServer(opzioni: OpzioniSincronizzazione): RisultatoSincronizzazione
+      + salvaRubricaOffline(servizi: List<ServizioTerritoriale>): void
       + ottieniRubricaOffline(): List<ServizioTerritoriale>
-      + accodaSincronizzazione(idUtente: String, tipoEntita: String, idEntita: String, operazione: String): Int
-      + sincronizzaConServer(idUtente: String, handler: Function): RisultatoSincronizzazione
-      + pulisciDatiUtente(idUtente: String): void
+      + pulisciDatiUtente(filtro: RiferimentoUtente): void
     }
 
     class BundleChiaveDiario <<ValueObject>> {
-      - dekWrappedUtente: Base64
+      - versioneAlgoritmo: String
+      - copiaUtente: CopiaChiaveWrapped
+      - ivUtente: Base64
       - saltUtente: Base64
       - iterazioniUtente: Int
-      - dekWrappedRecovery: Base64
+      - copiaRecoveryWrapped: Base64
+      - ivRecovery: Base64
     }
 
     class RisultatoInizializzazioneChiave <<ValueObject>> {
@@ -124,8 +136,11 @@ package "Livello Presentazione" <<Presentazione>> {
 
     class PayloadCifratoE2EE <<ValueObject>> {
       - payloadCifrato: Base64
+      - iv: Base64
+      - versioneAlgoritmo: String
       - dekCifrataCdf: Base64
       - dekCifrataUtente: Base64
+      - ivDekUtente: Base64
       - keyVersionId: String
     }
 
