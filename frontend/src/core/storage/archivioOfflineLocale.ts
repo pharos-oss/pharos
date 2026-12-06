@@ -19,6 +19,42 @@ export type TipoEntitaAllegato = 'evento' | 'bozza'
 export type TipoEntitaSync = 'key_bundle' | 'evento' | 'allegato' | 'bozza'
 export type OperazioneSync = 'upsert' | 'delete'
 
+export interface OpzioniArchivioLocale {
+  dbName?: string
+}
+
+export interface RiferimentoUtente {
+  idUtente: string
+}
+
+export interface RiferimentoRecord {
+  id: string
+}
+
+export interface FiltroAllegatiEntita {
+  idEntita: string
+  tipoEntita: TipoEntitaAllegato
+}
+
+export interface RichiestaAccodamentoSync {
+  idUtente: string
+  entityType: TipoEntitaSync
+  entityId: string
+  operation?: OperazioneSync
+}
+
+export interface OpzioniSincronizzazione {
+  idUtente: string
+  handler: SyncHandler
+  forzaRetryImmediato?: boolean
+}
+
+export interface AggiornamentoStatoSync {
+  entityType: TipoEntitaSync
+  entityId: string
+  stato: StatoSincronizzazione
+}
+
 export interface RecordBundleChiaveLocale {
   idUtente: string
   bundle: BundleChiaveDiario
@@ -105,8 +141,25 @@ export interface RisultatoSincronizzazione {
   rimanentiInCoda: number
 }
 
+interface ParametriSalvataggioLww<T extends { id: string; updatedAt: string }> {
+  table: Table<T, string>
+  record: T
+}
+
+interface ParametriElaborazioneVoce {
+  voce: VoceSyncQueue
+  handler: SyncHandler
+}
+
+interface ParametriRimozioneEntitaConAllegati<T> {
+  table: Table<T, string>
+  idEntita: string
+  tipoEntita: TipoEntitaAllegato
+}
+
 const BACKOFF_BASE_MS = 2_000
 const BACKOFF_MAX_MS = 300_000 // 5 minuti
+const DEFAULT_DB_NAME = 'pharos_archivio_offline_v1'
 
 class PharosOfflineDB extends Dexie {
   diario_key_bundle!: Table<RecordBundleChiaveLocale, string>
@@ -116,8 +169,8 @@ class PharosOfflineDB extends Dexie {
   sync_queue!: Table<VoceSyncQueue, number>
   servizi_territoriali!: Table<ServizioTerritorialeLocale, string>
 
-  constructor(dbName = 'pharos_archivio_offline_v1') {
-    super(dbName)
+  constructor(opzioni: OpzioniArchivioLocale = {}) {
+    super(opzioni.dbName ?? DEFAULT_DB_NAME)
     this.version(1).stores({
       diario_key_bundle: 'idUtente, syncStatus, updatedAt',
       eventi_diario: 'id, idUtente, idDiario, dataEvento, stato, syncStatus, updatedAt',
@@ -132,8 +185,8 @@ class PharosOfflineDB extends Dexie {
 export class ArchivioOfflineLocale {
   private readonly db: PharosOfflineDB
 
-  constructor(dbName?: string) {
-    this.db = new PharosOfflineDB(dbName)
+  constructor(opzioni: OpzioniArchivioLocale = {}) {
+    this.db = new PharosOfflineDB(opzioni)
   }
 
   // --- Bundle chiave wrapped (solo copia cifrata, mai DEK in chiaro) ---
@@ -142,124 +195,104 @@ export class ArchivioOfflineLocale {
     await this.db.diario_key_bundle.put(record)
   }
 
-  async ottieniBundleChiave(idUtente: string): Promise<RecordBundleChiaveLocale | undefined> {
-    return this.db.diario_key_bundle.get(idUtente)
+  async ottieniBundleChiave(
+    filtro: RiferimentoUtente
+  ): Promise<RecordBundleChiaveLocale | undefined> {
+    return this.db.diario_key_bundle.get(filtro.idUtente)
   }
 
   // --- Eventi Diario (solo cifrati) ---
 
   async salvaEventoLocale(record: RecordEventoDiarioCifrato): Promise<void> {
-    const esistente = await this.db.eventi_diario.get(record.id)
-    // Last-Write-Wins (LWW): evita sovrascritture con versioni più vecchie
-    if (esistente && esistente.updatedAt > record.updatedAt) {
-      return
-    }
-    await this.db.eventi_diario.put(record)
+    await this.salvaRecordConLww({ table: this.db.eventi_diario, record })
   }
 
-  async ottieniEventoLocale(idEvento: string): Promise<RecordEventoDiarioCifrato | undefined> {
-    return this.db.eventi_diario.get(idEvento)
+  async ottieniEventoLocale(
+    riferimento: RiferimentoRecord
+  ): Promise<RecordEventoDiarioCifrato | undefined> {
+    return this.db.eventi_diario.get(riferimento.id)
   }
 
-  async ottieniEventiLocale(idUtente: string): Promise<RecordEventoDiarioCifrato[]> {
+  async ottieniEventiLocale(filtro: RiferimentoUtente): Promise<RecordEventoDiarioCifrato[]> {
     return this.db.eventi_diario
       .where('idUtente')
-      .equals(idUtente)
+      .equals(filtro.idUtente)
       .reverse()
       .sortBy('dataEvento')
   }
 
-  async rimuoviEventoLocale(idEvento: string): Promise<void> {
-    await this.db.transaction('rw', this.db.eventi_diario, this.db.allegati_diario, async () => {
-      await this.db.eventi_diario.delete(idEvento)
-      await this.db.allegati_diario
-        .where('idEntita')
-        .equals(idEvento)
-        .and((a) => a.tipoEntita === 'evento')
-        .delete()
+  async rimuoviEventoLocale(riferimento: RiferimentoRecord): Promise<void> {
+    await this.rimuoviEntitaConAllegati({
+      table: this.db.eventi_diario,
+      idEntita: riferimento.id,
+      tipoEntita: 'evento',
     })
   }
 
   // --- Allegati (solo binari e metadati cifrati) ---
 
   async salvaAllegatoLocale(record: RecordAllegatoCifrato): Promise<void> {
-    const esistente = await this.db.allegati_diario.get(record.id)
-    if (esistente && esistente.updatedAt > record.updatedAt) {
-      return
-    }
-    await this.db.allegati_diario.put(record)
+    await this.salvaRecordConLww({ table: this.db.allegati_diario, record })
   }
 
-  async ottieniAllegatoLocale(idAllegato: string): Promise<RecordAllegatoCifrato | undefined> {
-    return this.db.allegati_diario.get(idAllegato)
+  async ottieniAllegatoLocale(
+    riferimento: RiferimentoRecord
+  ): Promise<RecordAllegatoCifrato | undefined> {
+    return this.db.allegati_diario.get(riferimento.id)
   }
 
   async ottieniAllegatiPerEntita(
-    idEntita: string,
-    tipoEntita: TipoEntitaAllegato
+    filtro: FiltroAllegatiEntita
   ): Promise<RecordAllegatoCifrato[]> {
     return this.db.allegati_diario
       .where('idEntita')
-      .equals(idEntita)
-      .and((a) => a.tipoEntita === tipoEntita)
+      .equals(filtro.idEntita)
+      .and((a) => a.tipoEntita === filtro.tipoEntita)
       .toArray()
   }
 
-  async rimuoviAllegatoLocale(idAllegato: string): Promise<void> {
-    await this.db.allegati_diario.delete(idAllegato)
+  async rimuoviAllegatoLocale(riferimento: RiferimentoRecord): Promise<void> {
+    await this.db.allegati_diario.delete(riferimento.id)
   }
 
   // --- Bozze di Segnalazione (solo cifrate con DEK_Diario) ---
 
   async salvaBozzaLocale(record: RecordBozzaCifrata): Promise<void> {
-    const esistente = await this.db.bozze_segnalazione.get(record.id)
-    if (esistente && esistente.updatedAt > record.updatedAt) {
-      return
-    }
-    await this.db.bozze_segnalazione.put(record)
+    await this.salvaRecordConLww({ table: this.db.bozze_segnalazione, record })
   }
 
-  async ottieniBozzaLocale(idBozza: string): Promise<RecordBozzaCifrata | undefined> {
-    return this.db.bozze_segnalazione.get(idBozza)
+  async ottieniBozzaLocale(
+    riferimento: RiferimentoRecord
+  ): Promise<RecordBozzaCifrata | undefined> {
+    return this.db.bozze_segnalazione.get(riferimento.id)
   }
 
-  async ottieniBozzeLocale(idUtente: string): Promise<RecordBozzaCifrata[]> {
+  async ottieniBozzeLocale(filtro: RiferimentoUtente): Promise<RecordBozzaCifrata[]> {
     return this.db.bozze_segnalazione
       .where('idUtente')
-      .equals(idUtente)
+      .equals(filtro.idUtente)
       .reverse()
       .sortBy('updatedAt')
   }
 
-  async rimuoviBozzaLocale(idBozza: string): Promise<void> {
-    await this.db.transaction(
-      'rw',
-      this.db.bozze_segnalazione,
-      this.db.allegati_diario,
-      async () => {
-        await this.db.bozze_segnalazione.delete(idBozza)
-        await this.db.allegati_diario
-          .where('idEntita')
-          .equals(idBozza)
-          .and((a) => a.tipoEntita === 'bozza')
-          .delete()
-      }
-    )
+  async rimuoviBozzaLocale(riferimento: RiferimentoRecord): Promise<void> {
+    await this.rimuoviEntitaConAllegati({
+      table: this.db.bozze_segnalazione,
+      idEntita: riferimento.id,
+      tipoEntita: 'bozza',
+    })
   }
 
   // --- Coda FIFO di sincronizzazione con backoff esponenziale ---
 
-  async accodaSincronizzazione(
-    idUtente: string,
-    entityType: TipoEntitaSync,
-    entityId: string,
-    operation: OperazioneSync = 'upsert'
-  ): Promise<number> {
-    // Coalescenza: se esiste già una voce pendente per la stessa entità, sostituisce mantenendo ordine
+  async accodaSincronizzazione(richiesta: RichiestaAccodamentoSync): Promise<number> {
+    // Coalescenza: sostituisce eventuale voce pendente sulla stessa entità mantenendo ordine FIFO
     const esistenti = await this.db.sync_queue
       .where('entityId')
-      .equals(entityId)
-      .and((v) => v.entityType === entityType && v.idUtente === idUtente)
+      .equals(richiesta.entityId)
+      .and(
+        (v) => v.entityType === richiesta.entityType && v.idUtente === richiesta.idUtente
+      )
       .toArray()
 
     if (esistenti.length > 0) {
@@ -270,20 +303,20 @@ export class ArchivioOfflineLocale {
     }
 
     return this.db.sync_queue.add({
-      idUtente,
-      entityType,
-      entityId,
-      operation,
+      idUtente: richiesta.idUtente,
+      entityType: richiesta.entityType,
+      entityId: richiesta.entityId,
+      operation: richiesta.operation ?? 'upsert',
       attempts: 0,
       nextRetryAt: Date.now(),
       createdAt: new Date().toISOString(),
     })
   }
 
-  async ottieniCodaSincronizzazione(idUtente: string): Promise<VoceSyncQueue[]> {
+  async ottieniCodaSincronizzazione(filtro: RiferimentoUtente): Promise<VoceSyncQueue[]> {
     return this.db.sync_queue
       .where('idUtente')
-      .equals(idUtente)
+      .equals(filtro.idUtente)
       .sortBy('queueId')
   }
 
@@ -292,51 +325,38 @@ export class ArchivioOfflineLocale {
    * In caso di errore di rete/server, applica backoff esponenziale senza perdere la voce.
    */
   async sincronizzaConServer(
-    idUtente: string,
-    handler: SyncHandler,
-    forzaRetryImmediato = false
+    opzioni: OpzioniSincronizzazione
   ): Promise<RisultatoSincronizzazione> {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      const rimanenti = await this.db.sync_queue.where('idUtente').equals(idUtente).count()
+    if (this.isOffline()) {
+      const rimanenti = await this.contaCodaUtente({ idUtente: opzioni.idUtente })
       return { elaborate: 0, riuscite: 0, fallite: 0, rimanentiInCoda: rimanenti }
     }
 
-    const coda = await this.ottieniCodaSincronizzazione(idUtente)
+    const coda = await this.ottieniCodaSincronizzazione({ idUtente: opzioni.idUtente })
     const now = Date.now()
-    let elaborate = 0
+    const vociPronte = coda.filter(
+      (voce) => opzioni.forzaRetryImmediato || voce.nextRetryAt <= now
+    )
+
     let riuscite = 0
     let fallite = 0
 
-    for (const voce of coda) {
-      if (!forzaRetryImmediato && voce.nextRetryAt > now) {
-        continue
-      }
-
-      elaborate++
-      try {
-        await handler(voce)
-        if (voce.queueId !== undefined) {
-          await this.db.sync_queue.delete(voce.queueId)
-        }
-        await this.aggiornaStatoSyncEntita(voce.entityType, voce.entityId, 'synced')
+    for (const voce of vociPronte) {
+      const ok = await this.elaboraVoceSync({ voce, handler: opzioni.handler })
+      if (ok) {
         riuscite++
-      } catch (err) {
+      } else {
         fallite++
-        const nuoviTentativi = voce.attempts + 1
-        const delay = Math.min(BACKOFF_BASE_MS * Math.pow(2, nuoviTentativi - 1), BACKOFF_MAX_MS)
-        if (voce.queueId !== undefined) {
-          await this.db.sync_queue.update(voce.queueId, {
-            attempts: nuoviTentativi,
-            nextRetryAt: Date.now() + delay,
-            lastError: err instanceof Error ? err.message : String(err),
-          })
-        }
-        await this.aggiornaStatoSyncEntita(voce.entityType, voce.entityId, 'error')
       }
     }
 
-    const rimanentiInCoda = await this.db.sync_queue.where('idUtente').equals(idUtente).count()
-    return { elaborate, riuscite, fallite, rimanentiInCoda }
+    const rimanentiInCoda = await this.contaCodaUtente({ idUtente: opzioni.idUtente })
+    return {
+      elaborate: vociPronte.length,
+      riuscite,
+      fallite,
+      rimanentiInCoda,
+    }
   }
 
   // --- Rubrica Servizi Territoriali offline (CD_02_01 / RNF_A_03) ---
@@ -353,7 +373,7 @@ export class ArchivioOfflineLocale {
    * Pulisce i dati locali di un utente (es. su eliminazione account).
    * Nota: il Panic Button NON cancella IndexedDB perché i record sono già cifrati a riposo (ADR-002 §4.6).
    */
-  async pulisciDatiUtente(idUtente: string): Promise<void> {
+  async pulisciDatiUtente(filtro: RiferimentoUtente): Promise<void> {
     await this.db.transaction(
       'rw',
       [
@@ -364,32 +384,114 @@ export class ArchivioOfflineLocale {
         this.db.sync_queue,
       ],
       async () => {
-        await this.db.diario_key_bundle.where('idUtente').equals(idUtente).delete()
-        await this.db.eventi_diario.where('idUtente').equals(idUtente).delete()
-        await this.db.allegati_diario.where('idUtente').equals(idUtente).delete()
-        await this.db.bozze_segnalazione.where('idUtente').equals(idUtente).delete()
-        await this.db.sync_queue.where('idUtente').equals(idUtente).delete()
+        await this.db.diario_key_bundle.where('idUtente').equals(filtro.idUtente).delete()
+        await this.db.eventi_diario.where('idUtente').equals(filtro.idUtente).delete()
+        await this.db.allegati_diario.where('idUtente').equals(filtro.idUtente).delete()
+        await this.db.bozze_segnalazione.where('idUtente').equals(filtro.idUtente).delete()
+        await this.db.sync_queue.where('idUtente').equals(filtro.idUtente).delete()
       }
     )
   }
 
-  private async aggiornaStatoSyncEntita(
-    entityType: TipoEntitaSync,
-    entityId: string,
-    stato: StatoSincronizzazione
+  private isOffline(): boolean {
+    return typeof navigator !== 'undefined' && navigator.onLine === false
+  }
+
+  private async contaCodaUtente(filtro: RiferimentoUtente): Promise<number> {
+    return this.db.sync_queue.where('idUtente').equals(filtro.idUtente).count()
+  }
+
+  private async salvaRecordConLww<T extends { id: string; updatedAt: string }>(
+    parametri: ParametriSalvataggioLww<T>
   ): Promise<void> {
-    switch (entityType) {
+    const esistente = await parametri.table.get(parametri.record.id)
+    // Last-Write-Wins (LWW): evita sovrascritture con versioni più vecchie
+    if (esistente && esistente.updatedAt > parametri.record.updatedAt) {
+      return
+    }
+    await parametri.table.put(parametri.record)
+  }
+
+  private async rimuoviEntitaConAllegati<T>(
+    parametri: ParametriRimozioneEntitaConAllegati<T>
+  ): Promise<void> {
+    await this.db.transaction('rw', parametri.table, this.db.allegati_diario, async () => {
+      await parametri.table.delete(parametri.idEntita)
+      await this.db.allegati_diario
+        .where('idEntita')
+        .equals(parametri.idEntita)
+        .and((a) => a.tipoEntita === parametri.tipoEntita)
+        .delete()
+    })
+  }
+
+  private async elaboraVoceSync(parametri: ParametriElaborazioneVoce): Promise<boolean> {
+    const { voce, handler } = parametri
+    try {
+      await handler(voce)
+      await this.registraSuccessoSync(voce)
+      return true
+    } catch (err) {
+      await this.registraErroreSync({ voce, err })
+      return false
+    }
+  }
+
+  private async registraSuccessoSync(voce: VoceSyncQueue): Promise<void> {
+    if (voce.queueId !== undefined) {
+      await this.db.sync_queue.delete(voce.queueId)
+    }
+    await this.aggiornaStatoSyncEntita({
+      entityType: voce.entityType,
+      entityId: voce.entityId,
+      stato: 'synced',
+    })
+  }
+
+  private async registraErroreSync(parametri: {
+    voce: VoceSyncQueue
+    err: unknown
+  }): Promise<void> {
+    const { voce, err } = parametri
+    const nuoviTentativi = voce.attempts + 1
+    const delay = Math.min(BACKOFF_BASE_MS * Math.pow(2, nuoviTentativi - 1), BACKOFF_MAX_MS)
+    if (voce.queueId !== undefined) {
+      await this.db.sync_queue.update(voce.queueId, {
+        attempts: nuoviTentativi,
+        nextRetryAt: Date.now() + delay,
+        lastError: err instanceof Error ? err.message : String(err),
+      })
+    }
+    await this.aggiornaStatoSyncEntita({
+      entityType: voce.entityType,
+      entityId: voce.entityId,
+      stato: 'error',
+    })
+  }
+
+  private async aggiornaStatoSyncEntita(
+    aggiornamento: AggiornamentoStatoSync
+  ): Promise<void> {
+    switch (aggiornamento.entityType) {
       case 'key_bundle':
-        await this.db.diario_key_bundle.update(entityId, { syncStatus: stato })
+        await this.db.diario_key_bundle.update(aggiornamento.entityId, {
+          syncStatus: aggiornamento.stato,
+        })
         break
       case 'evento':
-        await this.db.eventi_diario.update(entityId, { syncStatus: stato })
+        await this.db.eventi_diario.update(aggiornamento.entityId, {
+          syncStatus: aggiornamento.stato,
+        })
         break
       case 'allegato':
-        await this.db.allegati_diario.update(entityId, { syncStatus: stato })
+        await this.db.allegati_diario.update(aggiornamento.entityId, {
+          syncStatus: aggiornamento.stato,
+        })
         break
       case 'bozza':
-        await this.db.bozze_segnalazione.update(entityId, { syncStatus: stato })
+        await this.db.bozze_segnalazione.update(aggiornamento.entityId, {
+          syncStatus: aggiornamento.stato,
+        })
         break
     }
   }

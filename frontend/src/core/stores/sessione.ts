@@ -6,6 +6,29 @@ import { supabase } from '../supabase/client'
 export type RuoloSistema = 'UTENTE' | 'CDF' | 'AUDIT_AUTORIZZATO'
 
 const DEFAULT_INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000 // 15 minuti
+const DEFAULT_PANIC_EXIT_URL = 'https://www.google.it'
+
+function isChiaveAuthSupabase(chiave: string): boolean {
+  return chiave.startsWith('sb-') || chiave.includes('supabase')
+}
+
+function pulisciStorageBrowser(): void {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (isChiaveAuthSupabase(key)) {
+        window.localStorage.removeItem(key)
+      }
+    }
+    window.sessionStorage.clear()
+  } catch {
+    // Ignora eventuali errori di storage in contesti ristretti per garantire uscita immediata
+  }
+}
+
+function risolviUrlPanicExit(urlUscita?: string): string {
+  const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
+  return urlUscita || env?.VITE_PANIC_EXIT_URL || DEFAULT_PANIC_EXIT_URL
+}
 
 /**
  * Store Pinia per la gestione della sessione autenticata e dello stato
@@ -85,25 +108,12 @@ export const useSessioneStore = defineStore('sessione', () => {
       void supabase.removeAllChannels()
     }
 
-    if (typeof window !== 'undefined') {
-      try {
-        for (const key of Object.keys(window.localStorage)) {
-          if (key.startsWith('sb-') || key.includes('supabase')) {
-            window.localStorage.removeItem(key)
-          }
-        }
-        window.sessionStorage.clear()
-      } catch {
-        // Ignora eventuali errori di storage in contesti ristretti per garantire uscita immediata
-      }
-
-      const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
-      const target =
-        urlUscita ||
-        env?.VITE_PANIC_EXIT_URL ||
-        'https://www.google.it'
-      window.location.replace(target)
+    if (typeof window === 'undefined') {
+      return
     }
+
+    pulisciStorageBrowser()
+    window.location.replace(risolviUrlPanicExit(urlUscita))
   }
 
   function riavviaTimerInattivita(): void {

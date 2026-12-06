@@ -50,7 +50,8 @@ export interface CopiaChiaveWrapped {
 export interface BundleChiaveDiario {
   versione: 1
   versione_algoritmo: typeof VERSIONE_ALGORITMO_DIARIO
-  copiaPassphrase: CopiaChiaveWrapped
+  /** Copia della DEK_Diario cifrata con la KEK derivata dalla passphrase utente. */
+  copiaUtente: CopiaChiaveWrapped
   copiaRecovery: {
     dek_wrapped: string // Base64
     iv: string // Base64 (12 byte)
@@ -61,45 +62,111 @@ export interface BundleChiaveDiario {
 
 export interface RisultatoInizializzazioneChiave {
   bundle: BundleChiaveDiario
-  /** Recovery Key a 256 bit in formato leggibile (Base32 / esadecimale a blocchi) da mostrare una sola volta all'utente. */
+  /** Recovery Key a 256 bit in formato esadecimale a blocchi da mostrare una sola volta all'utente. */
   recoveryKeyFormattata: string
 }
 
-export class ErroreCifraturaClient extends Error {
-  readonly codice:
-    | 'WEB_CRYPTO_NON_DISPONIBILE'
-    | 'CHIAVE_NON_DISPONIBILE'
-    | 'PASSPHRASE_NON_VALIDA'
-    | 'RECOVERY_KEY_NON_VALIDA'
-    | 'DECIFRATURA_FALLITA'
-    | 'PAYLOAD_NON_VALIDO'
+export interface OpzioniInizializzazioneChiave {
+  passphrase: string
+  iterazioni?: number
+}
 
-  constructor(
-    codice: ErroreCifraturaClient['codice'],
-    messaggio: string,
-    cause?: unknown
-  ) {
-    super(messaggio, { cause })
+export interface CredenzialiSbloccoPassphrase {
+  passphrase: string
+  bundle: BundleChiaveDiario
+}
+
+export interface RichiestaRecoveryKey {
+  recoveryKeyFormattata: string
+  bundle: BundleChiaveDiario
+  nuovaPassphrase?: string
+}
+
+export interface RichiestaCifraturaE2EE {
+  dati: string
+  chiavePubblicaCDF: CryptoKey
+  keyVersionId: string
+  includiCopiaUtente?: boolean
+}
+
+export type CodiceErroreCifratura =
+  | 'WEB_CRYPTO_NON_DISPONIBILE'
+  | 'CHIAVE_NON_DISPONIBILE'
+  | 'PASSPHRASE_NON_VALIDA'
+  | 'RECOVERY_KEY_NON_VALIDA'
+  | 'DECIFRATURA_FALLITA'
+  | 'PAYLOAD_NON_VALIDO'
+
+export interface ParametriErroreCifratura {
+  codice: CodiceErroreCifratura
+  messaggio: string
+  cause?: unknown
+}
+
+export interface OpzioniErroreMessaggio {
+  messaggio?: string
+  cause?: unknown
+}
+
+interface ParametriDerivazioneKek {
+  passphrase: string
+  salt: Uint8Array<ArrayBuffer>
+  iterazioni: number
+}
+
+interface ParametriWrapPassphrase {
+  dekTemporanea: CryptoKey
+  passphrase: string
+  iterazioni: number
+}
+
+interface RisultatoWrapPassphrase {
+  copiaUtente: CopiaChiaveWrapped
+  kek: CryptoKey
+  iv: Uint8Array<ArrayBuffer>
+  dekWrappedRaw: ArrayBuffer
+}
+
+interface ParametriUnwrapDek {
+  wrapped: BufferSource
+  kek: CryptoKey
+  iv: Uint8Array<ArrayBuffer>
+  extractable: boolean
+  messaggioErrore: string
+}
+
+export class ErroreCifraturaClient extends Error {
+  readonly codice: CodiceErroreCifratura
+
+  constructor(parametri: ParametriErroreCifratura) {
+    super(parametri.messaggio, { cause: parametri.cause })
     this.name = 'ErroreCifraturaClient'
-    this.codice = codice
+    this.codice = parametri.codice
   }
 }
 
 export class ChiaveDiarioNonDisponibileError extends ErroreCifraturaClient {
-  constructor(
-    messaggio = 'Chiave crittografica del diario non sbloccata in memoria. Sbloccare il diario con passphrase o Recovery Key.'
-  ) {
-    super('CHIAVE_NON_DISPONIBILE', messaggio)
+  constructor(opzioni: OpzioniErroreMessaggio = {}) {
+    super({
+      codice: 'CHIAVE_NON_DISPONIBILE',
+      messaggio:
+        opzioni.messaggio ??
+        'Chiave crittografica del diario non sbloccata in memoria. Sbloccare il diario con passphrase o Recovery Key.',
+      cause: opzioni.cause,
+    })
     this.name = 'ChiaveDiarioNonDisponibileError'
   }
 }
 
 export class ErroreDecifraturaError extends ErroreCifraturaClient {
-  constructor(
-    messaggio = 'Impossibile decifrare il contenuto: chiave errata o payload manomesso.',
-    cause?: unknown
-  ) {
-    super('DECIFRATURA_FALLITA', messaggio, cause)
+  constructor(opzioni: OpzioniErroreMessaggio = {}) {
+    super({
+      codice: 'DECIFRATURA_FALLITA',
+      messaggio:
+        opzioni.messaggio ??
+        'Impossibile decifrare il contenuto: chiave errata o payload manomesso.',
+      cause: opzioni.cause,
+    })
     this.name = 'ErroreDecifraturaError'
   }
 }
@@ -126,16 +193,21 @@ export function base64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
     }
     return bytes
   } catch (err) {
-    throw new ErroreCifraturaClient('PAYLOAD_NON_VALIDO', 'Codifica Base64 non valida.', err)
+    throw new ErroreCifraturaClient({
+      codice: 'PAYLOAD_NON_VALIDO',
+      messaggio: 'Codifica Base64 non valida.',
+      cause: err,
+    })
   }
 }
 
 function getSubtleCrypto(): SubtleCrypto {
   if (typeof globalThis.crypto === 'undefined' || !globalThis.crypto.subtle) {
-    throw new ErroreCifraturaClient(
-      'WEB_CRYPTO_NON_DISPONIBILE',
-      'Web Crypto API non disponibile in questo contesto (richiesto HTTPS o localhost).'
-    )
+    throw new ErroreCifraturaClient({
+      codice: 'WEB_CRYPTO_NON_DISPONIBILE',
+      messaggio:
+        'Web Crypto API non disponibile in questo contesto (richiesto HTTPS o localhost).',
+    })
   }
   return globalThis.crypto.subtle
 }
@@ -155,20 +227,29 @@ function formattaRecoveryKey(rawBytes: Uint8Array): string {
   return hex.match(/.{1,8}/g)?.join('-') ?? hex
 }
 
-function parseRecoveryKey(recoveryKeyFormattata: string): Uint8Array<ArrayBuffer> {
-  const pulita = recoveryKeyFormattata.replace(/[\s-]/g, '').toUpperCase()
+function parseRecoveryKey(input: { recoveryKeyFormattata: string }): Uint8Array<ArrayBuffer> {
+  const pulita = input.recoveryKeyFormattata.replace(/[\s-]/g, '').toUpperCase()
   if (!/^[0-9A-F]{64}$/.test(pulita)) {
-    throw new ErroreCifraturaClient(
-      'RECOVERY_KEY_NON_VALIDA',
-      'Formato della Recovery Key non valido (attesi 256 bit esadecimali).'
-    )
+    throw new ErroreCifraturaClient({
+      codice: 'RECOVERY_KEY_NON_VALIDA',
+      messaggio: 'Formato della Recovery Key non valido (attesi 256 bit esadecimali).',
+    })
   }
   const buffer = new ArrayBuffer(RECOVERY_KEY_BYTES)
   const bytes = new Uint8Array(buffer)
   for (let i = 0; i < RECOVERY_KEY_BYTES; i++) {
-    bytes[i] = parseInt(pulita.slice(i * 2, i * 2 + 2), 16)
+    bytes[i] = Number.parseInt(pulita.slice(i * 2, i * 2 + 2), 16)
   }
   return bytes
+}
+
+function validaPassphraseNuova(passphrase: string): void {
+  if (!passphrase || passphrase.length < 8) {
+    throw new ErroreCifraturaClient({
+      codice: 'PASSPHRASE_NON_VALIDA',
+      messaggio: 'La passphrase del diario deve contenere almeno 8 caratteri.',
+    })
+  }
 }
 
 const textEncoder = new TextEncoder()
@@ -197,122 +278,81 @@ export class GestoreCifraturaClient {
 
   /**
    * Inizializza un nuovo Diario generando una DEK_Diario AES-256-GCM e producendo
-   * le due copie wrapped (passphrase + Recovery Key 256 bit).
+   * le due copie wrapped (passphrase utente + Recovery Key 256 bit).
    * La chiave mantenuta in RAM viene re-importata con extractable = false.
    */
   async inizializzaChiaveDiario(
-    passphrase: string,
-    iterazioni: number = PBKDF2_MIN_ITERATIONS
+    opzioni: OpzioniInizializzazioneChiave
   ): Promise<RisultatoInizializzazioneChiave> {
-    if (!passphrase || passphrase.length < 8) {
-      throw new ErroreCifraturaClient(
-        'PASSPHRASE_NON_VALIDA',
-        'La passphrase del diario deve contenere almeno 8 caratteri.'
-      )
-    }
+    const iterazioni = opzioni.iterazioni ?? PBKDF2_MIN_ITERATIONS
+    validaPassphraseNuova(opzioni.passphrase)
     if (iterazioni < PBKDF2_MIN_ITERATIONS) {
-      throw new ErroreCifraturaClient(
-        'PASSPHRASE_NON_VALIDA',
-        `Il numero di iterazioni PBKDF2 deve essere almeno ${PBKDF2_MIN_ITERATIONS}.`
-      )
+      throw new ErroreCifraturaClient({
+        codice: 'PASSPHRASE_NON_VALIDA',
+        messaggio: `Il numero di iterazioni PBKDF2 deve essere almeno ${PBKDF2_MIN_ITERATIONS}.`,
+      })
     }
 
     const subtle = getSubtleCrypto()
-
-    // Genera DEK temporaneamente estraibile solo per eseguire il wrapping iniziale
     const dekTemporanea = await subtle.generateKey(
       { name: 'AES-GCM', length: 256 },
       true,
       ['encrypt', 'decrypt']
     )
 
-    const saltPassphrase = generaByteCasuali(PBKDF2_SALT_BYTES)
-    const kekPassphrase = await this.derivaKekDaPassphrase(passphrase, saltPassphrase, iterazioni)
-    const ivPassphrase = generaByteCasuali(AES_GCM_IV_BYTES)
-    const dekWrappedPassphrase = await subtle.wrapKey('raw', dekTemporanea, kekPassphrase, {
-      name: 'AES-GCM',
-      iv: ivPassphrase,
+    const wrapPassphrase = await this.wrappaDekConPassphrase({
+      dekTemporanea,
+      passphrase: opzioni.passphrase,
+      iterazioni,
     })
+    const wrapRecovery = await this.wrappaDekConRecovery(dekTemporanea)
 
-    const recoveryRawBytes = generaByteCasuali(RECOVERY_KEY_BYTES)
-    const kekRecovery = await subtle.importKey(
-      'raw',
-      recoveryRawBytes,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['wrapKey', 'unwrapKey']
-    )
-    const ivRecovery = generaByteCasuali(AES_GCM_IV_BYTES)
-    const dekWrappedRecovery = await subtle.wrapKey('raw', dekTemporanea, kekRecovery, {
-      name: 'AES-GCM',
-      iv: ivRecovery,
+    this.dekDiario = await this.unwrapDek({
+      wrapped: wrapPassphrase.dekWrappedRaw,
+      kek: wrapPassphrase.kek,
+      iv: wrapPassphrase.iv,
+      extractable: false,
+      messaggioErrore: 'Errore nella re-importazione della chiave in memoria.',
     })
-
-    // Re-importa la DEK in RAM come non estraibile (extractable: false)
-    this.dekDiario = await subtle.unwrapKey(
-      'raw',
-      dekWrappedPassphrase,
-      kekPassphrase,
-      { name: 'AES-GCM', iv: ivPassphrase },
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
-    )
-
-    const recoveryKeyFormattata = formattaRecoveryKey(recoveryRawBytes)
-    // Azzera il buffer della recovery key grezza in memoria appena formattata
-    recoveryRawBytes.fill(0)
 
     const now = new Date().toISOString()
     const bundle: BundleChiaveDiario = {
       versione: 1,
       versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
-      copiaPassphrase: {
-        dek_wrapped: bytesToBase64(new Uint8Array(dekWrappedPassphrase)),
-        iv: bytesToBase64(ivPassphrase),
-        salt: bytesToBase64(saltPassphrase),
-        iterazioni,
-      },
-      copiaRecovery: {
-        dek_wrapped: bytesToBase64(new Uint8Array(dekWrappedRecovery)),
-        iv: bytesToBase64(ivRecovery),
-      },
+      copiaUtente: wrapPassphrase.copiaUtente,
+      copiaRecovery: wrapRecovery.copiaRecovery,
       creatoIl: now,
       aggiornatoIl: now,
     }
 
-    return { bundle, recoveryKeyFormattata }
+    return { bundle, recoveryKeyFormattata: wrapRecovery.recoveryKeyFormattata }
   }
 
   /**
    * Sblocca la DEK_Diario in RAM (extractable = false) tramite passphrase utente.
    */
-  async sbloccaConPassphrase(passphrase: string, bundle: BundleChiaveDiario): Promise<void> {
-    if (!passphrase) {
-      throw new ErroreCifraturaClient('PASSPHRASE_NON_VALIDA', 'Passphrase non fornita.')
+  async sbloccaConPassphrase(credenziali: CredenzialiSbloccoPassphrase): Promise<void> {
+    if (!credenziali.passphrase) {
+      throw new ErroreCifraturaClient({
+        codice: 'PASSPHRASE_NON_VALIDA',
+        messaggio: 'Passphrase non fornita.',
+      })
     }
 
-    const subtle = getSubtleCrypto()
-    const { dek_wrapped, iv, salt, iterazioni } = bundle.copiaPassphrase
-    const kek = await this.derivaKekDaPassphrase(passphrase, base64ToBytes(salt), iterazioni)
+    const { dek_wrapped, iv, salt, iterazioni } = credenziali.bundle.copiaUtente
+    const kek = await this.derivaKekDaPassphrase({
+      passphrase: credenziali.passphrase,
+      salt: base64ToBytes(salt),
+      iterazioni,
+    })
 
-    try {
-      this.dekDiario = await subtle.unwrapKey(
-        'raw',
-        base64ToBytes(dek_wrapped),
-        kek,
-        { name: 'AES-GCM', iv: base64ToBytes(iv) },
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
-      )
-    } catch (err) {
-      this.dekDiario = null
-      throw new ErroreDecifraturaError(
-        'Passphrase errata o bundle della chiave corrotto.',
-        err
-      )
-    }
+    this.dekDiario = await this.unwrapDek({
+      wrapped: base64ToBytes(dek_wrapped),
+      kek,
+      iv: base64ToBytes(iv),
+      extractable: false,
+      messaggioErrore: 'Passphrase errata o bundle della chiave corrotto.',
+    })
   }
 
   /**
@@ -320,102 +360,52 @@ export class GestoreCifraturaClient {
    * consente di re-wrappare la DEK con una nuova passphrase (recupero completo).
    * Allineato a gestisciRecoveryKey() in CD_02_01 e ADR-002 §4.2.
    */
-  async gestisciRecoveryKey(
-    recoveryKeyFormattata: string,
-    bundle: BundleChiaveDiario,
-    nuovaPassphrase?: string
-  ): Promise<BundleChiaveDiario> {
-    const subtle = getSubtleCrypto()
-    const recoveryBytes = parseRecoveryKey(recoveryKeyFormattata)
+  async gestisciRecoveryKey(richiesta: RichiestaRecoveryKey): Promise<BundleChiaveDiario> {
+    const kekRecovery = await this.importaKekRecovery({
+      recoveryKeyFormattata: richiesta.recoveryKeyFormattata,
+    })
+    const ivRecovery = base64ToBytes(richiesta.bundle.copiaRecovery.iv)
+    const wrappedRecovery = base64ToBytes(richiesta.bundle.copiaRecovery.dek_wrapped)
 
-    const kekRecovery = await subtle.importKey(
-      'raw',
-      recoveryBytes,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['wrapKey', 'unwrapKey']
-    )
-    recoveryBytes.fill(0)
-
-    const ivRecovery = base64ToBytes(bundle.copiaRecovery.iv)
-    const wrappedRecovery = base64ToBytes(bundle.copiaRecovery.dek_wrapped)
-
-    if (!nuovaPassphrase) {
-      try {
-        this.dekDiario = await subtle.unwrapKey(
-          'raw',
-          wrappedRecovery,
-          kekRecovery,
-          { name: 'AES-GCM', iv: ivRecovery },
-          { name: 'AES-GCM', length: 256 },
-          false,
-          ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
-        )
-        return bundle
-      } catch (err) {
-        this.dekDiario = null
-        throw new ErroreDecifraturaError(
-          'Recovery Key errata o bundle della chiave corrotto.',
-          err
-        )
-      }
+    if (!richiesta.nuovaPassphrase) {
+      this.dekDiario = await this.unwrapDek({
+        wrapped: wrappedRecovery,
+        kek: kekRecovery,
+        iv: ivRecovery,
+        extractable: false,
+        messaggioErrore: 'Recovery Key errata o bundle della chiave corrotto.',
+      })
+      return richiesta.bundle
     }
 
-    if (nuovaPassphrase.length < 8) {
-      throw new ErroreCifraturaClient(
-        'PASSPHRASE_NON_VALIDA',
-        'La nuova passphrase deve contenere almeno 8 caratteri.'
-      )
-    }
+    validaPassphraseNuova(richiesta.nuovaPassphrase)
 
-    // Unwrap temporaneamente estraibile per re-wrappare con la nuova passphrase
-    let dekTemporanea: CryptoKey
-    try {
-      dekTemporanea = await subtle.unwrapKey(
-        'raw',
-        wrappedRecovery,
-        kekRecovery,
-        { name: 'AES-GCM', iv: ivRecovery },
-        { name: 'AES-GCM', length: 256 },
-        true,
-        ['encrypt', 'decrypt']
-      )
-    } catch (err) {
-      this.dekDiario = null
-      throw new ErroreDecifraturaError(
-        'Recovery Key errata o bundle della chiave corrotto.',
-        err
-      )
-    }
-
-    const nuovoSalt = generaByteCasuali(PBKDF2_SALT_BYTES)
-    const iterazioni = Math.max(bundle.copiaPassphrase.iterazioni, PBKDF2_MIN_ITERATIONS)
-    const nuovaKek = await this.derivaKekDaPassphrase(nuovaPassphrase, nuovoSalt, iterazioni)
-    const nuovoIv = generaByteCasuali(AES_GCM_IV_BYTES)
-    const nuovaDekWrapped = await subtle.wrapKey('raw', dekTemporanea, nuovaKek, {
-      name: 'AES-GCM',
-      iv: nuovoIv,
+    const dekTemporanea = await this.unwrapDek({
+      wrapped: wrappedRecovery,
+      kek: kekRecovery,
+      iv: ivRecovery,
+      extractable: true,
+      messaggioErrore: 'Recovery Key errata o bundle della chiave corrotto.',
     })
 
-    // Mantiene in RAM esclusivamente la copia non estraibile
-    this.dekDiario = await subtle.unwrapKey(
-      'raw',
-      nuovaDekWrapped,
-      nuovaKek,
-      { name: 'AES-GCM', iv: nuovoIv },
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
-    )
+    const iterazioni = Math.max(richiesta.bundle.copiaUtente.iterazioni, PBKDF2_MIN_ITERATIONS)
+    const nuovoWrap = await this.wrappaDekConPassphrase({
+      dekTemporanea,
+      passphrase: richiesta.nuovaPassphrase,
+      iterazioni,
+    })
+
+    this.dekDiario = await this.unwrapDek({
+      wrapped: nuovoWrap.dekWrappedRaw,
+      kek: nuovoWrap.kek,
+      iv: nuovoWrap.iv,
+      extractable: false,
+      messaggioErrore: 'Errore durante la rotazione della chiave del diario.',
+    })
 
     return {
-      ...bundle,
-      copiaPassphrase: {
-        dek_wrapped: bytesToBase64(new Uint8Array(nuovaDekWrapped)),
-        iv: bytesToBase64(nuovoIv),
-        salt: bytesToBase64(nuovoSalt),
-        iterazioni,
-      },
+      ...richiesta.bundle,
+      copiaUtente: nuovoWrap.copiaUtente,
       aggiornatoIl: new Date().toISOString(),
     }
   }
@@ -445,10 +435,10 @@ export class GestoreCifraturaClient {
    */
   async decifraLocaleAES(payload: PayloadCifratoAES): Promise<string> {
     if (payload.versione_algoritmo !== VERSIONE_ALGORITMO_DIARIO) {
-      throw new ErroreCifraturaClient(
-        'PAYLOAD_NON_VALIDO',
-        `Versione algoritmo non supportata: ${payload.versione_algoritmo}`
-      )
+      throw new ErroreCifraturaClient({
+        codice: 'PAYLOAD_NON_VALIDO',
+        messaggio: `Versione algoritmo non supportata: ${payload.versione_algoritmo}`,
+      })
     }
 
     const dek = this.ottieniDekRichiesta()
@@ -457,20 +447,20 @@ export class GestoreCifraturaClient {
     const ciphertext = base64ToBytes(payload.payload_cifrato)
 
     if (iv.byteLength !== AES_GCM_IV_BYTES) {
-      throw new ErroreCifraturaClient(
-        'PAYLOAD_NON_VALIDO',
-        'Lunghezza IV non valida (attesi 96 bit).'
-      )
+      throw new ErroreCifraturaClient({
+        codice: 'PAYLOAD_NON_VALIDO',
+        messaggio: 'Lunghezza IV non valida (attesi 96 bit).',
+      })
     }
 
     try {
       const plaintext = await subtle.decrypt({ name: 'AES-GCM', iv }, dek, ciphertext)
       return textDecoder.decode(plaintext)
     } catch (err) {
-      throw new ErroreDecifraturaError(
-        'Decifratura locale fallita: chiave non corrispondente o dati manomessi.',
-        err
-      )
+      throw new ErroreDecifraturaError({
+        messaggio: 'Decifratura locale fallita: chiave non corrispondente o dati manomessi.',
+        cause: err,
+      })
     }
   }
 
@@ -496,10 +486,10 @@ export class GestoreCifraturaClient {
    */
   async decifraAllegatoLocaleAES(allegato: AllegatoCifratoAES): Promise<ArrayBuffer> {
     if (allegato.versione_algoritmo !== VERSIONE_ALGORITMO_DIARIO) {
-      throw new ErroreCifraturaClient(
-        'PAYLOAD_NON_VALIDO',
-        `Versione algoritmo allegato non supportata: ${allegato.versione_algoritmo}`
-      )
+      throw new ErroreCifraturaClient({
+        codice: 'PAYLOAD_NON_VALIDO',
+        messaggio: `Versione algoritmo allegato non supportata: ${allegato.versione_algoritmo}`,
+      })
     }
 
     const dek = this.ottieniDekRichiesta()
@@ -507,19 +497,19 @@ export class GestoreCifraturaClient {
     const iv = base64ToBytes(allegato.iv)
 
     if (iv.byteLength !== AES_GCM_IV_BYTES) {
-      throw new ErroreCifraturaClient(
-        'PAYLOAD_NON_VALIDO',
-        'Lunghezza IV allegato non valida (attesi 96 bit).'
-      )
+      throw new ErroreCifraturaClient({
+        codice: 'PAYLOAD_NON_VALIDO',
+        messaggio: 'Lunghezza IV allegato non valida (attesi 96 bit).',
+      })
     }
 
     try {
       return await subtle.decrypt({ name: 'AES-GCM', iv }, dek, allegato.contenuto_cifrato)
     } catch (err) {
-      throw new ErroreDecifraturaError(
-        'Decifratura allegato fallita: chiave non corrispondente o file manomesso.',
-        err
-      )
+      throw new ErroreDecifraturaError({
+        messaggio: 'Decifratura allegato fallita: chiave non corrispondente o file manomesso.',
+        cause: err,
+      })
     }
   }
 
@@ -529,13 +519,9 @@ export class GestoreCifraturaClient {
    * - la chiave pubblica RSA-OAEP (SHA-256) del CDF (`dek_cifrata_cdf`);
    * - opzionalmente la DEK_Diario dell'utente (`dek_cifrata_utente`) per lo storico personale.
    */
-  async cifraE2EE(
-    dati: string,
-    chiavePubblicaCDF: CryptoKey,
-    keyVersionId: string,
-    includiCopiaUtente = true
-  ): Promise<PayloadCifratoE2EE> {
+  async cifraE2EE(richiesta: RichiestaCifraturaE2EE): Promise<PayloadCifratoE2EE> {
     const subtle = getSubtleCrypto()
+    const includiCopiaUtente = richiesta.includiCopiaUtente ?? true
 
     const dekPratica = await subtle.generateKey(
       { name: 'AES-GCM', length: 256 },
@@ -547,10 +533,10 @@ export class GestoreCifraturaClient {
     const ciphertext = await subtle.encrypt(
       { name: 'AES-GCM', iv },
       dekPratica,
-      textEncoder.encode(dati)
+      textEncoder.encode(richiesta.dati)
     )
 
-    const dekWrappedCdf = await subtle.wrapKey('raw', dekPratica, chiavePubblicaCDF, {
+    const dekWrappedCdf = await subtle.wrapKey('raw', dekPratica, richiesta.chiavePubblicaCDF, {
       name: 'RSA-OAEP',
     })
 
@@ -574,7 +560,7 @@ export class GestoreCifraturaClient {
       dek_cifrata_cdf: bytesToBase64(new Uint8Array(dekWrappedCdf)),
       dek_cifrata_utente,
       iv_dek_utente,
-      key_version_id: keyVersionId,
+      key_version_id: richiesta.keyVersionId,
     }
   }
 
@@ -605,15 +591,115 @@ export class GestoreCifraturaClient {
     return this.dekDiario
   }
 
+  private async wrappaDekConPassphrase(
+    parametri: ParametriWrapPassphrase
+  ): Promise<RisultatoWrapPassphrase> {
+    const subtle = getSubtleCrypto()
+    const salt = generaByteCasuali(PBKDF2_SALT_BYTES)
+    const kek = await this.derivaKekDaPassphrase({
+      passphrase: parametri.passphrase,
+      salt,
+      iterazioni: parametri.iterazioni,
+    })
+    const iv = generaByteCasuali(AES_GCM_IV_BYTES)
+    const dekWrappedRaw = await subtle.wrapKey('raw', parametri.dekTemporanea, kek, {
+      name: 'AES-GCM',
+      iv,
+    })
+
+    return {
+      copiaUtente: {
+        dek_wrapped: bytesToBase64(new Uint8Array(dekWrappedRaw)),
+        iv: bytesToBase64(iv),
+        salt: bytesToBase64(salt),
+        iterazioni: parametri.iterazioni,
+      },
+      kek,
+      iv,
+      dekWrappedRaw,
+    }
+  }
+
+  private async wrappaDekConRecovery(dekTemporanea: CryptoKey): Promise<{
+    copiaRecovery: BundleChiaveDiario['copiaRecovery']
+    recoveryKeyFormattata: string
+  }> {
+    const subtle = getSubtleCrypto()
+    const recoveryRawBytes = generaByteCasuali(RECOVERY_KEY_BYTES)
+    const kekRecovery = await subtle.importKey(
+      'raw',
+      recoveryRawBytes,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['wrapKey', 'unwrapKey']
+    )
+    const ivRecovery = generaByteCasuali(AES_GCM_IV_BYTES)
+    const dekWrappedRecovery = await subtle.wrapKey('raw', dekTemporanea, kekRecovery, {
+      name: 'AES-GCM',
+      iv: ivRecovery,
+    })
+
+    const recoveryKeyFormattata = formattaRecoveryKey(recoveryRawBytes)
+    // Azzera il buffer della recovery key grezza in memoria appena formattata
+    recoveryRawBytes.fill(0)
+
+    return {
+      copiaRecovery: {
+        dek_wrapped: bytesToBase64(new Uint8Array(dekWrappedRecovery)),
+        iv: bytesToBase64(ivRecovery),
+      },
+      recoveryKeyFormattata,
+    }
+  }
+
+  private async importaKekRecovery(input: {
+    recoveryKeyFormattata: string
+  }): Promise<CryptoKey> {
+    const subtle = getSubtleCrypto()
+    const recoveryBytes = parseRecoveryKey(input)
+    const kekRecovery = await subtle.importKey(
+      'raw',
+      recoveryBytes,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['wrapKey', 'unwrapKey']
+    )
+    recoveryBytes.fill(0)
+    return kekRecovery
+  }
+
+  private async unwrapDek(parametri: ParametriUnwrapDek): Promise<CryptoKey> {
+    const subtle = getSubtleCrypto()
+    const usages: KeyUsage[] = parametri.extractable
+      ? ['encrypt', 'decrypt']
+      : ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
+
+    try {
+      return await subtle.unwrapKey(
+        'raw',
+        parametri.wrapped,
+        parametri.kek,
+        { name: 'AES-GCM', iv: parametri.iv },
+        { name: 'AES-GCM', length: 256 },
+        parametri.extractable,
+        usages
+      )
+    } catch (err) {
+      this.dekDiario = null
+      throw new ErroreDecifraturaError({
+        messaggio: parametri.messaggioErrore,
+        cause: err,
+      })
+    }
+  }
+
   private async derivaKekDaPassphrase(
-    passphrase: string,
-    salt: Uint8Array<ArrayBuffer>,
-    iterazioni: number
+    parametri: ParametriDerivazioneKek
   ): Promise<CryptoKey> {
     const subtle = getSubtleCrypto()
     const baseKey = await subtle.importKey(
       'raw',
-      textEncoder.encode(passphrase),
+      textEncoder.encode(parametri.passphrase),
       'PBKDF2',
       false,
       ['deriveKey']
@@ -622,8 +708,8 @@ export class GestoreCifraturaClient {
     return subtle.deriveKey(
       {
         name: 'PBKDF2',
-        salt,
-        iterations: iterazioni,
+        salt: parametri.salt,
+        iterations: parametri.iterazioni,
         hash: 'SHA-256',
       },
       baseKey,

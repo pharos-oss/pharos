@@ -172,7 +172,8 @@
     "RSAOAEP",
     "wrappa",
     "wrappare",
-    "sincronamente"
+    "sincronamente",
+    "rifattorizzato"
   ],
   "ignorePaths": [
     "docs/out/**",
