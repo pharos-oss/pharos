@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Convert the OpenCode JSON event stream into a validated findings object.
+// Convert the OpenCode JSON event stream (read from stdin) into a validated
+// findings object. The stream never arrives through an argument, so no path is
+// ever taken from model output or command-line input.
 
 import { readFileSync } from "node:fs"
 
@@ -8,11 +10,11 @@ const MAX_SUMMARY = 4_000
 const MAX_BODY = 4_000
 const MAX_TITLE = 160
 
-function readInput(file) {
+function readInput() {
   try {
-    return readFileSync(file, "utf8")
+    return readFileSync(0, "utf8")
   } catch (error) {
-    console.error(`Cannot read ${file}: ${error.message}`)
+    console.error(`Cannot read the OpenCode event stream from stdin: ${error.message}`)
     process.exit(1)
   }
 }
@@ -38,7 +40,9 @@ function collectText(raw) {
 
 function fencedBlocks(text) {
   const blocks = []
-  const re = /```(?:json)?\s*\n?([\s\S]*?)```/gi
+  // Only horizontal whitespace precedes the optional newline. Using \s* there
+  // would overlap with the following \n? and make the match backtrack.
+  const re = /```(?:json)?[ \t]*(?:\r?\n)?([\s\S]*?)```/gi
   let match
   while ((match = re.exec(text)) !== null) blocks.push(match[1])
   return blocks
@@ -148,13 +152,7 @@ function normalize(raw) {
   return { summary, findings }
 }
 
-const inputFile = process.argv[2]
-if (!inputFile) {
-  console.error("Usage: extract-findings.mjs <opencode-jsonl>")
-  process.exit(2)
-}
-
-const modelText = collectText(readInput(inputFile))
+const modelText = collectText(readInput())
 const parsed = findReviewObject(modelText)
 
 if (!parsed) {

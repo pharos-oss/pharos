@@ -60,6 +60,9 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           REVIEW_DIR: ${{ runner.temp }}/opencode-review
           OPENCODE_MODEL: ${{ vars.OPENCODE_REVIEW_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
+          # Optional comma-separated logins allowed to trigger /oc even when
+          # GitHub reports their association as CONTRIBUTOR.
+          OPENCODE_TRUSTED_USERS: ${{ vars.OPENCODE_REVIEW_TRUSTED_USERS }}
         run: |
           set -euo pipefail
           if [ ! -f .github/scripts/opencode-review/resolve-context.mjs ]; then
@@ -81,7 +84,7 @@ jobs:
           archive="$RUNNER_TEMP/opencode-linux-x64.tar.gz"
           mkdir -p "$bin_dir"
           url="https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz"
-          curl -fsSL --retry 3 --retry-delay 2 "$url" -o "$archive"
+          curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 "$url" -o "$archive"
           echo "${OPENCODE_SHA256}  ${archive}" | sha256sum -c -
           tar -xzf "$archive" -C "$bin_dir"
           chmod 755 "$bin_dir/opencode"
@@ -289,7 +292,7 @@ jobs:
           REVIEW_DIR: ${{ runner.temp }}/opencode-review
         run: |
           set -euo pipefail
-          node .github/scripts/opencode-review/extract-findings.mjs "$REVIEW_DIR/opencode.jsonl" > "$REVIEW_DIR/findings.json"
+          node .github/scripts/opencode-review/extract-findings.mjs < "$REVIEW_DIR/opencode.jsonl" > "$REVIEW_DIR/findings.json"
           jq -r '"Findings: \(.findings | length); parse_error=\(.parse_error // false)"' "$REVIEW_DIR/findings.json"
 
       - name: Show OpenCode diagnostics
@@ -309,6 +312,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+          COMMENT_ID: ${{ steps.context.outputs.comment_id }}
           REVIEW_DIR: ${{ runner.temp }}/opencode-review
           DRY_RUN: ${{ vars.OPENCODE_REVIEW_DRY_RUN || '0' }}
         run: |

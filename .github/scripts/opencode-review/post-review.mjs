@@ -3,12 +3,13 @@
 // The model output is never trusted for API paths or line numbers: findings are
 // anchored only when they match a line that actually exists in the diff.
 
-import { readFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const MAX_INLINE_COMMENTS = 30
 const MAX_BODY = 60_000
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 }
+const REPOSITORY_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
 
 function readJson(file, label) {
   try {
@@ -43,6 +44,21 @@ function escapeMentions(value) {
 function truncate(value, limit) {
   const text = String(value ?? "")
   return text.length <= limit ? text : `${text.slice(0, limit)}\n\n[truncated]`
+}
+
+// Collapse untrusted API output to a single printable line before it reaches a
+// log sink, so a crafted error body cannot inject new log entries.
+function safeMessage(value, limit = 500) {
+  return String(value ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .slice(0, limit)
+}
+
+function errorDetail(body) {
+  if (body && typeof body === "object" && typeof body.message === "string") return body.message
+  if (typeof body === "string") return body
+  return "no message"
 }
 
 function parseDiff(diff) {
@@ -226,10 +242,12 @@ const context = readJson(process.env.CONTEXT_FILE || path.join(reviewDir, "conte
 const findings = readJson(process.env.FINDINGS_FILE || path.join(reviewDir, "findings.json"), "findings")
 const diff = readText(context.diff_file, "diff")
 
-const repository = process.env.GITHUB_REPOSITORY || context.repository
+const repository = String(process.env.GITHUB_REPOSITORY || "").trim()
 const token = process.env.GITHUB_TOKEN || ""
 const apiUrl = (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "")
 const dryRun = ["1", "true"].includes(String(process.env.DRY_RUN || "").toLowerCase())
+const prNumber = Number(process.env.PR_NUMBER)
+const commentId = Number(process.env.COMMENT_ID)
 let model = context.model || process.env.OPENCODE_MODEL || "opencode/deepseek-v4.1-flash-free"
 try {
   const used = readFileSync(path.join(reviewDir, "model-used.txt"), "utf8").trim()
@@ -242,8 +260,12 @@ const summary = String(findings.summary || "")
 const allFindings = Array.isArray(findings.findings) ? findings.findings : []
 const parseError = Boolean(findings.parse_error)
 
-if (!repository) {
-  console.error("GITHUB_REPOSITORY is not set")
+if (!REPOSITORY_RE.test(repository)) {
+  console.error("GITHUB_REPOSITORY is missing or not in owner/name form")
+  process.exit(1)
+}
+if (!Number.isInteger(prNumber) || prNumber <= 0) {
+  console.error("PR_NUMBER is missing or not a positive integer")
   process.exit(1)
 }
 if (!dryRun && !token) {
@@ -252,25 +274,26 @@ if (!dryRun && !token) {
 }
 
 if (context.mode === "reply") {
-  if (!context.comment_id) {
-    console.error("Reply mode requires comment_id")
+  if (!Number.isInteger(commentId) || commentId <= 0) {
+    console.error("Reply mode requires a numeric comment_id")
     process.exit(1)
   }
   const replyBody = buildReplyBody({ summary, findings: allFindings, model, headSha })
-  const url = `${apiUrl}/repos/${repository}/pulls/${context.pr_number}/comments/${context.comment_id}/replies`
+  const url = `${apiUrl}/repos/${repository}/pulls/${prNumber}/comments/${commentId}/replies`
   const payload = { body: replyBody }
 
   if (dryRun) {
-    console.log(JSON.stringify({ url, payload }, null, 2))
+    writeFileSync(path.join(reviewDir, "dry-run-reply.json"), `${JSON.stringify({ url, payload }, null, 2)}\n`)
+    console.log("Dry run: wrote the reply payload to the review directory.")
     process.exit(0)
   }
 
   const result = await request(url, payload, token)
   if (!result.ok) {
-    console.error(`GitHub API ${result.status}: ${JSON.stringify(result.body)}`)
+    console.error(`GitHub API error ${result.status}: ${safeMessage(errorDetail(result.body))}`)
     process.exit(1)
   }
-  console.log(`Posted reply: ${result.body?.html_url || "(no URL)"}`)
+  console.log(`Posted reply for comment ${commentId}.`)
   process.exit(0)
 }
 
@@ -320,7 +343,7 @@ const comments = inlineFindings.map((finding) => ({
   body: formatFinding(finding, false),
 }))
 
-const reviewUrl = `${apiUrl}/repos/${repository}/pulls/${context.pr_number}/reviews`
+const reviewUrl = `${apiUrl}/repos/${repository}/pulls/${prNumber}/reviews`
 const payload = {
   commit_id: headSha,
   event: "COMMENT",
@@ -329,7 +352,8 @@ const payload = {
 if (comments.length > 0) payload.comments = comments
 
 if (dryRun) {
-  console.log(JSON.stringify({ url: reviewUrl, payload }, null, 2))
+  writeFileSync(path.join(reviewDir, "dry-run-review.json"), `${JSON.stringify({ url: reviewUrl, payload }, null, 2)}\n`)
+  console.log("Dry run: wrote the review payload to the review directory.")
   process.exit(0)
 }
 
@@ -354,10 +378,8 @@ if (!result.ok && result.status === 422 && comments.length > 0) {
 }
 
 if (!result.ok) {
-  console.error(`GitHub API ${result.status}: ${JSON.stringify(result.body)}`)
+  console.error(`GitHub API error ${result.status}: ${safeMessage(errorDetail(result.body))}`)
   process.exit(1)
 }
 
-console.log(
-  `Posted review with ${comments.length} inline comment(s): ${result.body?.html_url || "(no URL)"}`,
-)
+console.log(`Posted review with ${comments.length} inline comment(s).`)

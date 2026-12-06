@@ -2,11 +2,16 @@
 // Resolve the pull request, trust decision, and review input for the workflow.
 // This script only reads event data and the GitHub API. It never executes PR code.
 
-import { execFileSync } from "node:child_process"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"])
+const TRUSTED_USERS = new Set(
+  String(process.env.OPENCODE_TRUSTED_USERS || "")
+    .split(/[\s,]+/)
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean),
+)
 const COMMAND_RE = /(^|\s)\/(?:opencode|oc)(?=\s|$)/i
 const MAX_DIFF_CHARS = 180_000
 const MAX_BODY_CHARS = 8_000
@@ -17,6 +22,8 @@ const eventPath = process.env.GITHUB_EVENT_PATH
 const repository = process.env.REPOSITORY || process.env.GITHUB_REPOSITORY || ""
 const reviewDir = process.env.REVIEW_DIR || path.join(process.env.RUNNER_TEMP || "/tmp", "opencode-review")
 const outputFile = process.env.GITHUB_OUTPUT
+const apiUrl = (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "")
+const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ""
 
 mkdirSync(reviewDir, { recursive: true })
 
@@ -44,17 +51,26 @@ function readEvent() {
   }
 }
 
-function gh(args) {
-  return execFileSync("gh", args, {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "" },
-    stdio: ["ignore", "pipe", "pipe"],
+// Read from the GitHub REST API with the workflow token instead of shelling
+// out to the `gh` CLI, so no executable is resolved through PATH.
+async function github(pathAndQuery, accept) {
+  const response = await fetch(`${apiUrl}/${pathAndQuery}`, {
+    headers: {
+      Accept: accept || "application/vnd.github+json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "User-Agent": "opencode-review",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
   })
+  const body = await response.text()
+  if (!response.ok) {
+    throw new Error(`GitHub API ${response.status}: ${body.slice(0, 500)}`)
+  }
+  return body
 }
 
-function ghJson(args) {
-  return JSON.parse(gh(args))
+function githubJson(pathAndQuery) {
+  return github(pathAndQuery).then((body) => JSON.parse(body))
 }
 
 function clean(value) {
@@ -67,6 +83,13 @@ function truncate(text, limit) {
   return `${value.slice(0, limit)}\n\n[truncated ${value.length - limit} characters]`
 }
 
+function oneLine(value, limit = 500) {
+  return String(value ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .slice(0, limit)
+}
+
 function commandFocus(body) {
   return clean(String(body ?? "").replace(COMMAND_RE, " ")).slice(0, MAX_FOCUS_CHARS)
 }
@@ -75,12 +98,16 @@ function isBot(user) {
   return user?.type === "Bot" || /\[bot\]$/i.test(user?.login || "")
 }
 
+function isTrustedUser(login) {
+  return TRUSTED_USERS.has(clean(login).toLowerCase())
+}
+
 function sameRepository(fullName) {
   return clean(fullName).toLowerCase() === clean(repository).toLowerCase()
 }
 
 function fetchPullRequest(number) {
-  return ghJson(["api", `repos/${repository}/pulls/${number}`])
+  return githubJson(`repos/${repository}/pulls/${number}`)
 }
 
 function parseChangedFiles(diff) {
@@ -102,13 +129,17 @@ let commentId = ""
 let focus = ""
 let commentContext = null
 let pullRequest = null
+let untrustedCommentAuthor = ""
 
 if (eventName === "pull_request") {
   const pr = event.pull_request
   if (!pr) skip("event has no pull_request payload")
   if (pr.draft) skip("draft pull request")
   if (isBot(pr.user)) skip("pull request author is a bot")
-  if (!TRUSTED_ASSOCIATIONS.has(pr.author_association)) skip("pull request author is not a trusted collaborator")
+  // A branch in the base repository can only be pushed by an account with
+  // write access, so a same-repository head is the trust signal. Do not use
+  // author_association here: GitHub reports organization members as
+  // CONTRIBUTOR when their membership is hidden.
   if (!sameRepository(pr.head?.repo?.full_name)) skip("automatic reviews are limited to same-repository pull requests")
   prNumber = pr.number
   pullRequest = {
@@ -132,7 +163,12 @@ if (eventName === "pull_request") {
   if (!issue?.pull_request) skip("comment is not on a pull request")
   if (!COMMAND_RE.test(comment?.body || "")) skip("comment does not contain /opencode or /oc")
   if (isBot(comment?.user)) skip("comment author is a bot")
-  if (!TRUSTED_ASSOCIATIONS.has(comment?.author_association)) skip("comment author is not a trusted collaborator")
+  if (!TRUSTED_ASSOCIATIONS.has(comment?.author_association) && !isTrustedUser(comment?.user?.login)) {
+    // Defer: a same-repository pull request author has write access even when
+    // GitHub reports their association as CONTRIBUTOR. The final decision is
+    // made after the pull request is fetched.
+    untrustedCommentAuthor = clean(comment?.user?.login).toLowerCase()
+  }
   prNumber = issue.number
   triggerKind = "command"
   focus = commandFocus(comment.body)
@@ -142,7 +178,9 @@ if (eventName === "pull_request") {
   if (!pr || !comment) skip("event has no pull_request_review_comment payload")
   if (!COMMAND_RE.test(comment.body || "")) skip("review comment does not contain /opencode or /oc")
   if (isBot(comment.user)) skip("comment author is a bot")
-  if (!TRUSTED_ASSOCIATIONS.has(comment.author_association)) skip("comment author is not a trusted collaborator")
+  if (!TRUSTED_ASSOCIATIONS.has(comment.author_association) && !isTrustedUser(comment.user?.login)) {
+    untrustedCommentAuthor = clean(comment.user?.login).toLowerCase()
+  }
   prNumber = pr.number
   triggerKind = "command"
   mode = "reply"
@@ -171,10 +209,23 @@ if (!repository) skip("repository is not set")
 if (!prNumber) skip("pull request number is missing")
 
 if (!pullRequest) {
-  pullRequest = fetchPullRequest(prNumber)
+  pullRequest = await fetchPullRequest(prNumber)
 }
 
 if (pullRequest.state && pullRequest.state !== "open") skip("pull request is not open")
+
+// Final trust decision for /oc commenters whose association was not trusted.
+// The author of a same-repository pull request has write access, so accept
+// them even if GitHub reports CONTRIBUTOR for hidden organization membership.
+if (
+  untrustedCommentAuthor &&
+  !(
+    sameRepository(pullRequest.head?.repo?.full_name) &&
+    clean(pullRequest.user?.login).toLowerCase() === untrustedCommentAuthor
+  )
+) {
+  skip("comment author is not a trusted collaborator")
+}
 
 const headSha = clean(pullRequest.head?.sha)
 const baseSha = clean(pullRequest.base?.sha)
@@ -184,9 +235,9 @@ if (!headSha) skip("pull request head SHA is missing")
 
 let diff = ""
 try {
-  diff = gh(["pr", "diff", String(prNumber), "--repo", repository, "--patch", "--color", "never"])
+  diff = await github(`repos/${repository}/pulls/${prNumber}`, "application/vnd.github.v3.diff")
 } catch (error) {
-  console.log(`::warning::Could not read the pull request diff: ${error.message}`)
+  console.log(`::warning::Could not read the pull request diff: ${oneLine(error.message)}`)
 }
 
 if (!diff.trim()) skip("pull request has no textual diff")
