@@ -38,13 +38,28 @@ function collectText(raw) {
   return chunks.join("")
 }
 
+const FENCE = "```"
+
+// Scan fenced blocks by hand. Patterns such as
+// /```(?:json)?\s*\n?([\s\S]*?)```/g backtrack super-linearly on repeated or
+// unterminated fences, so keep the scan linear with indexOf.
 function fencedBlocks(text) {
   const blocks = []
-  // Only horizontal whitespace precedes the optional newline. Using \s* there
-  // would overlap with the following \n? and make the match backtrack.
-  const re = /```(?:json)?[ \t]*(?:\r?\n)?([\s\S]*?)```/gi
-  let match
-  while ((match = re.exec(text)) !== null) blocks.push(match[1])
+  let index = 0
+  while (index <= text.length) {
+    const open = text.indexOf(FENCE, index)
+    if (open < 0) break
+
+    let start = open + FENCE.length
+    if (text.slice(start, start + 4).toLowerCase() === "json") start += 4
+    while (start < text.length && text[start].trim() === "") start++
+
+    const close = text.indexOf(FENCE, start)
+    if (close < 0) break
+
+    blocks.push(text.slice(start, close))
+    index = close + FENCE.length
+  }
   return blocks
 }
 
