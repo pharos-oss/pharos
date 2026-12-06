@@ -95,17 +95,17 @@ export class GestorePratiche extends SubjectOperazioniPratica {
   }
 
   private async decifraPratica(dto: PraticaCifrataDto): Promise<PraticaDecifrata> {
-    const dekPratica = await this.servizioHsm.unwrapDekPratica(
-      dto.dek_cifrata_cdf,
-      dto.key_version_id,
-    );
+    const dekPratica = await this.servizioHsm.unwrapDekPratica({
+      dekCifrataBase64: dto.dek_cifrata_cdf,
+      keyVersionId: dto.key_version_id,
+    });
 
     const [segnalazioneChiaro, eventiAllegati, allegati] = await Promise.all([
-      this.servizioHsm.decifraPayloadJson<PayloadSegnalazioneInChiaro>(
-        dto.segnalazione.payload_cifrato,
-        dto.segnalazione.iv,
+      this.servizioHsm.decifraPayloadJson<PayloadSegnalazioneInChiaro>({
+        payloadCifratoBase64: dto.segnalazione.payload_cifrato,
+        ivBase64: dto.segnalazione.iv,
         dekPratica,
-      ),
+      }),
       this.decifraEOrdinaEventi(dto.eventi_allegati, dekPratica),
       this.decifraAllegati(dto.allegati, dekPratica),
     ]);
@@ -135,11 +135,11 @@ export class GestorePratiche extends SubjectOperazioniPratica {
   ): Promise<EventoDiarioDecifrato[]> {
     const eventiDecifrati = await Promise.all(
       eventi.map(async (ev) => {
-        const contenuto = await this.servizioHsm.decifraPayloadJson<PayloadEventoInChiaro>(
-          ev.payload_cifrato,
-          ev.iv,
+        const contenuto = await this.servizioHsm.decifraPayloadJson<PayloadEventoInChiaro>({
+          payloadCifratoBase64: ev.payload_cifrato,
+          ivBase64: ev.iv,
           dekPratica,
-        );
+        });
         return {
           id: ev.id,
           dataEvento: ev.data_evento,
@@ -165,12 +165,11 @@ export class GestorePratiche extends SubjectOperazioniPratica {
   ): Promise<AllegatoDecifrato[]> {
     return Promise.all(
       allegati.map(async (all) => {
-        const meta =
-          await this.servizioHsm.decifraPayloadJson<PayloadMetadatiAllegatoInChiaro>(
-            all.metadati_cifrati,
-            all.iv,
-            dekPratica,
-          );
+        const meta = await this.servizioHsm.decifraPayloadJson<PayloadMetadatiAllegatoInChiaro>({
+          payloadCifratoBase64: all.metadati_cifrati,
+          ivBase64: all.iv,
+          dekPratica,
+        });
         return {
           id: all.id,
           eventoDiarioId: all.evento_diario_id,

@@ -3,7 +3,12 @@ import {
   PBKDF2_MIN_ITERATIONS,
   base64ToBytes,
 } from '../../../core/crypto/gestoreCifraturaClient';
-import type { IServizioHSM, KeystoreCifratoCdfDto } from '../types/pratica';
+import type {
+  IServizioHSM,
+  KeystoreCifratoCdfDto,
+  RichiestaDecifraturaPayloadHsm,
+  RichiestaUnwrapDekPratica,
+} from '../types/pratica';
 
 export type CodiceErroreHsm =
   | 'WEB_CRYPTO_NON_DISPONIBILE'
@@ -12,13 +17,35 @@ export type CodiceErroreHsm =
   | 'PASSPHRASE_NON_VALIDA'
   | 'DECIFRATURA_FALLITA';
 
+export interface ParametriErroreHsm {
+  codice: CodiceErroreHsm;
+  messaggio: string;
+  cause?: unknown;
+}
+
+interface ParametriOperazioneHsm<T> {
+  messaggioErrore: string;
+  azione: () => Promise<T>;
+}
+
+interface CredenzialiKeystoreCdf {
+  keystore: KeystoreCifratoCdfDto;
+  passphrase: string;
+}
+
+interface ParametriDerivazioneKekHsm {
+  subtle: SubtleCrypto;
+  keystore: KeystoreCifratoCdfDto;
+  passphrase: string;
+}
+
 export class ErroreCrittografiaHsm extends Error {
   public readonly codice: CodiceErroreHsm;
 
-  constructor(codice: CodiceErroreHsm, messaggio: string, cause?: unknown) {
-    super(messaggio, { cause });
+  constructor(parametri: ParametriErroreHsm) {
+    super(parametri.messaggio, { cause: parametri.cause });
     this.name = 'ErroreCrittografiaHsm';
-    this.codice = codice;
+    this.codice = parametri.codice;
   }
 }
 
@@ -28,34 +55,35 @@ const textDecoder = new TextDecoder();
 
 function ottieniSubtleCrypto(): SubtleCrypto {
   if (typeof globalThis.crypto === 'undefined' || !globalThis.crypto.subtle) {
-    throw new ErroreCrittografiaHsm(
-      'WEB_CRYPTO_NON_DISPONIBILE',
-      'Web Crypto API non disponibile in questo contesto.',
-    );
+    throw new ErroreCrittografiaHsm({
+      codice: 'WEB_CRYPTO_NON_DISPONIBILE',
+      messaggio: 'Web Crypto API non disponibile in questo contesto.',
+    });
   }
   return globalThis.crypto.subtle;
 }
 
-function decodificaIvValido(ivBase64: string): Uint8Array<ArrayBuffer> {
-  const iv = base64ToBytes(ivBase64);
+function decodificaIvValido(sorgente: { ivBase64: string }): Uint8Array<ArrayBuffer> {
+  const iv = base64ToBytes(sorgente.ivBase64);
   if (iv.byteLength !== AES_GCM_IV_BYTES) {
-    throw new ErroreCrittografiaHsm(
-      'DECIFRATURA_FALLITA',
-      'Lunghezza IV non valida (attesi 96 bit).',
-    );
+    throw new ErroreCrittografiaHsm({
+      codice: 'DECIFRATURA_FALLITA',
+      messaggio: 'Lunghezza IV non valida (attesi 96 bit).',
+    });
   }
   return iv;
 }
 
-async function eseguiOperazioneHsm<T>(
-  messaggioErrore: string,
-  azione: () => Promise<T>,
-): Promise<T> {
+async function eseguiOperazioneHsm<T>(parametri: ParametriOperazioneHsm<T>): Promise<T> {
   try {
-    return await azione();
+    return await parametri.azione();
   } catch (errore) {
     if (errore instanceof ErroreCrittografiaHsm) throw errore;
-    throw new ErroreCrittografiaHsm('DECIFRATURA_FALLITA', messaggioErrore, errore);
+    throw new ErroreCrittografiaHsm({
+      codice: 'DECIFRATURA_FALLITA',
+      messaggio: parametri.messaggioErrore,
+      cause: errore,
+    });
   }
 }
 
@@ -79,98 +107,99 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
     keystore: KeystoreCifratoCdfDto,
     passphrase: string,
   ): Promise<void> {
-    this.validaParametriSblocco(keystore, passphrase);
+    this.validaParametriSblocco({ keystore, passphrase });
     const subtle = ottieniSubtleCrypto();
 
-    await eseguiOperazioneHsm('Passphrase errata o keystore CDF corrotto.', async () => {
-      const kek = await this.derivaKekKeystore(subtle, keystore, passphrase);
-      const iv = decodificaIvValido(keystore.ivBase64);
-      const pkcs8 = await subtle.decrypt(
-        { name: 'AES-GCM', iv },
-        kek,
-        base64ToBytes(keystore.chiavePrivataCifrataBase64),
-      );
-      const privateKey = await subtle.importKey(
-        'pkcs8',
-        pkcs8,
-        { name: 'RSA-OAEP', hash: 'SHA-256' },
-        false,
-        ['unwrapKey'],
-      );
-      this.chiaviPrivate.set(keystore.keyVersionId, privateKey);
+    await eseguiOperazioneHsm({
+      messaggioErrore: 'Passphrase errata o keystore CDF corrotto.',
+      azione: async () => {
+        const kek = await this.derivaKekKeystore({ subtle, keystore, passphrase });
+        const iv = decodificaIvValido({ ivBase64: keystore.ivBase64 });
+        const pkcs8 = await subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          kek,
+          base64ToBytes(keystore.chiavePrivataCifrataBase64),
+        );
+        const privateKey = await subtle.importKey(
+          'pkcs8',
+          pkcs8,
+          { name: 'RSA-OAEP', hash: 'SHA-256' },
+          false,
+          ['unwrapKey'],
+        );
+        this.chiaviPrivate.set(keystore.keyVersionId, privateKey);
+      },
     });
   }
 
-  public async unwrapDekPratica(
-    dekCifrataBase64: string,
-    keyVersionId: string,
-  ): Promise<CryptoKey> {
+  public async unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): Promise<CryptoKey> {
     if (!this.isSbloccato()) {
-      throw new ErroreCrittografiaHsm(
-        'KEYSTORE_NON_SBLOCCATO',
-        'Chiave privata HSM/KMS non sbloccata in sessione.',
-      );
+      throw new ErroreCrittografiaHsm({
+        codice: 'KEYSTORE_NON_SBLOCCATO',
+        messaggio: 'Chiave privata HSM/KMS non sbloccata in sessione.',
+      });
     }
 
-    const privateKey = this.chiaviPrivate.get(keyVersionId);
+    const privateKey = this.chiaviPrivate.get(richiesta.keyVersionId);
     if (!privateKey) {
-      throw new ErroreCrittografiaHsm(
-        'VERSIONE_CHIAVE_NON_DISPONIBILE',
-        `Versione chiave ${keyVersionId} non disponibile nel keystore sbloccato.`,
-      );
+      throw new ErroreCrittografiaHsm({
+        codice: 'VERSIONE_CHIAVE_NON_DISPONIBILE',
+        messaggio: `Versione chiave ${richiesta.keyVersionId} non disponibile nel keystore sbloccato.`,
+      });
     }
 
     const subtle = ottieniSubtleCrypto();
-    return eseguiOperazioneHsm('Impossibile decifrare la chiave della pratica.', () =>
-      subtle.unwrapKey(
-        'raw',
-        base64ToBytes(dekCifrataBase64),
-        privateKey,
-        { name: 'RSA-OAEP' },
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['decrypt'],
-      ),
-    );
+    return eseguiOperazioneHsm({
+      messaggioErrore: 'Impossibile decifrare la chiave della pratica.',
+      azione: () =>
+        subtle.unwrapKey(
+          'raw',
+          base64ToBytes(richiesta.dekCifrataBase64),
+          privateKey,
+          { name: 'RSA-OAEP' },
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt'],
+        ),
+    });
   }
 
   public async decifraPayloadJson<T>(
-    payloadCifratoBase64: string,
-    ivBase64: string,
-    dekPratica: CryptoKey,
+    richiesta: RichiestaDecifraturaPayloadHsm,
   ): Promise<T> {
     const subtle = ottieniSubtleCrypto();
-    return eseguiOperazioneHsm('Decifratura del contenuto cifrato fallita.', async () => {
-      const iv = decodificaIvValido(ivBase64);
-      const plaintext = await subtle.decrypt(
-        { name: 'AES-GCM', iv },
-        dekPratica,
-        base64ToBytes(payloadCifratoBase64),
-      );
-      return JSON.parse(textDecoder.decode(plaintext)) as T;
+    return eseguiOperazioneHsm({
+      messaggioErrore: 'Decifratura del contenuto cifrato fallita.',
+      azione: async () => {
+        const iv = decodificaIvValido({ ivBase64: richiesta.ivBase64 });
+        const plaintext = await subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          richiesta.dekPratica,
+          base64ToBytes(richiesta.payloadCifratoBase64),
+        );
+        return JSON.parse(textDecoder.decode(plaintext)) as T;
+      },
     });
   }
 
-  private validaParametriSblocco(keystore: KeystoreCifratoCdfDto, passphrase: string): void {
+  private validaParametriSblocco(credenziali: CredenzialiKeystoreCdf): void {
+    const { keystore, passphrase } = credenziali;
     if (!passphrase || passphrase.trim().length < MIN_PASSPHRASE_CDF_LENGTH) {
-      throw new ErroreCrittografiaHsm(
-        'PASSPHRASE_NON_VALIDA',
-        `La passphrase del keystore CDF deve contenere almeno ${MIN_PASSPHRASE_CDF_LENGTH} caratteri.`,
-      );
+      throw new ErroreCrittografiaHsm({
+        codice: 'PASSPHRASE_NON_VALIDA',
+        messaggio: `La passphrase del keystore CDF deve contenere almeno ${MIN_PASSPHRASE_CDF_LENGTH} caratteri.`,
+      });
     }
     if (keystore.iterazioniPbkdf2 < PBKDF2_MIN_ITERATIONS) {
-      throw new ErroreCrittografiaHsm(
-        'PASSPHRASE_NON_VALIDA',
-        `Iterazioni PBKDF2 insufficienti (minimo ${PBKDF2_MIN_ITERATIONS}).`,
-      );
+      throw new ErroreCrittografiaHsm({
+        codice: 'PASSPHRASE_NON_VALIDA',
+        messaggio: `Iterazioni PBKDF2 insufficienti (minimo ${PBKDF2_MIN_ITERATIONS}).`,
+      });
     }
   }
 
-  private async derivaKekKeystore(
-    subtle: SubtleCrypto,
-    keystore: KeystoreCifratoCdfDto,
-    passphrase: string,
-  ): Promise<CryptoKey> {
+  private async derivaKekKeystore(parametri: ParametriDerivazioneKekHsm): Promise<CryptoKey> {
+    const { subtle, keystore, passphrase } = parametri;
     const baseKey = await subtle.importKey(
       'raw',
       textEncoder.encode(passphrase),

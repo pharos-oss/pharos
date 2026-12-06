@@ -121,6 +121,17 @@ export interface KeystoreCifratoCdfDto {
   iterazioniPbkdf2: number;
 }
 
+export interface RichiestaUnwrapDekPratica {
+  dekCifrataBase64: string;
+  keyVersionId: string;
+}
+
+export interface RichiestaDecifraturaPayloadHsm {
+  payloadCifratoBase64: string;
+  ivBase64: string;
+  dekPratica: CryptoKey;
+}
+
 /**
  * Interfaccia verso il modulo crittografico CDF (ADR-002 §5.2):
  * nell'MVP implementata da `ServizioHSMKeystoreLocale`, sostituibile a regime con KMS/HSM.
@@ -129,10 +140,6 @@ export interface IServizioHSM {
   isSbloccato(): boolean;
   blocca(): void;
   sbloccaConPassphrase(keystore: KeystoreCifratoCdfDto, passphrase: string): Promise<void>;
-  unwrapDekPratica(dekCifrataBase64: string, keyVersionId: string): Promise<CryptoKey>;
-  decifraPayloadJson<T>(
-    payloadCifratoBase64: string,
-    ivBase64: string,
-    dekPratica: CryptoKey,
-  ): Promise<T>;
+  unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): Promise<CryptoKey>;
+  decifraPayloadJson<T>(richiesta: RichiestaDecifraturaPayloadHsm): Promise<T>;
 }
