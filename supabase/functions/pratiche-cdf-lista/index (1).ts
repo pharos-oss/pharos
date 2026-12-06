@@ -1,8 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
-import { verificaAuthCdfMfa } from '../_shared/authGuard.ts';
-import { corsHeaders } from '../_shared/cors.ts';
+import { creaHandlerGetCdf } from '../_shared/cdfEndpoint.ts';
 import { rispostaErroreJson, rispostaOkJson } from '../_shared/errors.ts';
-import { registraLogTecnico } from '../_shared/logTecnico.ts';
 
 interface RigaPraticaRpc {
   id: string;
@@ -14,44 +11,14 @@ interface RigaPraticaRpc {
   numero_eventi_allegati: number;
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
-
-  const inizio = performance.now();
-
-  try {
-    if (req.method !== 'GET') {
-      return rispostaErroreJson(405, 'METODO_NON_CONSENTITO', 'Metodo HTTP non consentito.');
-    }
-
-    const auth = await verificaAuthCdfMfa(req);
-    if (!auth.ok) {
-      await registraLogTecnico({
-        endpoint: 'pratiche-cdf-lista',
-        status: auth.status,
-        durataMs: Math.round(performance.now() - inizio),
-      });
-      return rispostaErroreJson(auth.status, auth.codice, auth.messaggio);
-    }
-
-    const supabaseAdmin = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-      { auth: { persistSession: false } },
-    );
-
+Deno.serve(
+  creaHandlerGetCdf('pratiche-cdf-lista', async ({ userId, supabaseAdmin, registraEsito }) => {
     const { data, error } = await supabaseAdmin.rpc('rpc_cdf_elenco_pratiche', {
-      p_cdf_id: auth.userId,
+      p_cdf_id: userId,
     });
 
     if (error) {
-      await registraLogTecnico({
-        endpoint: 'pratiche-cdf-lista',
-        status: 500,
-        durataMs: Math.round(performance.now() - inizio),
-      });
+      await registraEsito(500);
       return rispostaErroreJson(
         500,
         'ERRORE_PERSISTENZA',
@@ -85,14 +52,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       ).length,
     };
 
-    await registraLogTecnico({
-      endpoint: 'pratiche-cdf-lista',
-      status: 200,
-      durataMs: Math.round(performance.now() - inizio),
-    });
-
+    await registraEsito(200);
     return rispostaOkJson({ pratiche, kpi });
-  } catch {
-    return rispostaErroreJson(500, 'ERRORE_INTERNO', 'Errore imprevisto del servizio.');
-  }
-});
+  }),
+);

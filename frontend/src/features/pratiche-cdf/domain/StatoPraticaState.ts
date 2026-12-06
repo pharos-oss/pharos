@@ -2,16 +2,33 @@ import type { StatoPraticaCodice } from '../types/pratica';
 
 export type SeveritaBadgeStato = 'info' | 'warn' | 'success' | 'secondary' | 'contrast';
 
-export abstract class StatoPraticaState {
-  abstract readonly codice: StatoPraticaCodice;
-  abstract readonly etichetta: string;
-  abstract readonly severitaBadge: SeveritaBadgeStato;
-  abstract readonly isNuovaDaPrendereInCarico: boolean;
-  abstract readonly isSolaLettura: boolean;
-  abstract readonly etichettaAzioneDashboard: string;
+interface ConfigurazioneStato {
+  readonly codice: StatoPraticaCodice;
+  readonly etichetta: string;
+  readonly severitaBadge: SeveritaBadgeStato;
+  readonly isNuovaDaPrendereInCarico: boolean;
+  readonly isSolaLettura: boolean;
+  readonly etichettaAzioneDashboard: string;
+  readonly transizioniAmmesse: readonly StatoPraticaCodice[];
+}
 
-  public get transizioniAmmesse(): readonly StatoPraticaCodice[] {
-    return [];
+export class StatoPraticaState {
+  public readonly codice: StatoPraticaCodice;
+  public readonly etichetta: string;
+  public readonly severitaBadge: SeveritaBadgeStato;
+  public readonly isNuovaDaPrendereInCarico: boolean;
+  public readonly isSolaLettura: boolean;
+  public readonly etichettaAzioneDashboard: string;
+  public readonly transizioniAmmesse: readonly StatoPraticaCodice[];
+
+  constructor(config: ConfigurazioneStato) {
+    this.codice = config.codice;
+    this.etichetta = config.etichetta;
+    this.severitaBadge = config.severitaBadge;
+    this.isNuovaDaPrendereInCarico = config.isNuovaDaPrendereInCarico;
+    this.isSolaLettura = config.isSolaLettura;
+    this.etichettaAzioneDashboard = config.etichettaAzioneDashboard;
+    this.transizioniAmmesse = config.transizioniAmmesse;
   }
 
   public puoTransitareVerso(destinazione: StatoPraticaCodice): boolean {
@@ -19,83 +36,46 @@ export abstract class StatoPraticaState {
   }
 }
 
-class StatoInviata extends StatoPraticaState {
-  readonly codice = 'INVIATA' as const;
-  readonly etichetta = 'Inviata';
-  readonly severitaBadge = 'info' as const;
-  readonly isNuovaDaPrendereInCarico = true;
-  readonly isSolaLettura = false;
-  readonly etichettaAzioneDashboard = 'Prendi in carico';
-
-  override get transizioniAmmesse(): readonly StatoPraticaCodice[] {
-    return ['PRESA_IN_CARICO', 'ARCHIVIATA'];
-  }
-}
-
-class StatoPresaInCarico extends StatoPraticaState {
-  readonly codice = 'PRESA_IN_CARICO' as const;
-  readonly etichetta = 'Presa in carico';
-  readonly severitaBadge = 'success' as const;
-  readonly isNuovaDaPrendereInCarico = false;
-  readonly isSolaLettura = false;
-  readonly etichettaAzioneDashboard = 'Apri pratica';
-
-  override get transizioniAmmesse(): readonly StatoPraticaCodice[] {
-    return ['IN_LAVORAZIONE', 'IN_ATTESA_INTEGRAZIONI', 'CHIUSA', 'ARCHIVIATA'];
-  }
-}
-
-class StatoInLavorazione extends StatoPraticaState {
-  readonly codice = 'IN_LAVORAZIONE' as const;
-  readonly etichetta = 'In lavorazione';
-  readonly severitaBadge = 'warn' as const;
-  readonly isNuovaDaPrendereInCarico = false;
-  readonly isSolaLettura = false;
-  readonly etichettaAzioneDashboard = 'Apri pratica';
-
-  override get transizioniAmmesse(): readonly StatoPraticaCodice[] {
-    return ['IN_ATTESA_INTEGRAZIONI', 'CHIUSA', 'ARCHIVIATA'];
-  }
-}
-
-class StatoInAttesaIntegrazioni extends StatoPraticaState {
-  readonly codice = 'IN_ATTESA_INTEGRAZIONI' as const;
-  readonly etichetta = 'In attesa integrazioni';
-  readonly severitaBadge = 'contrast' as const;
-  readonly isNuovaDaPrendereInCarico = false;
-  readonly isSolaLettura = false;
-  readonly etichettaAzioneDashboard = 'Apri pratica';
-
-  override get transizioniAmmesse(): readonly StatoPraticaCodice[] {
-    return ['IN_LAVORAZIONE', 'CHIUSA', 'ARCHIVIATA'];
-  }
-}
-
-class StatoChiusa extends StatoPraticaState {
-  readonly codice = 'CHIUSA' as const;
-  readonly etichetta = 'Chiusa';
-  readonly severitaBadge = 'secondary' as const;
-  readonly isNuovaDaPrendereInCarico = false;
-  readonly isSolaLettura = true;
-  readonly etichettaAzioneDashboard = 'Consulta';
-}
-
-class StatoArchiviata extends StatoPraticaState {
-  readonly codice = 'ARCHIVIATA' as const;
-  readonly etichetta = 'Archiviata';
-  readonly severitaBadge = 'secondary' as const;
-  readonly isNuovaDaPrendereInCarico = false;
-  readonly isSolaLettura = true;
-  readonly etichettaAzioneDashboard = 'Consulta';
+function creaStato(
+  codice: StatoPraticaCodice,
+  etichetta: string,
+  severitaBadge: SeveritaBadgeStato,
+  opzioni: Partial<Omit<ConfigurazioneStato, 'codice' | 'etichetta' | 'severitaBadge'>> = {},
+): StatoPraticaState {
+  return new StatoPraticaState({
+    codice,
+    etichetta,
+    severitaBadge,
+    isNuovaDaPrendereInCarico: opzioni.isNuovaDaPrendereInCarico ?? false,
+    isSolaLettura: opzioni.isSolaLettura ?? false,
+    etichettaAzioneDashboard: opzioni.etichettaAzioneDashboard ?? 'Apri pratica',
+    transizioniAmmesse: opzioni.transizioniAmmesse ?? [],
+  });
 }
 
 const REGISTRO_STATI: Record<StatoPraticaCodice, StatoPraticaState> = {
-  INVIATA: new StatoInviata(),
-  PRESA_IN_CARICO: new StatoPresaInCarico(),
-  IN_LAVORAZIONE: new StatoInLavorazione(),
-  IN_ATTESA_INTEGRAZIONI: new StatoInAttesaIntegrazioni(),
-  CHIUSA: new StatoChiusa(),
-  ARCHIVIATA: new StatoArchiviata(),
+  INVIATA: creaStato('INVIATA', 'Inviata', 'info', {
+    isNuovaDaPrendereInCarico: true,
+    etichettaAzioneDashboard: 'Prendi in carico',
+    transizioniAmmesse: ['PRESA_IN_CARICO', 'ARCHIVIATA'],
+  }),
+  PRESA_IN_CARICO: creaStato('PRESA_IN_CARICO', 'Presa in carico', 'success', {
+    transizioniAmmesse: ['IN_LAVORAZIONE', 'IN_ATTESA_INTEGRAZIONI', 'CHIUSA', 'ARCHIVIATA'],
+  }),
+  IN_LAVORAZIONE: creaStato('IN_LAVORAZIONE', 'In lavorazione', 'warn', {
+    transizioniAmmesse: ['IN_ATTESA_INTEGRAZIONI', 'CHIUSA', 'ARCHIVIATA'],
+  }),
+  IN_ATTESA_INTEGRAZIONI: creaStato('IN_ATTESA_INTEGRAZIONI', 'In attesa integrazioni', 'contrast', {
+    transizioniAmmesse: ['IN_LAVORAZIONE', 'CHIUSA', 'ARCHIVIATA'],
+  }),
+  CHIUSA: creaStato('CHIUSA', 'Chiusa', 'secondary', {
+    isSolaLettura: true,
+    etichettaAzioneDashboard: 'Consulta',
+  }),
+  ARCHIVIATA: creaStato('ARCHIVIATA', 'Archiviata', 'secondary', {
+    isSolaLettura: true,
+    etichettaAzioneDashboard: 'Consulta',
+  }),
 };
 
 export function ottieniStatoPratica(codice: StatoPraticaCodice): StatoPraticaState {

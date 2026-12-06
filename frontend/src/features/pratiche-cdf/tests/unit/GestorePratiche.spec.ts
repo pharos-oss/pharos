@@ -64,6 +64,30 @@ async function creaKeystoreRsaTest(passphrase: string, keyVersionId: string) {
   };
 }
 
+function creaDtoPraticaBase(overrides: Partial<PraticaCifrataDto> = {}): PraticaCifrataDto {
+  return {
+    audit_id: 901,
+    id: '11111111-1111-4111-8111-111111111111',
+    codice_pratica: '#SGN-2026-0048',
+    tipologia: 'Molestia morale',
+    data_ricezione: '2026-11-16T10:00:00Z',
+    stato_corrente: 'INVIATA',
+    dek_cifrata_cdf: 'dGVzdA==',
+    key_version_id: 'cdf-key-v1',
+    segnalazione: {
+      id: '22222222-2222-4222-8222-222222222222',
+      payload_cifrato: 'dGVzdA==',
+      iv: 'AAAAAAAAAAAAAAAA',
+      versione_algoritmo: 'AES-256-GCM',
+      data_invio: '2026-11-16T10:00:00Z',
+    },
+    eventi_allegati: [],
+    allegati: [],
+    cronologia_stati: [],
+    ...overrides,
+  };
+}
+
 async function creaDtoPraticaCifrataTest(
   publicKey: CryptoKey,
   keyVersionId: string,
@@ -77,13 +101,7 @@ async function creaDtoPraticaCifrataTest(
   const ev2Cifrato = await cifraJsonAesGcm({ luogo: 'Aula A3', descrizione: 'Secondo episodio' }, dekPratica);
   const ev1Cifrato = await cifraJsonAesGcm({ luogo: 'Laboratorio', descrizione: 'Primo episodio' }, dekPratica);
 
-  return {
-    audit_id: 901,
-    id: '11111111-1111-4111-8111-111111111111',
-    codice_pratica: '#SGN-2026-0048',
-    tipologia: 'Molestia morale',
-    data_ricezione: '2026-11-16T10:00:00Z',
-    stato_corrente: 'INVIATA',
+  return creaDtoPraticaBase({
     dek_cifrata_cdf: arrayBufferToBase64(wrappedDek),
     key_version_id: keyVersionId,
     segnalazione: {
@@ -110,9 +128,7 @@ async function creaDtoPraticaCifrataTest(
         versione_algoritmo: 'AES-256-GCM',
       },
     ],
-    allegati: [],
-    cronologia_stati: [],
-  };
+  });
 }
 
 describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
@@ -163,26 +179,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   it('rifiuta la decifratura se il keystore HSM/KMS non è sbloccato', async () => {
     const hsmBloccato = new ServizioHSMKeystoreLocale();
     const edgeClient: ClientEdgeCdf = {
-      invocaGet: vi.fn().mockResolvedValue({
-        audit_id: 902,
-        id: '11111111-1111-4111-8111-111111111111',
-        codice_pratica: '#SGN-2026-0048',
-        tipologia: 'Molestia morale',
-        data_ricezione: '2026-11-16T10:00:00Z',
-        stato_corrente: 'INVIATA',
-        dek_cifrata_cdf: 'dGVzdA==',
-        key_version_id: 'cdf-key-v1',
-        segnalazione: {
-          id: '22222222-2222-4222-8222-222222222222',
-          payload_cifrato: 'dGVzdA==',
-          iv: 'AAAAAAAAAAAAAAAA',
-          versione_algoritmo: 'AES-256-GCM',
-          data_invio: '2026-11-16T10:00:00Z',
-        },
-        eventi_allegati: [],
-        allegati: [],
-        cronologia_stati: [],
-      }),
+      invocaGet: vi.fn().mockResolvedValue(creaDtoPraticaBase({ audit_id: 902 })),
     };
 
     const gestore = new GestorePratiche(edgeClient, hsmBloccato);

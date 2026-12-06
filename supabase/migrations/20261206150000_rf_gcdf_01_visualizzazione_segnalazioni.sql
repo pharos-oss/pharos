@@ -117,6 +117,26 @@ $$;
 REVOKE ALL ON FUNCTION public.rpc_registra_voce_audit(UUID, TEXT, UUID, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rpc_registra_voce_audit(UUID, TEXT, UUID, TEXT, JSONB) TO service_role;
 
+-- Helper interno per validazione profilo CDF attivo
+CREATE OR REPLACE FUNCTION public.verifica_cdf_attivo(p_cdf_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.cdf c
+    WHERE c.id = p_cdf_id AND c.attivo = true
+  ) THEN
+    RAISE EXCEPTION 'Accesso non autorizzato: profilo CDF non valido' USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.verifica_cdf_attivo(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verifica_cdf_attivo(UUID) TO service_role;
+
 -- 3. RPC Elenco segnalazioni CDF: restituisce SOLI metadati non riservati (RF_GCDF_01)
 CREATE OR REPLACE FUNCTION public.rpc_cdf_elenco_pratiche(
   p_cdf_id UUID
@@ -135,12 +155,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM public.cdf c
-    WHERE c.id = p_cdf_id AND c.attivo = true
-  ) THEN
-    RAISE EXCEPTION 'Accesso non autorizzato: profilo CDF non valido' USING ERRCODE = '42501';
-  END IF;
+  PERFORM public.verifica_cdf_attivo(p_cdf_id);
 
   RETURN QUERY
   SELECT
@@ -184,12 +199,7 @@ DECLARE
   v_storico JSONB;
   v_audit_id BIGINT;
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM public.cdf c
-    WHERE c.id = p_cdf_id AND c.attivo = true
-  ) THEN
-    RAISE EXCEPTION 'Accesso non autorizzato: profilo CDF non valido' USING ERRCODE = '42501';
-  END IF;
+  PERFORM public.verifica_cdf_attivo(p_cdf_id);
 
   SELECT
     p.id,
