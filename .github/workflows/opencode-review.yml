@@ -1,0 +1,321 @@
+name: OpenCode PR Review
+
+# Automatic review for trusted, same-repository pull requests, plus on-demand
+# reviews triggered by a top-level PR comment or an inline review comment
+# containing /opencode or /oc. Maintainers can also run the workflow manually.
+on:
+  # Automatic review for trusted, same-repository pull requests.
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  # On-demand review: top-level PR comments and inline review comments.
+  # zizmor: ignore[dangerous-triggers] reason="issue_comment is required for /oc commands; only trusted collaborators can trigger it, the trusted base is checked out, and pull request code is never executed."
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  # Manual re-review after a push or when a new review is wanted.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to re-review
+        required: true
+        type: number
+      focus:
+        description: Optional review focus, for example "security and error handling"
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: opencode-review-${{ github.repository }}-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Review pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read # read the trusted checkout and the pull request diff
+      pull-requests: write # post the review, inline comments, and thread replies
+    steps:
+      - name: Checkout trusted ref
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # Run the review scripts from the trusted base branch, never from the
+          # pull request head. The PR head is only downloaded as an archive and
+          # read by the model.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.repository.default_branch }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Resolve review context
+        id: context
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PR: ${{ inputs.pr }}
+          INPUT_FOCUS: ${{ inputs.focus }}
+          REPOSITORY: ${{ github.repository }}
+          REVIEW_DIR: ${{ runner.temp }}/opencode-review
+          OPENCODE_MODEL: ${{ vars.OPENCODE_REVIEW_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
+          # Optional comma-separated logins allowed to trigger /oc even when
+          # GitHub reports their association as CONTRIBUTOR.
+          OPENCODE_TRUSTED_USERS: ${{ vars.OPENCODE_REVIEW_TRUSTED_USERS }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .github/scripts/opencode-review/resolve-context.mjs ]; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Review scripts are not present on the trusted ref; skipping."
+            exit 0
+          fi
+          node .github/scripts/opencode-review/resolve-context.mjs
+
+      - name: Install OpenCode
+        if: steps.context.outputs.should_run == 'true'
+        env:
+          OPENCODE_VERSION: "2.3.2"
+          # SHA256 of opencode-linux-x64.tar.gz for v2.3.2.
+          OPENCODE_SHA256: "563b5d663637226b6e3bb4bb6803281bc39b0d2cd88db06d674b6420aab009b0"
+        run: |
+          set -euo pipefail
+          bin_dir="$RUNNER_TEMP/opencode-bin"
+          archive="$RUNNER_TEMP/opencode-linux-x64.tar.gz"
+          mkdir -p "$bin_dir"
+          url="https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz"
+          curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 "$url" -o "$archive"
+          echo "${OPENCODE_SHA256}  ${archive}" | sha256sum -c -
+          tar -xzf "$archive" -C "$bin_dir"
+          chmod 755 "$bin_dir/opencode"
+          echo "$bin_dir" >> "$GITHUB_PATH"
+          "$bin_dir/opencode" --version
+
+      - name: Prepare isolated workspace
+        if: steps.context.outputs.should_run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ steps.context.outputs.head_sha }}
+          HEAD_REPO: ${{ steps.context.outputs.head_repo }}
+          REVIEW_DIR: ${{ runner.temp }}/opencode-review
+        run: |
+          set -euo pipefail
+          mkdir -p "$REVIEW_DIR/repo" "$REVIEW_DIR/empty"
+
+          # A snapshot is optional: the review always has the diff. Only
+          # same-repository PRs are downloaded, and the archive is treated as
+          # untrusted input: no symlinks, no project config, no dotenv files.
+          if [ "$HEAD_REPO" = "$REPOSITORY" ]; then
+            archive="$REVIEW_DIR/pr.tar.gz"
+            list="$REVIEW_DIR/tar.list"
+            if ! timeout 120 gh api "repos/$REPOSITORY/tarball/$HEAD_SHA" > "$archive" 2> "$REVIEW_DIR/tarball.err"; then
+              echo "::warning::Could not download the pull request snapshot; reviewing the diff only."
+            elif ! tar -tzf "$archive" > "$list"; then
+              echo "::warning::The pull request snapshot is not a valid archive; reviewing the diff only."
+            elif grep -qE '(^/|(^|/)\.\.(/|$))' "$list"; then
+              echo "::warning::Refusing to extract a snapshot with unsafe archive paths; reviewing the diff only."
+            else
+              tar -xzf "$archive" -C "$REVIEW_DIR/repo" --strip-components=1 --no-same-owner --no-same-permissions
+              find "$REVIEW_DIR/repo" -type l -delete
+              find "$REVIEW_DIR/repo" -depth \( \
+                -name '.opencode' -o \
+                -name 'opencode.json' -o \
+                -name 'opencode.jsonc' -o \
+                -name 'AGENTS.md' -o \
+                -name 'CLAUDE.md' -o \
+                -name '.claude' -o \
+                -name '.agents' -o \
+                -name '*.env*' \
+              \) -exec rm -rf {} +
+            fi
+          else
+            echo "::notice::Fork pull request; reviewing the diff only."
+          fi
+
+          if [ -n "$(find "$REVIEW_DIR/repo" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+            echo "REVIEW_CWD=$REVIEW_DIR/repo" >> "$GITHUB_ENV"
+          else
+            echo "REVIEW_CWD=$REVIEW_DIR/empty" >> "$GITHUB_ENV"
+          fi
+
+      - name: Prepare isolated OpenCode config
+        if: steps.context.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/opencode-home"
+          export XDG_CONFIG_HOME="$HOME/.config"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          export XDG_CACHE_HOME="$HOME/.cache"
+          export XDG_STATE_HOME="$HOME/.local/state"
+          mkdir -p "$XDG_CONFIG_HOME/opencode"
+          cp -R .github/opencode/. "$XDG_CONFIG_HOME/opencode/"
+          {
+            echo "HOME=$HOME"
+            echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME"
+            echo "XDG_DATA_HOME=$XDG_DATA_HOME"
+            echo "XDG_CACHE_HOME=$XDG_CACHE_HOME"
+            echo "XDG_STATE_HOME=$XDG_STATE_HOME"
+          } >> "$GITHUB_ENV"
+
+      - name: Run OpenCode review
+        if: steps.context.outputs.should_run == 'true'
+        env:
+          # The free models work without an API key. If every free model is
+          # rate-limited, set the repository variable OPENCODE_REVIEW_MODEL
+          # and, if needed, the OPENCODE_API_KEY secret.
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_REVIEW_MODEL || 'opencode/deepseek-v4.1-flash-free' }}
+          # Reasoning effort for the configured reviewer model. Defaults to
+          # high, which DeepSeek exposes directly; set OPENCODE_REVIEW_EFFORT
+          # to medium/low when using a model that supports it.
+          OPENCODE_EFFORT: ${{ vars.OPENCODE_REVIEW_EFFORT || 'high' }}
+          REVIEW_DIR: ${{ runner.temp }}/opencode-review
+        run: |
+          set -euo pipefail
+          PROMPT="$(cat .github/opencode/prompt.md)"
+          cd "$REVIEW_CWD"
+
+          if [[ ! "$OPENCODE_EFFORT" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid OPENCODE_REVIEW_EFFORT: ${OPENCODE_EFFORT}"
+            exit 1
+          fi
+
+          # Try the free models in order. A review only stops when a model
+          # returns a usable response; otherwise the next model is attempted.
+          models=(
+            "$OPENCODE_MODEL"
+            "opencode/mimo-v2.6-flash-free"
+            "opencode/hy4-flash-free"
+            "opencode/nemotron-3.5-lightning-free"
+          )
+
+          # Deduplicate while preserving order.
+          unique_models=()
+          for model in "${models[@]}"; do
+            if [[ " ${unique_models[*]} " == *" ${model} "* ]]; then
+              continue
+            fi
+            unique_models+=("$model")
+          done
+          models=("${unique_models[@]}")
+
+          : > "$REVIEW_DIR/opencode.err"
+          : > "$REVIEW_DIR/model-attempts.log"
+          success=false
+          first_model=true
+
+          for model in "${models[@]}"; do
+            echo "::notice::Trying review model: ${model}"
+            echo "=== ${model} ===" >> "$REVIEW_DIR/model-attempts.log"
+
+            # The effort applies to the configured reviewer model. Fallback
+            # models are emergency replacements and keep their provider
+            # defaults. An explicit variant in OPENCODE_MODEL wins.
+            if [ "$first_model" = true ] && [[ "$model" != *"#"* ]]; then
+              candidates=("${model}#${OPENCODE_EFFORT}")
+              if [ "$OPENCODE_EFFORT" != "high" ]; then
+                candidates+=("${model}#high")
+              fi
+              candidates+=("$model")
+            else
+              candidates=("$model")
+            fi
+            first_model=false
+
+            model_failed=false
+
+            for candidate in "${candidates[@]}"; do
+              echo "::notice::Trying ${candidate}"
+              set +e
+              opencode run --standalone \
+                --agent review \
+                --model "$candidate" \
+                --format json \
+                --file "$REVIEW_DIR/review-input.md" \
+                "$PROMPT" > "$REVIEW_DIR/opencode.jsonl" 2> "$REVIEW_DIR/opencode.err"
+              status=$?
+              set -e
+
+              error_message=""
+              if [ -s "$REVIEW_DIR/opencode.jsonl" ] && jq -e -R -s 'split("\n") | map(select(length > 0) | fromjson? // empty) | any(.type == "error")' "$REVIEW_DIR/opencode.jsonl" >/dev/null 2>&1; then
+                error_message=$(jq -r -R -s 'split("\n") | map(select(length > 0) | fromjson? // empty) | map(select(.type == "error") | .error.message) | join("; ")' "$REVIEW_DIR/opencode.jsonl")
+              fi
+
+              if [ "$status" -eq 0 ] && [ -s "$REVIEW_DIR/opencode.jsonl" ] && [ -z "$error_message" ]; then
+                printf '%s\n' "$candidate" > "$REVIEW_DIR/model-used.txt"
+                success=true
+                echo "::notice::Review model succeeded: ${candidate}"
+                break 2
+              fi
+
+              if [ -z "$error_message" ]; then
+                if [ ! -s "$REVIEW_DIR/opencode.jsonl" ]; then
+                  error_message="no output (exit ${status})"
+                else
+                  error_message="exit ${status}"
+                fi
+              fi
+
+              # An unavailable variant is a local error: try the next option
+              # for this model without spending a request.
+              case "$error_message" in
+                "Variant unavailable for "*)
+                  echo "::notice::Variant unavailable (${candidate}); trying the next option."
+                  continue
+                  ;;
+              esac
+
+              echo "::warning::Review model ${candidate} failed: ${error_message}"
+              printf '%s: %s\n' "$candidate" "$error_message" >> "$REVIEW_DIR/model-attempts.log"
+              model_failed=true
+              break
+            done
+
+            if [ "$model_failed" != true ] && [ "$success" != true ]; then
+              echo "::warning::No usable variant for ${model}."
+              printf '%s: no usable variant\n' "$model" >> "$REVIEW_DIR/model-attempts.log"
+            fi
+          done
+
+          if [ "$success" != true ]; then
+            echo "::error::All review models failed:"
+            cat "$REVIEW_DIR/model-attempts.log" >&2
+            exit 1
+          fi
+
+          echo "OpenCode finished."
+
+      - name: Extract findings
+        if: steps.context.outputs.should_run == 'true'
+        env:
+          REVIEW_DIR: ${{ runner.temp }}/opencode-review
+        run: |
+          set -euo pipefail
+          node .github/scripts/opencode-review/extract-findings.mjs < "$REVIEW_DIR/opencode.jsonl" > "$REVIEW_DIR/findings.json"
+          jq -r '"Findings: \(.findings | length); parse_error=\(.parse_error // false)"' "$REVIEW_DIR/findings.json"
+
+      - name: Show OpenCode diagnostics
+        if: failure() && steps.context.outputs.should_run == 'true'
+        env:
+          REVIEW_DIR: ${{ runner.temp }}/opencode-review
+        run: |
+          set -euo pipefail
+          if [ -s "$REVIEW_DIR/opencode.err" ]; then
+            echo "::group::OpenCode stderr"
+            tail -n 100 "$REVIEW_DIR/opencode.err"
+            echo "::endgroup::"
+          fi
+
+      - name: Post review
+        if: steps.context.outputs.should_run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.context.outputs.pr_number }}
+          COMMENT_ID: ${{ steps.context.outputs.comment_id }}
+          REVIEW_DIR: ${{ runner.temp }}/opencode-review
+          DRY_RUN: ${{ vars.OPENCODE_REVIEW_DRY_RUN || '0' }}
+        run: |
+          set -euo pipefail
+          node .github/scripts/opencode-review/post-review.mjs
