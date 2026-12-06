@@ -4,16 +4,18 @@ import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
 import Tag from 'primevue/tag';
-import type { IServizioHSM, KeystoreCifratoCdfDto } from '../../../core/crypto/IServizioHSM';
+import { ottieniStatoPratica } from '../domain/StatoPraticaState';
+import {
+  gestorePratichePredefinito,
+  invocaEdgeFunctionGet,
+  type GestorePratiche,
+} from '../services/GestorePratiche';
 import {
   ErroreCrittografiaHsm,
   servizioHsmPredefinito,
-} from '../../../core/crypto/ServizioHSMKeystoreLocale';
-import { invocaEdgeFunctionGet } from '../../../core/supabase/client';
+} from '../services/ServizioHSMKeystoreLocale';
 import DialogSbloccoKeystoreCdf from '../components/DialogSbloccoKeystoreCdf.vue';
-import { ottieniStatoPratica } from '../domain/StatoPraticaState';
-import { gestorePratichePredefinito, type GestorePratiche } from '../services/GestorePratiche';
-import type { PraticaDecifrata } from '../types/pratica';
+import type { IServizioHSM, KeystoreCifratoCdfDto, PraticaDecifrata } from '../types/pratica';
 
 const props = withDefaults(
   defineProps<{

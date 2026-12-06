@@ -1,17 +1,34 @@
-import type { IServizioHSM } from '../../../core/crypto/IServizioHSM';
-import { servizioHsmPredefinito } from '../../../core/crypto/ServizioHSMKeystoreLocale';
-import { invocaEdgeFunctionGet } from '../../../core/supabase/client';
+import { getSupabaseClient } from '../../../core/supabase/client';
 import { SubjectOperazioniPratica } from '../domain/PraticaAuditObserver';
+import { servizioHsmPredefinito } from './ServizioHSMKeystoreLocale';
 import type {
   AllegatoDecifrato,
   ElencoSegnalazioniCdfRisposta,
   EventoDiarioDecifrato,
+  IServizioHSM,
   PraticaCifrataDto,
   PraticaDecifrata,
 } from '../types/pratica';
 
 export interface ClientEdgeCdf {
   invocaGet<T>(nomeFunzione: string, query?: Record<string, string>): Promise<T>;
+}
+
+/**
+ * Invoca una Supabase Edge Function in GET tramite il client condiviso (`getSupabaseClient`).
+ */
+export async function invocaEdgeFunctionGet<T>(
+  nomeFunzione: string,
+  query?: Record<string, string>,
+): Promise<T> {
+  const queryString = query ? `?${new URLSearchParams(query).toString()}` : '';
+  const { data, error } = await getSupabaseClient().functions.invoke<T>(
+    `${nomeFunzione}${queryString}`,
+    { method: 'GET' },
+  );
+  if (error) throw error;
+  if (data === null) throw new Error(`Risposta vuota dall'Edge Function ${nomeFunzione}.`);
+  return data;
 }
 
 interface PayloadSegnalazioneInChiaro {
