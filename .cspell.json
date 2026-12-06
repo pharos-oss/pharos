@@ -168,7 +168,11 @@
     "opencode",
     "pipx",
     "zizmor",
-    "texpile"
+    "texpile",
+    "RSAOAEP",
+    "wrappa",
+    "wrappare",
+    "sincronamente"
   ],
   "ignorePaths": [
     "docs/out/**",
