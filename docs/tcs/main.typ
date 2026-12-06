@@ -1,19 +1,20 @@
 // =============================================================================
-// MAIN - Design Pattern Document (DPD_Pharos)
-// CLI: typst compile --root . dpd/main.typ
+// MAIN - Test Case Specification (TCS_Pharos)
+// CLI: typst compile --root . tcs/main.typ
 // =============================================================================
 #import "../templates/template.typ": doc-template
 
 #let metadata = (
   ("Riferimento", "TCS_Pharos"),
-  ("Data", "30/11/2026"),
+  ("Data", "06/12/2026"),
   ("Destinatario", ""),
   ("Presentato da", ""),
   ("Approvato da", ""),
 )
 
 #let revision-history = (
-  ("30/11/2026", "0.1", "Stesura sezioni: introduzione, template e convenzione nei casi di test ", "Alessia D'Amico, Gianmarco Raimondi"),
+  ("30/11/2026", "0.1", "Stesura sezioni: introduzione, template e convenzione nei casi di test", "Alessia D'Amico, Gianmarco Raimondi"),
+  ("06/12/2026", "0.2", "Formalizzazione convenzione a fasce numeriche, allineamento con TPD/RAD/SDD/DPD v1.0 e catalogo completo degli identificativi (Test Cases Identifier)", "Team V&V Pharos"),
 )
 
 #show: doc-template.with(
@@ -30,3 +31,5 @@
 #include "sections/introduzione.typ"
 
 #include "sections/template_convenzioni.typ"
+
+#include "sections/identificativi_casi_di_test.typ"

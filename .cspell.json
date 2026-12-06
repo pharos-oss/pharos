@@ -260,7 +260,10 @@
     "pwa",
     "monospazio",
     "calt",
-    "liga"
+    "liga",
+    "loggato",
+    "Estendibilità",
+    "describedby"
   ],
   "ignorePaths": [
     "docs/out/**",
