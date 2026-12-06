@@ -20,9 +20,27 @@ const ALTRO_UTENTE = 'utente-2'
 let contatoreDb = 0
 let archivio: ArchivioOfflineLocale
 
-function evento(id: string, extra: Partial<RecordEventoDiarioCifrato> = {}): RecordEventoDiarioCifrato {
+type InputEventoTest = Partial<RecordEventoDiarioCifrato> &
+  Pick<RecordEventoDiarioCifrato, 'id'>
+
+type InputAllegatoTest = Partial<RecordAllegatoCifrato> &
+  Pick<RecordAllegatoCifrato, 'id' | 'idEntita'>
+
+type InputBozzaTest = Partial<RecordBozzaCifrata> &
+  Pick<RecordBozzaCifrata, 'id'>
+
+interface InputBundleTest {
+  idUtente?: string
+}
+
+interface OpzioniSincronizzaTest {
+  idUtente: string
+  handler: SyncHandler
+  forzaRetryImmediato?: boolean
+}
+
+function evento(dati: InputEventoTest): RecordEventoDiarioCifrato {
   return {
-    id,
     idUtente: UTENTE,
     idDiario: 'diario-1',
     dataEvento: '2026-11-01',
@@ -35,15 +53,13 @@ function evento(id: string, extra: Partial<RecordEventoDiarioCifrato> = {}): Rec
     dataCreazione: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-01T10:00:00.000Z',
     syncStatus: 'pending',
-    ...extra,
+    ...dati,
   }
 }
 
-function allegato(id: string, idEntita: string, extra: Partial<RecordAllegatoCifrato> = {}): RecordAllegatoCifrato {
+function allegato(dati: InputAllegatoTest): RecordAllegatoCifrato {
   return {
-    id,
     idUtente: UTENTE,
-    idEntita,
     tipoEntita: 'evento',
     metadati_cifrati: 'bWV0YQ==',
     iv_metadati: IV_FINTO,
@@ -54,13 +70,12 @@ function allegato(id: string, idEntita: string, extra: Partial<RecordAllegatoCif
     dataCreazione: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-01T10:00:00.000Z',
     syncStatus: 'pending',
-    ...extra,
+    ...dati,
   }
 }
 
-function bozza(id: string, extra: Partial<RecordBozzaCifrata> = {}): RecordBozzaCifrata {
+function bozza(dati: InputBozzaTest): RecordBozzaCifrata {
   return {
-    id,
     idUtente: UTENTE,
     payload_cifrato: 'Ym96emE=',
     iv: IV_FINTO,
@@ -70,13 +85,13 @@ function bozza(id: string, extra: Partial<RecordBozzaCifrata> = {}): RecordBozza
     dataCreazione: '2026-11-01T10:00:00.000Z',
     updatedAt: '2026-11-01T10:00:00.000Z',
     syncStatus: 'pending',
-    ...extra,
+    ...dati,
   }
 }
 
-function bundleLocale(idUtente = UTENTE): RecordBundleChiaveLocale {
+function bundleLocale(opzioni: InputBundleTest = {}): RecordBundleChiaveLocale {
   return {
-    idUtente,
+    idUtente: opzioni.idUtente ?? UTENTE,
     bundle: {
       versione: 1,
       versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
@@ -90,8 +105,12 @@ function bundleLocale(idUtente = UTENTE): RecordBundleChiaveLocale {
   }
 }
 
-function sincronizza(idUtente: string, handler: SyncHandler, forzaRetryImmediato = false) {
-  return archivio.sincronizzaConServer({ idUtente, handler, forzaRetryImmediato })
+function sincronizza(opzioni: OpzioniSincronizzaTest) {
+  return archivio.sincronizzaConServer({
+    idUtente: opzioni.idUtente,
+    handler: opzioni.handler,
+    forzaRetryImmediato: opzioni.forzaRetryImmediato ?? false,
+  })
 }
 
 function impostaOnline(valore: boolean) {
@@ -129,38 +148,38 @@ describe('ArchivioOfflineLocale — bundle chiave', () => {
 
 describe('ArchivioOfflineLocale — eventi', () => {
   it('salva e rilegge un evento cifrato', async () => {
-    await archivio.salvaEventoLocale(evento('e1'))
+    await archivio.salvaEventoLocale(evento({ id: 'e1' }))
     expect((await archivio.ottieniEventoLocale({ id: 'e1' }))?.payload_cifrato).toBe('Q0lGUkFUTw==')
   })
 
   it('elenca solo gli eventi dell’utente, dal più recente', async () => {
-    await archivio.salvaEventoLocale(evento('e1', { dataEvento: '2026-10-01' }))
-    await archivio.salvaEventoLocale(evento('e2', { dataEvento: '2026-11-01' }))
-    await archivio.salvaEventoLocale(evento('e3', { idUtente: ALTRO_UTENTE }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1', dataEvento: '2026-10-01' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e2', dataEvento: '2026-11-01' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e3', idUtente: ALTRO_UTENTE }))
     const lista = await archivio.ottieniEventiLocale({ idUtente: UTENTE })
     expect(lista.map((e) => e.id)).toEqual(['e2', 'e1'])
   })
 
   it('LWW: una versione più vecchia non sovrascrive quella più recente', async () => {
-    await archivio.salvaEventoLocale(evento('e1', { payload_cifrato: 'NUOVO', updatedAt: '2026-11-02T00:00:00.000Z' }))
-    await archivio.salvaEventoLocale(evento('e1', { payload_cifrato: 'VECCHIO', updatedAt: '2026-11-01T00:00:00.000Z' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1', payload_cifrato: 'NUOVO', updatedAt: '2026-11-02T00:00:00.000Z' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1', payload_cifrato: 'VECCHIO', updatedAt: '2026-11-01T00:00:00.000Z' }))
     expect((await archivio.ottieniEventoLocale({ id: 'e1' }))?.payload_cifrato).toBe('NUOVO')
   })
 
   it('LWW: una versione più recente sovrascrive; a parità di timestamp vince l’ultima scrittura', async () => {
-    await archivio.salvaEventoLocale(evento('e1', { payload_cifrato: 'A' }))
-    await archivio.salvaEventoLocale(evento('e1', { payload_cifrato: 'B' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1', payload_cifrato: 'A' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1', payload_cifrato: 'B' }))
     expect((await archivio.ottieniEventoLocale({ id: 'e1' }))?.payload_cifrato).toBe('B')
-    await archivio.salvaEventoLocale(evento('e1', { payload_cifrato: 'C', updatedAt: '2026-12-01T00:00:00.000Z' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1', payload_cifrato: 'C', updatedAt: '2026-12-01T00:00:00.000Z' }))
     expect((await archivio.ottieniEventoLocale({ id: 'e1' }))?.payload_cifrato).toBe('C')
   })
 
   it('rimuovere un evento elimina i suoi allegati ma non quelli di altre entità', async () => {
-    await archivio.salvaEventoLocale(evento('e1'))
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1'))
-    await archivio.salvaAllegatoLocale(allegato('a2', 'e1'))
-    await archivio.salvaAllegatoLocale(allegato('a3', 'e2'))
-    await archivio.salvaAllegatoLocale(allegato('a4', 'e1', { tipoEntita: 'bozza' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a2', idEntita: 'e1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a3', idEntita: 'e2' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a4', idEntita: 'e1', tipoEntita: 'bozza' }))
 
     await archivio.rimuoviEventoLocale({ id: 'e1' })
 
@@ -178,10 +197,10 @@ describe('ArchivioOfflineLocale — eventi', () => {
 
 describe('ArchivioOfflineLocale — allegati multipli', () => {
   it('salva più allegati e li recupera per entità e tipo', async () => {
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1'))
-    await archivio.salvaAllegatoLocale(allegato('a2', 'e1'))
-    await archivio.salvaAllegatoLocale(allegato('a3', 'e1'))
-    await archivio.salvaAllegatoLocale(allegato('a4', 'e2'))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a2', idEntita: 'e1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a3', idEntita: 'e1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a4', idEntita: 'e2' }))
 
     const lista = await archivio.ottieniAllegatiPerEntita({ idEntita: 'e1', tipoEntita: 'evento' })
     expect(lista.map((a) => a.id).sort()).toEqual(['a1', 'a2', 'a3'])
@@ -190,26 +209,26 @@ describe('ArchivioOfflineLocale — allegati multipli', () => {
 
   it('conserva il contenuto binario cifrato byte per byte', async () => {
     const binario = new Uint8Array([9, 8, 7, 6, 5]).buffer
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1', { contenuto_cifrato: binario, dimensioneBytes: 5 }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1', contenuto_cifrato: binario, dimensioneBytes: 5 }))
     const letto = await archivio.ottieniAllegatoLocale({ id: 'a1' })
     expect(Array.from(new Uint8Array(letto!.contenuto_cifrato))).toEqual([9, 8, 7, 6, 5])
   })
 
   it('LWW anche sugli allegati', async () => {
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1', { dimensioneBytes: 10, updatedAt: '2026-11-05T00:00:00.000Z' }))
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1', { dimensioneBytes: 1, updatedAt: '2026-11-01T00:00:00.000Z' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1', dimensioneBytes: 10, updatedAt: '2026-11-05T00:00:00.000Z' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1', dimensioneBytes: 1, updatedAt: '2026-11-01T00:00:00.000Z' }))
     expect((await archivio.ottieniAllegatoLocale({ id: 'a1' }))?.dimensioneBytes).toBe(10)
   })
 
   it('rimuove un singolo allegato', async () => {
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1'))
-    await archivio.salvaAllegatoLocale(allegato('a2', 'e1'))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a2', idEntita: 'e1' }))
     await archivio.rimuoviAllegatoLocale({ id: 'a1' })
     expect((await archivio.ottieniAllegatiPerEntita({ idEntita: 'e1', tipoEntita: 'evento' })).map((a) => a.id)).toEqual(['a2'])
   })
 
   it('i record non contengono nomi file o mime type in chiaro', async () => {
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1'))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
     const chiavi = Object.keys((await archivio.ottieniAllegatoLocale({ id: 'a1' }))!)
     expect(chiavi).not.toContain('nomeFile')
     expect(chiavi).not.toContain('mimeType')
@@ -218,23 +237,23 @@ describe('ArchivioOfflineLocale — allegati multipli', () => {
 
 describe('ArchivioOfflineLocale — bozze', () => {
   it('salva, elenca (più recente prima) e rilegge le bozze', async () => {
-    await archivio.salvaBozzaLocale(bozza('b1', { updatedAt: '2026-11-01T00:00:00.000Z' }))
-    await archivio.salvaBozzaLocale(bozza('b2', { updatedAt: '2026-11-03T00:00:00.000Z' }))
-    await archivio.salvaBozzaLocale(bozza('b3', { idUtente: ALTRO_UTENTE }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b1', updatedAt: '2026-11-01T00:00:00.000Z' }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b2', updatedAt: '2026-11-03T00:00:00.000Z' }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b3', idUtente: ALTRO_UTENTE }))
     expect((await archivio.ottieniBozzeLocale({ idUtente: UTENTE })).map((b) => b.id)).toEqual(['b2', 'b1'])
     expect((await archivio.ottieniBozzaLocale({ id: 'b1' }))?.id).toBe('b1')
   })
 
   it('LWW sulle bozze', async () => {
-    await archivio.salvaBozzaLocale(bozza('b1', { payload_cifrato: 'NUOVA', updatedAt: '2026-11-02T00:00:00.000Z' }))
-    await archivio.salvaBozzaLocale(bozza('b1', { payload_cifrato: 'VECCHIA', updatedAt: '2026-11-01T00:00:00.000Z' }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b1', payload_cifrato: 'NUOVA', updatedAt: '2026-11-02T00:00:00.000Z' }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b1', payload_cifrato: 'VECCHIA', updatedAt: '2026-11-01T00:00:00.000Z' }))
     expect((await archivio.ottieniBozzaLocale({ id: 'b1' }))?.payload_cifrato).toBe('NUOVA')
   })
 
   it('rimuovere una bozza elimina solo i suoi allegati di tipo bozza', async () => {
-    await archivio.salvaBozzaLocale(bozza('b1'))
-    await archivio.salvaAllegatoLocale(allegato('a1', 'b1', { tipoEntita: 'bozza' }))
-    await archivio.salvaAllegatoLocale(allegato('a2', 'b1', { tipoEntita: 'evento' }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b1' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'b1', tipoEntita: 'bozza' }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a2', idEntita: 'b1', tipoEntita: 'evento' }))
     await archivio.rimuoviBozzaLocale({ id: 'b1' })
     expect(await archivio.ottieniBozzaLocale({ id: 'b1' })).toBeUndefined()
     expect(await archivio.ottieniAllegatoLocale({ id: 'a1' })).toBeUndefined()
@@ -269,14 +288,17 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
   })
 
   it('sincronizza in ordine, svuota la coda e marca le entità come synced', async () => {
-    await archivio.salvaEventoLocale(evento('e1'))
-    await archivio.salvaEventoLocale(evento('e2'))
+    await archivio.salvaEventoLocale(evento({ id: 'e1' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e2' }))
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e2' })
 
     const ordine: string[] = []
-    const esito = await sincronizza(UTENTE, async (v) => {
-      ordine.push(v.entityId)
+    const esito = await sincronizza({
+      idUtente: UTENTE,
+      handler: async (v) => {
+        ordine.push(v.entityId)
+      },
     })
 
     expect(ordine).toEqual(['e1', 'e2'])
@@ -287,13 +309,13 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
 
   it('aggiorna lo stato di sync per ogni tipo di entità', async () => {
     await archivio.salvaBundleChiave(bundleLocale())
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1'))
-    await archivio.salvaBozzaLocale(bozza('b1'))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b1' }))
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'key_bundle', entityId: UTENTE })
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'allegato', entityId: 'a1' })
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'bozza', entityId: 'b1' })
 
-    await sincronizza(UTENTE, async () => {})
+    await sincronizza({ idUtente: UTENTE, handler: async () => {} })
 
     expect((await archivio.ottieniBundleChiave({ idUtente: UTENTE }))?.syncStatus).toBe('synced')
     expect((await archivio.ottieniAllegatoLocale({ id: 'a1' }))?.syncStatus).toBe('synced')
@@ -306,29 +328,32 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
     impostaOnline(false)
     const handler = vi.fn(async () => {})
 
-    const esito = await sincronizza(UTENTE, handler)
+    const esito = await sincronizza({ idUtente: UTENTE, handler })
 
     expect(handler).not.toHaveBeenCalled()
     expect(esito).toEqual({ elaborate: 0, riuscite: 0, fallite: 0, rimanentiInCoda: 2 })
   })
 
   it('ritorno online: la coda accumulata offline viene sincronizzata', async () => {
-    await archivio.salvaEventoLocale(evento('e1'))
+    await archivio.salvaEventoLocale(evento({ id: 'e1' }))
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
     impostaOnline(false)
-    await sincronizza(UTENTE, async () => {})
+    await sincronizza({ idUtente: UTENTE, handler: async () => {} })
     impostaOnline(true)
-    const esito = await sincronizza(UTENTE, async () => {})
+    const esito = await sincronizza({ idUtente: UTENTE, handler: async () => {} })
     expect(esito.riuscite).toBe(1)
     expect(esito.rimanentiInCoda).toBe(0)
   })
 
   it('errore dell’handler: la voce resta, i tentativi crescono e l’entità va in error', async () => {
-    await archivio.salvaEventoLocale(evento('e1'))
+    await archivio.salvaEventoLocale(evento({ id: 'e1' }))
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
 
-    const esito = await sincronizza(UTENTE, async () => {
-      throw new Error('rete assente')
+    const esito = await sincronizza({
+      idUtente: UTENTE,
+      handler: async () => {
+        throw new Error('rete assente')
+      },
     })
 
     expect(esito).toEqual({ elaborate: 1, riuscite: 0, fallite: 1, rimanentiInCoda: 1 })
@@ -341,8 +366,11 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
   it('un errore non blocca le voci successive', async () => {
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e2' })
-    const esito = await sincronizza(UTENTE, async (v) => {
-      if (v.entityId === 'e1') throw new Error('boom')
+    const esito = await sincronizza({
+      idUtente: UTENTE,
+      handler: async (v) => {
+        if (v.entityId === 'e1') throw new Error('boom')
+      },
     })
     expect(esito).toMatchObject({ elaborate: 2, riuscite: 1, fallite: 1, rimanentiInCoda: 1 })
   })
@@ -356,16 +384,16 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
     }
     const t0 = Date.now()
 
-    await sincronizza(UTENTE, fallisce)
+    await sincronizza({ idUtente: UTENTE, handler: fallisce })
     let [voce] = await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })
     expect(voce.nextRetryAt - t0).toBe(2_000)
 
-    await sincronizza(UTENTE, fallisce, true)
+    await sincronizza({ idUtente: UTENTE, handler: fallisce, forzaRetryImmediato: true })
     ;[voce] = await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })
     expect(voce.attempts).toBe(2)
     expect(voce.nextRetryAt - Date.now()).toBe(4_000)
 
-    await sincronizza(UTENTE, fallisce, true)
+    await sincronizza({ idUtente: UTENTE, handler: fallisce, forzaRetryImmediato: true })
     ;[voce] = await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })
     expect(voce.nextRetryAt - Date.now()).toBe(8_000)
   })
@@ -376,7 +404,7 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
       throw new Error('x')
     }
     for (let i = 0; i < 12; i++) {
-      await sincronizza(UTENTE, fallisce, true)
+      await sincronizza({ idUtente: UTENTE, handler: fallisce, forzaRetryImmediato: true })
     }
     const [voce] = await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })
     expect(voce.attempts).toBe(12)
@@ -386,16 +414,19 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
 
   it('le voci con retry futuro vengono saltate, salvo forzaRetryImmediato', async () => {
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
-    await sincronizza(UTENTE, async () => {
-      throw new Error('x')
+    await sincronizza({
+      idUtente: UTENTE,
+      handler: async () => {
+        throw new Error('x')
+      },
     })
 
     const handler = vi.fn(async () => {})
-    const normale = await sincronizza(UTENTE, handler)
+    const normale = await sincronizza({ idUtente: UTENTE, handler })
     expect(handler).not.toHaveBeenCalled()
     expect(normale).toMatchObject({ elaborate: 0, rimanentiInCoda: 1 })
 
-    const forzato = await sincronizza(UTENTE, handler, true)
+    const forzato = await sincronizza({ idUtente: UTENTE, handler, forzaRetryImmediato: true })
     expect(handler).toHaveBeenCalledTimes(1)
     expect(forzato).toMatchObject({ riuscite: 1, rimanentiInCoda: 0 })
   })
@@ -403,8 +434,11 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
   it('l’handler riceve la voce completa', async () => {
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'allegato', entityId: 'a1', operation: 'delete' })
     let ricevuta: VoceSyncQueue | undefined
-    await sincronizza(UTENTE, async (v) => {
-      ricevuta = v
+    await sincronizza({
+      idUtente: UTENTE,
+      handler: async (v) => {
+        ricevuta = v
+      },
     })
     expect(ricevuta).toMatchObject({ idUtente: UTENTE, entityType: 'allegato', entityId: 'a1', operation: 'delete' })
   })
@@ -412,14 +446,14 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
   it('non elabora la coda di altri utenti', async () => {
     await archivio.accodaSincronizzazione({ idUtente: ALTRO_UTENTE, entityType: 'evento', entityId: 'e9' })
     const handler = vi.fn(async () => {})
-    const esito = await sincronizza(UTENTE, handler)
+    const esito = await sincronizza({ idUtente: UTENTE, handler })
     expect(handler).not.toHaveBeenCalled()
     expect(esito.elaborate).toBe(0)
   })
 
   it('sincronizzare una entità già rimossa localmente non lancia errori', async () => {
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'fantasma', operation: 'delete' })
-    const esito = await sincronizza(UTENTE, async () => {})
+    const esito = await sincronizza({ idUtente: UTENTE, handler: async () => {} })
     expect(esito.riuscite).toBe(1)
   })
 })
@@ -440,11 +474,11 @@ describe('ArchivioOfflineLocale — rubrica offline e pulizia', () => {
 
   it('pulisciDatiUtente elimina tutto dell’utente e lascia intatto quello degli altri', async () => {
     await archivio.salvaBundleChiave(bundleLocale())
-    await archivio.salvaBundleChiave(bundleLocale(ALTRO_UTENTE))
-    await archivio.salvaEventoLocale(evento('e1'))
-    await archivio.salvaEventoLocale(evento('e2', { idUtente: ALTRO_UTENTE }))
-    await archivio.salvaAllegatoLocale(allegato('a1', 'e1'))
-    await archivio.salvaBozzaLocale(bozza('b1'))
+    await archivio.salvaBundleChiave(bundleLocale({ idUtente: ALTRO_UTENTE }))
+    await archivio.salvaEventoLocale(evento({ id: 'e1' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e2', idUtente: ALTRO_UTENTE }))
+    await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
+    await archivio.salvaBozzaLocale(bozza({ id: 'b1' }))
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
     await archivio.accodaSincronizzazione({ idUtente: ALTRO_UTENTE, entityType: 'evento', entityId: 'e2' })
 
