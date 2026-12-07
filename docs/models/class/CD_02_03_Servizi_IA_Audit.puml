@@ -69,6 +69,7 @@ package "Riferimenti da Presentazione, Applicativo e Dominio" <<Riferimenti>> {
   class GestoreAccessiSicurezza <<Control>>
   class ClientDecifraturaCDF <<Control>>
   class Notifica <<Entity>>
+  class PreferenzeNotifiche <<Entity>>
   abstract class AccountIstituzionale <<Entity>>
 }
 
@@ -90,8 +91,8 @@ package "Modulo IA di Triage (Stateless / Zero-Retention)" <<ModuloIA>> {
 
 package "Gestione Notifiche" <<Applicativo>> {
   class GestoreNotifiche <<Service>> {
-    + inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica
-    + segnaLetta(idNotifica: String): void
+    + notificaTransizione(t: Transizione): List<EsitoInvio>
+    + inviaNotificaStato(idDestinatario: String, tipo: String, idPratica: String, idTransizione: String): EsitoInvio
   }
 }
 
@@ -166,6 +167,7 @@ GestoreSegnalazione --> GestoreNotifiche : richiede notifica >
 GestorePratiche --> GestoreNotifiche : richiede notifica >
 GestoreNotifiche --> Notifica : crea >
 GestoreNotifiche ..> AccountIstituzionale : legge contatti >
+GestoreNotifiche ..> PreferenzeNotifiche : opt-in e-mail >
 GestoreNotifiche ..> IServizioNotifiche : inoltra >
 
 ' Relazioni Audit Log WORM

@@ -70,6 +70,14 @@ package "Persistenza Dati" <<Persistenza>> {
       + aggiornaDati(): void
     }
 
+    class PreferenzeNotifiche <<Entity>> {
+      - idUtente: String
+      - emailAttiva: Boolean
+      - aggiornataIl: DateTime
+      + attivaEmail(): void
+      + disattivaEmail(): void
+    }
+
     class Cdf <<Entity>> {
       - attivo: Boolean
       + aggiornaDisponibilita(stato: Boolean): void
@@ -226,8 +234,9 @@ package "Persistenza Dati" <<Persistenza>> {
     class Notifica <<Entity>> {
       - id: String
       - tipo: String
+      - idPratica: String
       - messaggioGenerico: String
-      - dataInvio: DateTime
+      - creataIl: DateTime
       - letta: Boolean
       + segnaComeLetta(): void
       + ottieniMessaggio(): String
@@ -257,6 +266,7 @@ package "Persistenza Dati" <<Persistenza>> {
 AccountIstituzionale <|-- Utente
 AccountIstituzionale <|-- Cdf
 AccountIstituzionale --> RuoloSistema
+AccountIstituzionale "1" -- "0..1" PreferenzeNotifiche : imposta >
 
 ' Relazioni Contenuti Cifrati
 Utente "1" *-- "1" Diario
