@@ -179,7 +179,8 @@
     "inputtext",
     "Rlbn",
     "Cifratore",
-    "cifratore"
+    "cifratore",
+    "msdownload"
   ],
   "ignorePaths": [
     "docs/out/**",
