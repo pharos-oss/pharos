@@ -4,6 +4,12 @@ default_stages: [pre-commit]
 fail_fast: true
 
 repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: Controllo segreti e credenziali (Gitleaks)
+
   - repo: https://github.com/commitizen-tools/commitizen
     rev: v4.19.3
     hooks:
@@ -19,7 +25,7 @@ repos:
         args: [--no-progress, --no-summary, --no-must-find-files]
         additional_dependencies:
           - "@cspell/dict-it-it"
-      
+
       - id: cspell
         name: Controllo ortografico messaggio di commit
         stages: [commit-msg]
