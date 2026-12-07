@@ -5,9 +5,9 @@ import type { TrasportoPreferenze } from './preferenzeNotifiche'
 interface RigaNotifica {
   id: string
   tipo: NotificaClient['tipo']
-  id_pratica: string
+  id_pratica: string | null
   messaggio_generico: string
-  creata_il: string
+  data_invio: string
   letta: boolean
 }
 
@@ -16,7 +16,7 @@ const mappa = (r: RigaNotifica): NotificaClient => ({
   tipo: r.tipo,
   idPratica: r.id_pratica,
   messaggioGenerico: r.messaggio_generico,
-  creataIl: r.creata_il,
+  dataInvio: r.data_invio,
   letta: r.letta,
 })
 
@@ -24,9 +24,9 @@ export function trasportoSupabase(db: SupabaseClient, idUtente: string): Traspor
   return {
     async elenca() {
       const { data, error } = await db
-        .from('notifiche')
+        .from('notifica')
         .select('*')
-        .order('creata_il', { ascending: false })
+        .order('data_invio', { ascending: false })
       if (error) throw error
       return (data as RigaNotifica[]).map(mappa)
     },
@@ -35,14 +35,14 @@ export function trasportoSupabase(db: SupabaseClient, idUtente: string): Traspor
         .channel(`notifiche:${idUtente}`)
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'notifiche', filter: `id_destinatario=eq.${idUtente}` },
+          { event: 'INSERT', schema: 'public', table: 'notifica' },
           (p) => onNuova(mappa(p.new as RigaNotifica)),
         )
         .subscribe()
       return () => { void db.removeChannel(canale) }
     },
     async segnaLetta(id) {
-      const { error } = await db.from('notifiche').update({ letta: true }).eq('id', id)
+      const { error } = await db.from('notifica').update({ letta: true }).eq('id', id)
       if (error) throw error
     },
   }

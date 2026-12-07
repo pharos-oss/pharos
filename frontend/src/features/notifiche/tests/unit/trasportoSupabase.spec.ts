@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { preferenzeSupabase, trasportoSupabase } from '../../services/trasportoSupabase'
 
 const riga = {
-  id: 'n1', tipo: 'CHIUSURA', id_pratica: 'p1', messaggio_generico: 'x', creata_il: '2026-12-04T10:00:00Z', letta: false,
+  id: 'n1', tipo: 'CHIUSURA', id_pratica: 'p1', messaggio_generico: 'x', data_invio: '2026-12-04T10:00:00Z', letta: false,
 }
 const comeDb = (d: unknown) => d as SupabaseClient
 
@@ -13,10 +13,10 @@ describe('trasportoSupabase (RF_GU_07)', () => {
     const from = vi.fn(() => ({ select: () => ({ order }) }))
     const elenco = await trasportoSupabase(comeDb({ from }), 'u1').elenca()
 
-    expect(from).toHaveBeenCalledWith('notifiche')
-    expect(order).toHaveBeenCalledWith('creata_il', { ascending: false })
+    expect(from).toHaveBeenCalledWith('notifica')
+    expect(order).toHaveBeenCalledWith('data_invio', { ascending: false })
     expect(elenco).toEqual([
-      { id: 'n1', tipo: 'CHIUSURA', idPratica: 'p1', messaggioGenerico: 'x', creataIl: '2026-12-04T10:00:00Z', letta: false },
+      { id: 'n1', tipo: 'CHIUSURA', idPratica: 'p1', messaggioGenerico: 'x', dataInvio: '2026-12-04T10:00:00Z', letta: false },
     ])
   })
 
@@ -39,7 +39,7 @@ describe('trasportoSupabase (RF_GU_07)', () => {
 
     const annulla = trasportoSupabase(comeDb(db), 'u1').sottoscrivi((n) => ricevute.push(n))
     expect(db.channel).toHaveBeenCalledWith('notifiche:u1')
-    expect(filtro).toMatchObject({ event: 'INSERT', table: 'notifiche', filter: 'id_destinatario=eq.u1' })
+    expect(filtro).toMatchObject({ event: 'INSERT', table: 'notifica' })
 
     callback({ new: riga })
     expect(ricevute).toEqual([expect.objectContaining({ id: 'n1', idPratica: 'p1' })])

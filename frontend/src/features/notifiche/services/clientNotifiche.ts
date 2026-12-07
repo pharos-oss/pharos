@@ -10,10 +10,10 @@ export interface NotificaClient {
     | 'NUOVA_SEGNALAZIONE'
     | 'INTEGRAZIONI_RICEVUTE'
     | 'ITER_INTERROTTO'
-  /** Riferimento opaco alla pratica a cui si riferisce l'avviso. */
-  idPratica: string
+  /** Riferimento opaco alla pratica (assente negli avvisi broadcast al CDF). */
+  idPratica: string | null
   messaggioGenerico: string
-  creataIl: string
+  dataInvio: string
   letta: boolean
 }
 

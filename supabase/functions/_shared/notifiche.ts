@@ -33,7 +33,7 @@ export interface Notifica {
   idPratica: string
   /** Testo generico: MAI contenuto della segnalazione, della nota o delle integrazioni (E2EE). */
   messaggioGenerico: string
-  creataIl: string
+  dataInvio: string
   letta: boolean
 }
 
@@ -79,9 +79,11 @@ export interface Previsione {
   tipo: TipoNotifica
 }
 
-/** Avvisi fissi: dipendono solo dallo stato di arrivo. Gli altri casi hanno una regola a parte (sotto). */
+/**
+ * Avvisi fissi: dipendono solo dallo stato di arrivo. Gli altri casi hanno una regola a parte (sotto).
+ * `INVIATA` non c'è: l'avviso «nuova segnalazione» al CDF lo scrive già `rpc_invia_segnalazione`.
+ */
 const AVVISO_PER_STATO: Partial<Record<StatoPratica, Previsione>> = {
-  INVIATA: { destinatario: 'CDF', tipo: 'NUOVA_SEGNALAZIONE' },
   PRESA_IN_CARICO: { destinatario: 'UTENTE', tipo: 'PRESA_IN_CARICO' },
   IN_ATTESA_INTEGRAZIONI: { destinatario: 'UTENTE', tipo: 'INTEGRAZIONI_RICHIESTE' },
   CHIUSA: { destinatario: 'UTENTE', tipo: 'CHIUSURA' },
@@ -185,7 +187,7 @@ export class GestoreNotifiche {
         tipo,
         idPratica,
         messaggioGenerico: MESSAGGI_IN_APP[tipo],
-        creataIl: (this.#d.adesso ?? (() => new Date()))().toISOString(),
+        dataInvio: (this.#d.adesso ?? (() => new Date()))().toISOString(),
         letta: false,
         chiaveDeduplica: `${idTransizione}:${idDestinatario}:${tipo}`,
       })

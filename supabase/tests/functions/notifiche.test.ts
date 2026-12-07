@@ -42,7 +42,7 @@ function sistema(opz: { email?: string | null; emailGiu?: boolean; repoGiu?: boo
 
 // ---- Chi viene avvisato (STD_01 / RF_GU_07 / issue #94) ----
 const previsioni: [StatoPratica | null, StatoPratica, Partial<Transizione>, string][] = [
-  [null, 'INVIATA', {}, 'CDF:NUOVA_SEGNALAZIONE'],
+  [null, 'INVIATA', {}, ''], // l'avviso al CDF lo scrive già rpc_invia_segnalazione
   ['INVIATA', 'PRESA_IN_CARICO', {}, 'UTENTE:PRESA_IN_CARICO'],
   ['PRESA_IN_CARICO', 'IN_LAVORAZIONE', {}, 'UTENTE:AGGIORNAMENTO'],
   ['IN_LAVORAZIONE', 'IN_ATTESA_INTEGRAZIONI', {}, 'UTENTE:INTEGRAZIONI_RICHIESTE'],
@@ -83,11 +83,17 @@ Deno.test('l’in-app non contiene dati della segnalazione', async () => {
   assertEquals(/esito|nota|\d/.test(s.repo.salvate[0]!.messaggioGenerico), false)
 })
 
-Deno.test('al CDF arriva la notifica di nuova segnalazione', async () => {
+Deno.test('alla creazione nessun avviso dalla funzione: «nuova segnalazione» è già scritta dalla RPC', async () => {
   const s = sistema()
-  await s.gestore.notificaTransizione(t(null, 'INVIATA'))
+  assertEquals(await s.gestore.notificaTransizione(t(null, 'INVIATA')), [])
+  assertEquals(s.repo.salvate.length, 0)
+})
+
+Deno.test('al CDF arriva l’avviso di integrazioni ricevute', async () => {
+  const s = sistema()
+  await s.gestore.notificaTransizione(t('IN_ATTESA_INTEGRAZIONI', 'IN_LAVORAZIONE'))
   assertEquals(s.repo.salvate[0]?.idDestinatario, 'cdf-1')
-  assertEquals(s.repo.salvate[0]?.tipo, 'NUOVA_SEGNALAZIONE')
+  assertEquals(s.repo.salvate[0]?.tipo, 'INTEGRAZIONI_RICEVUTE')
 })
 
 Deno.test('archiviazione per scadenza: nessuna notifica', async () => {

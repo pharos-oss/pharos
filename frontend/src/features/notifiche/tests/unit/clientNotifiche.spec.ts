@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ClientNotifiche, type NotificaClient, type TrasportoNotifiche } from '../../services/clientNotifiche'
 
 const n = (id: string, letta = false): NotificaClient => ({
-  id, tipo: 'AGGIORNAMENTO', idPratica: 'p1', messaggioGenerico: 'x', creataIl: '2026-12-04T10:00:00Z', letta,
+  id, tipo: 'AGGIORNAMENTO', idPratica: 'p1', messaggioGenerico: 'x', dataInvio: '2026-12-04T10:00:00Z', letta,
 })
 
 function finto(iniziali: NotificaClient[] = []) {

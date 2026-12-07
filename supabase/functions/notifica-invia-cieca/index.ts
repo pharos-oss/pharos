@@ -10,6 +10,7 @@ import {
   GestoreNotifiche,
   type RegistroErrori,
   type RepositoryNotifiche,
+  type TipoNotifica,
 } from "../_shared/notifiche.ts";
 
 /**
@@ -20,6 +21,17 @@ import {
  * irraggiungibile non deve bloccare la funzione fino al limite del runtime.
  */
 const TIMEOUT_SMTP_MS = 10_000;
+
+/** `notifica.destinatario_ruolo`: gli avvisi di lavoro vanno al CDF, gli altri all'utente. */
+const RUOLO_DESTINATARIO: Record<TipoNotifica, "UTENTE" | "CDF"> = {
+  PRESA_IN_CARICO: "UTENTE",
+  AGGIORNAMENTO: "UTENTE",
+  INTEGRAZIONI_RICHIESTE: "UTENTE",
+  CHIUSURA: "UTENTE",
+  NUOVA_SEGNALAZIONE: "CDF",
+  INTEGRAZIONI_RICEVUTE: "CDF",
+  ITER_INTERROTTO: "CDF",
+};
 
 function canaleEmailSmtp(): CanaleEmail {
   return {
@@ -51,16 +63,17 @@ export default {
     const repo: RepositoryNotifiche = {
       async salva(n) {
         const riga = {
-          id_destinatario: n.idDestinatario,
+          destinatario_ruolo: RUOLO_DESTINATARIO[n.tipo],
+          destinatario_id: n.idDestinatario,
           tipo: n.tipo,
           id_pratica: n.idPratica,
           messaggio_generico: n.messaggioGenerico,
           chiave_deduplica: n.chiaveDeduplica,
-          creata_il: n.creataIl,
+          data_invio: n.dataInvio,
           letta: n.letta,
         };
         const { data, error } = await db
-          .from("notifiche")
+          .from("notifica")
           .upsert(riga, { onConflict: "chiave_deduplica", ignoreDuplicates: true })
           .select();
         if (error) throw error;
@@ -91,7 +104,7 @@ export default {
 
     const registro: RegistroErrori = {
       async registra(e) {
-        const { error } = await db.from("errori_notifiche").insert(e);
+        const { error } = await db.from("errore_notifica").insert(e);
         if (error) throw error;
       },
     };

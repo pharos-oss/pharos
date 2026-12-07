@@ -236,7 +236,7 @@ package "Persistenza Dati" <<Persistenza>> {
       - tipo: String
       - idPratica: String
       - messaggioGenerico: String
-      - creataIl: DateTime
+      - dataInvio: DateTime
       - letta: Boolean
       + segnaComeLetta(): void
       + ottieniMessaggio(): String
