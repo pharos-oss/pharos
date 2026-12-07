@@ -97,6 +97,8 @@ export interface EventoDiarioSelezionabile {
     nomeFile: string
     mimeType: string
     dimensioneBytes: number
+    storagePath?: string
+    ivContenuto?: string
   }>
 }
 
@@ -143,12 +145,31 @@ export interface RiepilogoSegnalazione {
   informativaPrivacy: string
 }
 
+export interface RiferimentoAllegatoCaricato {
+  id: string
+  bucket: string
+  storagePath: string
+  iv: string
+  versioneAlgoritmo: 'E2EE-AES256GCM-RSAOAEP-SHA256-v1'
+  dekCifrataCdf: string
+  dekCifrataUtente: string | null
+  ivDekUtente: string | null
+  keyVersionId: string
+  dimensioneBytes: number
+}
+
+export interface AllegatoSegnalazioneCifratoMetadata extends RiferimentoAllegatoCaricato {
+  nomeFile: string
+  mimeType: string
+}
+
 export interface RichiestaInvioRemoto {
   idBozza?: string
   payloadCifrato: PayloadCifratoE2EE
   metadatoStatistico: MetadatoStatisticoInvio
   eventiDiarioIds: string[]
   numeroAllegati: number
+  allegatiRiferimenti?: RiferimentoAllegatoCaricato[]
 }
 
 export interface EsitoInvioSegnalazione {
@@ -207,6 +228,20 @@ export interface ArchivioBozzePort {
   eliminaBozzaLocale(parametri: { idUtente: string; idBozza: string }): Promise<void>
 }
 
+export interface CaricamentoAllegatoE2EEPortInput {
+  idUtente: string
+  allegato: AllegatoSegnalazioneInput & { file: Blob }
+  chiavePubblicaCDF: CryptoKey
+  keyVersionId: string
+  includiCopiaUtente?: boolean
+}
+
+export interface CaricatoreAllegatiE2EEPort {
+  cifraECaricaAllegato(
+    input: CaricamentoAllegatoE2EEPortInput
+  ): Promise<RiferimentoAllegatoCaricato>
+}
+
 export interface TrasportoInvioSegnalazionePort {
   invia(richiesta: RichiestaInvioRemoto): Promise<Omit<EsitoInvioSegnalazione, 'bozzaEliminata'>>
 }
@@ -241,13 +276,19 @@ export class ErroreValidazioneSegnalazioneError extends Error {
   }
 }
 
+export type MotivoAllegatoNonConforme =
+  | 'DIMENSIONE_ECCESSIVA'
+  | 'FORMATO_NON_AMMESSO'
+  | 'FILE_VUOTO'
+  | 'FILE_MANCANTE'
+
 export class AllegatoNonConformeError extends Error {
   readonly nomeFile: string
-  readonly motivo: 'DIMENSIONE_ECCESSIVA' | 'FORMATO_NON_AMMESSO' | 'FILE_VUOTO'
+  readonly motivo: MotivoAllegatoNonConforme
 
   constructor(parametri: {
     nomeFile: string
-    motivo: 'DIMENSIONE_ECCESSIVA' | 'FORMATO_NON_AMMESSO' | 'FILE_VUOTO'
+    motivo: MotivoAllegatoNonConforme
     messaggio: string
   }) {
     super(parametri.messaggio)

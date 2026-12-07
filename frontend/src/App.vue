@@ -1,7 +1,66 @@
 <script setup lang="ts">
+import Button from 'primevue/button'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { useSessioneStore } from './core/stores/sessione'
 
+const router = useRouter()
+const sessione = useSessioneStore()
+
+function vaiAPratiche(): void {
+  void router.push('/pratiche')
+}
 </script>
 
 <template>
+  <div class="min-h-screen bg-slate-50 text-slate-900">
+    <a
+      href="#contenuto-principale"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:font-semibold focus:text-slate-900 focus:shadow"
+    >
+      Vai al contenuto principale
+    </a>
 
+    <header class="border-b border-slate-200 bg-white">
+      <nav
+        aria-label="Navigazione principale"
+        class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3"
+      >
+        <div class="flex items-center gap-6">
+          <RouterLink
+            to="/segnalazioni/nuova"
+            class="text-lg font-bold tracking-tight text-slate-900"
+          >
+            Pharos
+          </RouterLink>
+          <RouterLink
+            to="/segnalazioni/nuova"
+            class="text-sm font-medium text-slate-700 hover:text-slate-900"
+          >
+            Nuova segnalazione
+          </RouterLink>
+          <RouterLink
+            to="/pratiche"
+            class="text-sm font-medium text-slate-700 hover:text-slate-900"
+          >
+            Stato pratiche
+          </RouterLink>
+        </div>
+
+        <Button
+          type="button"
+          label="Uscita rapida"
+          severity="danger"
+          size="small"
+          aria-label="Uscita rapida di emergenza (Panic Button)"
+          @click="sessione.attivaPanicButton()"
+        />
+      </nav>
+    </header>
+
+    <div id="contenuto-principale">
+      <RouterView v-slot="{ Component }">
+        <component :is="Component" @vai-a-pratiche="vaiAPratiche" />
+      </RouterView>
+    </div>
+  </div>
 </template>

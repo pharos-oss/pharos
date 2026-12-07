@@ -49,6 +49,42 @@ CREATE TABLE IF NOT EXISTS public.segnalazione (
 
 CREATE INDEX IF NOT EXISTS idx_segnalazione_owner ON public.segnalazione (owner_id, data_invio DESC);
 
+-- 1b. Tabella AllegatoSegnalazione (solo riferimenti opachi Storage + chiavi E2EE; zero nomi file in chiaro)
+CREATE TABLE IF NOT EXISTS public.allegato_segnalazione (
+  id UUID PRIMARY KEY,
+  segnalazione_id UUID NOT NULL REFERENCES public.segnalazione(id) ON DELETE CASCADE,
+  owner_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  bucket TEXT NOT NULL DEFAULT 'allegati-segnalazioni',
+  storage_path TEXT NOT NULL UNIQUE,
+  iv TEXT NOT NULL,
+  versione_algoritmo TEXT NOT NULL DEFAULT 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
+  dek_cifrata_cdf TEXT NOT NULL,
+  dek_cifrata_utente TEXT,
+  iv_dek_utente TEXT,
+  key_version_id TEXT NOT NULL,
+  dimensione_bytes BIGINT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+  CONSTRAINT allegato_segnalazione_bucket_valido CHECK (bucket = 'allegati-segnalazioni'),
+  CONSTRAINT allegato_segnalazione_path_opaco CHECK (
+    storage_path ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.enc$'
+  ),
+  CONSTRAINT allegato_segnalazione_iv_96bit_b64 CHECK (length(iv) = 16),
+  CONSTRAINT allegato_segnalazione_algoritmo_valido CHECK (
+    versione_algoritmo = 'E2EE-AES256GCM-RSAOAEP-SHA256-v1'
+  ),
+  CONSTRAINT allegato_segnalazione_dek_cdf_non_vuota CHECK (length(trim(dek_cifrata_cdf)) > 0),
+  CONSTRAINT allegato_segnalazione_iv_dek_utente_valido CHECK (
+    iv_dek_utente IS NULL OR length(iv_dek_utente) = 16
+  ),
+  CONSTRAINT allegato_segnalazione_key_version_non_vuoto CHECK (length(trim(key_version_id)) > 0),
+  CONSTRAINT allegato_segnalazione_dimensione_valida CHECK (
+    dimensione_bytes > 0 AND dimensione_bytes <= 52428800
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_allegato_segnalazione_segn ON public.allegato_segnalazione (segnalazione_id);
+
 -- 2. Tabella Pratica (ciclo di vita STD_01 + blocco sola lettura su CHIUSA/ARCHIVIATA)
 CREATE TABLE IF NOT EXISTS public.pratica (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -186,6 +222,9 @@ CREATE TRIGGER trg_storico_append_only
 ALTER TABLE public.segnalazione ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.segnalazione FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE public.allegato_segnalazione ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.allegato_segnalazione FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE public.pratica ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pratica FORCE ROW LEVEL SECURITY;
 
@@ -206,6 +245,22 @@ CREATE POLICY segnalazione_select_owner_o_cdf ON public.segnalazione
   USING (
     (owner_id = auth.uid() AND COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'UTENTE')
     OR (stato = 'INVIATA' AND COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'CDF')
+  );
+
+-- AllegatoSegnalazione: lettura solo proprietario UTENTE o CDF su segnalazioni INVIATE; nessuna scrittura diretta
+DROP POLICY IF EXISTS allegato_segnalazione_select_owner_o_cdf ON public.allegato_segnalazione;
+CREATE POLICY allegato_segnalazione_select_owner_o_cdf ON public.allegato_segnalazione
+  FOR SELECT
+  TO authenticated
+  USING (
+    (owner_id = auth.uid() AND COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'UTENTE')
+    OR (
+      COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'CDF'
+      AND EXISTS (
+        SELECT 1 FROM public.segnalazione s
+        WHERE s.id = segnalazione_id AND s.stato = 'INVIATA'
+      )
+    )
   );
 
 -- Pratica: lettura solo proprietario UTENTE o CDF; nessuna scrittura diretta dal client
@@ -271,7 +326,8 @@ CREATE OR REPLACE FUNCTION public.rpc_invia_segnalazione(
   p_key_version_id TEXT,
   p_eventi_diario_ids UUID[] DEFAULT '{}',
   p_numero_allegati INTEGER DEFAULT 0,
-  p_id_bozza UUID DEFAULT NULL
+  p_id_bozza UUID DEFAULT NULL,
+  p_allegati JSONB DEFAULT '[]'::jsonb
 )
 RETURNS TABLE (
   id_segnalazione UUID,
@@ -289,7 +345,33 @@ DECLARE
   v_pratica_id UUID;
   v_codice TEXT;
   v_now TIMESTAMPTZ := now();
+  v_eventi_richiesti INTEGER := 0;
+  v_eventi_posseduti INTEGER := 0;
+  v_allegato JSONB;
+  v_storage_path TEXT;
 BEGIN
+  -- Controllo ownership sugli eventi del diario referenziati (previene IDOR su UUID altrui)
+  IF COALESCE(array_length(p_eventi_diario_ids, 1), 0) > 0
+     AND to_regclass('public.evento_diario') IS NOT NULL THEN
+    SELECT count(DISTINCT req_id) INTO v_eventi_richiesti
+    FROM unnest(p_eventi_diario_ids) AS req_id;
+
+    SELECT count(DISTINCT e.id) INTO v_eventi_posseduti
+    FROM public.evento_diario e
+    WHERE e.id = ANY(p_eventi_diario_ids)
+      AND e.owner_id = p_owner_id;
+
+    IF v_eventi_posseduti <> v_eventi_richiesti THEN
+      RAISE EXCEPTION 'Operazione negata: uno o più eventi del diario non esistono o non appartengono al segnalante.'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  IF p_allegati IS NOT NULL AND jsonb_typeof(p_allegati) <> 'array' THEN
+    RAISE EXCEPTION 'Parametro p_allegati deve essere un array JSON.'
+      USING ERRCODE = '22023';
+  END IF;
+
   v_codice := 'PH-' || to_char(v_now AT TIME ZONE 'UTC', 'YYYY') || '-' ||
     upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
 
@@ -326,6 +408,47 @@ BEGIN
     v_now
   )
   RETURNING id INTO v_segnalazione_id;
+
+  FOR v_allegato IN
+    SELECT value FROM jsonb_array_elements(COALESCE(p_allegati, '[]'::jsonb))
+  LOOP
+    v_storage_path := v_allegato ->> 'storagePath';
+    IF v_storage_path IS NULL OR v_storage_path NOT LIKE (p_owner_id::text || '/%') THEN
+      RAISE EXCEPTION 'Operazione negata: storage_path allegato non appartenente al segnalante.'
+        USING ERRCODE = '42501';
+    END IF;
+
+    INSERT INTO public.allegato_segnalazione (
+      id,
+      segnalazione_id,
+      owner_id,
+      bucket,
+      storage_path,
+      iv,
+      versione_algoritmo,
+      dek_cifrata_cdf,
+      dek_cifrata_utente,
+      iv_dek_utente,
+      key_version_id,
+      dimensione_bytes,
+      created_at
+    )
+    VALUES (
+      (v_allegato ->> 'id')::uuid,
+      v_segnalazione_id,
+      p_owner_id,
+      COALESCE(v_allegato ->> 'bucket', 'allegati-segnalazioni'),
+      v_storage_path,
+      v_allegato ->> 'iv',
+      COALESCE(v_allegato ->> 'versioneAlgoritmo', 'E2EE-AES256GCM-RSAOAEP-SHA256-v1'),
+      v_allegato ->> 'dekCifrataCdf',
+      v_allegato ->> 'dekCifrataUtente',
+      v_allegato ->> 'ivDekUtente',
+      v_allegato ->> 'keyVersionId',
+      (v_allegato ->> 'dimensioneBytes')::bigint,
+      v_now
+    );
+  END LOOP;
 
   INSERT INTO public.pratica (
     codice_pratica,
@@ -397,9 +520,58 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.rpc_invia_segnalazione(
-  UUID, TEXT, TEXT, SMALLINT, SMALLINT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID[], INTEGER, UUID
+  UUID, TEXT, TEXT, SMALLINT, SMALLINT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID[], INTEGER, UUID, JSONB
 ) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION public.rpc_invia_segnalazione(
-  UUID, TEXT, TEXT, SMALLINT, SMALLINT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID[], INTEGER, UUID
+  UUID, TEXT, TEXT, SMALLINT, SMALLINT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, UUID[], INTEGER, UUID, JSONB
 ) TO service_role;
+
+-- 9. Bucket Storage privato per gli allegati E2EE delle segnalazioni (FT_04 / ADR-002 §4.4)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'allegati-segnalazioni',
+  'allegati-segnalazioni',
+  false,
+  52428800,
+  ARRAY['application/octet-stream']
+)
+ON CONFLICT (id) DO UPDATE
+SET
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS allegati_segnalazioni_storage_utente_insert ON storage.objects;
+CREATE POLICY allegati_segnalazioni_storage_utente_insert ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'allegati-segnalazioni'
+    AND COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'UTENTE'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS allegati_segnalazioni_storage_select ON storage.objects;
+CREATE POLICY allegati_segnalazioni_storage_select ON storage.objects
+  FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'allegati-segnalazioni'
+    AND (
+      (
+        COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'UTENTE'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+      )
+      OR (
+        COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'CDF'
+        AND EXISTS (
+          SELECT 1
+          FROM public.allegato_segnalazione a
+          JOIN public.segnalazione s ON s.id = a.segnalazione_id
+          WHERE a.storage_path = name
+            AND s.stato = 'INVIATA'
+        )
+      )
+    )
+  );

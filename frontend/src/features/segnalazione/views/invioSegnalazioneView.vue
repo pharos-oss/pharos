@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Message from 'primevue/message'
+import { useSessioneStore } from '../../../core/stores/sessione'
 import ConfermaInvioCard from '../components/confermaInvioCard.vue'
 import DialogRiepilogoSegnalazione from '../components/dialogRiepilogoSegnalazione.vue'
 import ModuloSegnalazioneForm from '../components/moduloSegnalazioneForm.vue'
+import {
+  caricaChiavePubblicaCdfAttiva,
+  creaGestoreSegnalazioneSupabase,
+} from '../services/adattatoriSegnalazioneSupabase'
 import type { GestoreSegnalazione } from '../services/gestoreSegnalazione'
 import {
   AllegatoNonConformeError,
@@ -18,11 +23,11 @@ import {
 } from '../types/segnalazione'
 
 const props = defineProps<{
-  gestoreSegnalazione: GestoreSegnalazione
-  idUtente: string
-  chiavePubblicaCDF: CryptoKey
-  keyVersionId: string
-  eventiDiario: EventoDiarioSelezionabile[]
+  gestoreSegnalazione?: GestoreSegnalazione
+  idUtente?: string
+  chiavePubblicaCDF?: CryptoKey
+  keyVersionId?: string
+  eventiDiario?: EventoDiarioSelezionabile[]
   moduloIniziale?: DatiModuloSegnalazione
 }>()
 
@@ -30,6 +35,54 @@ const emit = defineEmits<{
   'segnalazione-inviata': [esito: EsitoInvioSegnalazione]
   'vai-a-pratiche': []
 }>()
+
+const sessione = useSessioneStore()
+const composizioneDefault = props.gestoreSegnalazione ? null : creaGestoreSegnalazioneSupabase()
+const gestoreAttivo = computed(
+  () => props.gestoreSegnalazione ?? composizioneDefault!.gestoreSegnalazione
+)
+
+const chiaveCdfCaricata = ref<CryptoKey | null>(null)
+const keyVersionIdCaricata = ref<string | null>(null)
+const eventiDiarioCaricati = ref<EventoDiarioSelezionabile[]>([])
+const avvisoConfigurazione = ref<string | null>(null)
+
+const idUtenteAttivo = computed(() => props.idUtente ?? sessione.idUtente ?? '')
+const chiavePubblicaCdfAttiva = computed(
+  () => props.chiavePubblicaCDF ?? chiaveCdfCaricata.value
+)
+const keyVersionIdAttivo = computed(
+  () => props.keyVersionId ?? keyVersionIdCaricata.value ?? ''
+)
+const eventiDiarioAttivi = computed(
+  () => props.eventiDiario ?? eventiDiarioCaricati.value
+)
+
+onMounted(async () => {
+  if (!props.eventiDiario && composizioneDefault && idUtenteAttivo.value) {
+    try {
+      eventiDiarioCaricati.value = await composizioneDefault.lettoreDiario.ottieniTuttiEventi(
+        idUtenteAttivo.value
+      )
+    } catch {
+      avvisoConfigurazione.value =
+        'Impossibile leggere gli eventi dal diario locale. Puoi comunque descrivere i fatti nel modulo.'
+    }
+  }
+
+  if (!props.chiavePubblicaCDF) {
+    try {
+      const attiva = await caricaChiavePubblicaCdfAttiva()
+      if (attiva) {
+        chiaveCdfCaricata.value = attiva.chiavePubblicaCDF
+        keyVersionIdCaricata.value = attiva.keyVersionId
+      }
+    } catch {
+      avvisoConfigurazione.value =
+        'Chiave pubblica del Consigliere di Fiducia non disponibile o non valida.'
+    }
+  }
+})
 
 function creaModuloVuoto(): DatiModuloSegnalazione {
   return {
@@ -58,9 +111,14 @@ async function onRichiediRiepilogo(): Promise<void> {
   avvisoGlobale.value = null
   messaggioConfermaBozza.value = null
 
+  if (!idUtenteAttivo.value) {
+    avvisoGlobale.value = 'Sessione utente non autenticata: accedi prima di inviare una segnalazione.'
+    return
+  }
+
   try {
-    riepilogo.value = await props.gestoreSegnalazione.preparaRiepilogo({
-      idUtente: props.idUtente,
+    riepilogo.value = await gestoreAttivo.value.preparaRiepilogo({
+      idUtente: idUtenteAttivo.value,
       modulo: modulo.value,
     })
     mostraDialogRiepilogo.value = true
@@ -73,9 +131,14 @@ async function onSalvaBozza(): Promise<void> {
   avvisoGlobale.value = null
   messaggioConfermaBozza.value = null
 
+  if (!idUtenteAttivo.value) {
+    avvisoGlobale.value = 'Sessione utente non autenticata: impossibile salvare la bozza.'
+    return
+  }
+
   try {
-    const bozza = await props.gestoreSegnalazione.salvaBozza({
-      idUtente: props.idUtente,
+    const bozza = await gestoreAttivo.value.salvaBozza({
+      idUtente: idUtenteAttivo.value,
       modulo: modulo.value,
     })
     modulo.value = { ...modulo.value, idBozza: bozza.idBozza }
@@ -87,15 +150,22 @@ async function onSalvaBozza(): Promise<void> {
 }
 
 async function onConfermaInvio(): Promise<void> {
+  if (!idUtenteAttivo.value || !chiavePubblicaCdfAttiva.value || !keyVersionIdAttivo.value) {
+    mostraDialogRiepilogo.value = false
+    avvisoGlobale.value =
+      'Configurazione E2EE o sessione incompleta: verifica autenticazione e chiave pubblica del Consigliere di Fiducia.'
+    return
+  }
+
   inInvio.value = true
   avvisoGlobale.value = null
 
   try {
-    const esito = await props.gestoreSegnalazione.inviaSegnalazione({
-      idUtente: props.idUtente,
+    const esito = await gestoreAttivo.value.inviaSegnalazione({
+      idUtente: idUtenteAttivo.value,
       modulo: modulo.value,
-      chiavePubblicaCDF: props.chiavePubblicaCDF,
-      keyVersionId: props.keyVersionId,
+      chiavePubblicaCDF: chiavePubblicaCdfAttiva.value,
+      keyVersionId: keyVersionIdAttivo.value,
     })
     mostraDialogRiepilogo.value = false
     esitoInvio.value = esito
@@ -158,6 +228,15 @@ function avviaNuovaSegnalazione(): void {
     </header>
 
     <Message
+      v-if="avvisoConfigurazione"
+      severity="warn"
+      role="status"
+      aria-live="polite"
+    >
+      {{ avvisoConfigurazione }}
+    </Message>
+
+    <Message
       v-if="messaggioConfermaBozza"
       severity="success"
       aria-live="polite"
@@ -175,7 +254,7 @@ function avviaNuovaSegnalazione(): void {
     <ModuloSegnalazioneForm
       v-else
       v-model="modulo"
-      :eventi-diario="eventiDiario"
+      :eventi-diario="eventiDiarioAttivi"
       :errori-campi="erroriCampi"
       :avviso-globale="avvisoGlobale"
       :in-invio="inInvio"

@@ -180,7 +180,8 @@
     "Rlbn",
     "Cifratore",
     "cifratore",
-    "msdownload"
+    "msdownload",
+    "Serializzabile"
   ],
   "ignorePaths": [
     "docs/out/**",

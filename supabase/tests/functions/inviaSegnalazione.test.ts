@@ -1,4 +1,5 @@
 import {
+  ErrorePermessoRpcError,
   creaHandlerInviaSegnalazione,
   validaRichiestaInvio,
   type DipendenzeHandlerInvio,
@@ -24,6 +25,21 @@ function bodyValido() {
     },
     eventiDiarioIds: ['eeeeeeee-eeee-4eee-8eee-000000000001'],
     numeroAllegati: 2,
+    allegatiRiferimenti: [
+      {
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001',
+        bucket: 'allegati-segnalazioni',
+        storagePath:
+          '10000000-0000-4000-8000-000000000001/aaaaaaaa-aaaa-4aaa-8aaa-000000000001.enc',
+        iv: 'MTIzNDU2Nzg5MDEy',
+        versioneAlgoritmo: 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
+        dekCifrataCdf: 'ZGVrX2FsbGVnYXRvX2NkZg==',
+        dekCifrataUtente: null,
+        ivDekUtente: null,
+        keyVersionId: 'cdf-key-2026-v1',
+        dimensioneBytes: 2048,
+      },
+    ],
   }
 }
 
@@ -91,10 +107,45 @@ Deno.test('validaRichiestaInvio rifiuta IV di lunghezza errata', () => {
   assertEquals(esito.valido, false)
 })
 
+Deno.test('validaRichiestaInvio rifiuta idBozza non UUID', () => {
+  const esito = validaRichiestaInvio({ ...bodyValido(), idBozza: 'non-un-uuid' })
+  assertEquals(esito.valido, false)
+})
+
+Deno.test('validaRichiestaInvio rifiuta eventiDiarioIds non-array o con UUID non validi', () => {
+  const nonArray = validaRichiestaInvio({
+    ...bodyValido(),
+    eventiDiarioIds: 'eeeeeeee-eeee-4eee-8eee-000000000001',
+  })
+  assertEquals(nonArray.valido, false)
+
+  const uuidErrato = validaRichiestaInvio({
+    ...bodyValido(),
+    eventiDiarioIds: ['non-un-uuid'],
+  })
+  assertEquals(uuidErrato.valido, false)
+})
+
+Deno.test('validaRichiestaInvio rifiuta allegatiRiferimenti con nomeFile in chiaro o path non opaco', () => {
+  const base = bodyValido()
+  const conNomeInChiaro = validaRichiestaInvio({
+    ...base,
+    allegatiRiferimenti: [{ ...base.allegatiRiferimenti[0], nomeFile: 'segreto.pdf' }],
+  })
+  assertEquals(conNomeInChiaro.valido, false)
+
+  const conPathNonOpaco = validaRichiestaInvio({
+    ...base,
+    allegatiRiferimenti: [{ ...base.allegatiRiferimenti[0], storagePath: 'utente/segreto.pdf' }],
+  })
+  assertEquals(conPathNonOpaco.valido, false)
+})
+
 const CASI_ERRORE_HANDLER: ReadonlyArray<{
   nome: string
   statusAtteso: number
   token?: string
+  body?: unknown
   dipendenze?: Partial<DipendenzeHandlerInvio>
 }> = [
   {
@@ -107,6 +158,22 @@ const CASI_ERRORE_HANDLER: ReadonlyArray<{
     token: 'fake-jwt',
     dipendenze: {
       autenticaJwt: async () => ({ id: '20000000-0000-4000-8000-000000000001', ruolo: 'CDF' }),
+    },
+  },
+  {
+    nome: 'handler risponde 400 se eventiDiarioIds o idBozza non sono UUID validi',
+    statusAtteso: 400,
+    token: 'valid-jwt',
+    body: { ...bodyValido(), eventiDiarioIds: ['id-non-valido'] },
+  },
+  {
+    nome: 'handler risponde 403 se la RPC rileva eventi non appartenenti al segnalante',
+    statusAtteso: 403,
+    token: 'valid-jwt',
+    dipendenze: {
+      eseguiRpcInvio: async () => {
+        throw new ErrorePermessoRpcError('Operazione negata.', 403)
+      },
     },
   },
   {
@@ -125,6 +192,7 @@ for (const caso of CASI_ERRORE_HANDLER) {
   Deno.test(caso.nome, async () => {
     const res = await invocaHandler({
       token: caso.token,
+      body: caso.body,
       dipendenze: caso.dipendenze,
     })
     assertEquals(res.status, caso.statusAtteso)

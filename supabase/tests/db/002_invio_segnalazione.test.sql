@@ -5,10 +5,11 @@
 
 BEGIN;
 
-SELECT plan(14);
+SELECT plan(17);
 
 -- 1. Presenza tabelle
 SELECT has_table('public', 'segnalazione', 'Tabella public.segnalazione presente');
+SELECT has_table('public', 'allegato_segnalazione', 'Tabella public.allegato_segnalazione presente');
 SELECT has_table('public', 'pratica', 'Tabella public.pratica presente');
 SELECT has_table('public', 'storico_transizione', 'Tabella public.storico_transizione presente');
 SELECT has_table('public', 'metadato_statistico', 'Tabella public.metadato_statistico presente');
@@ -61,13 +62,60 @@ ON CONFLICT (id) DO NOTHING;
 SELECT ok(
   NOT has_function_privilege(
     'authenticated',
-    'public.rpc_invia_segnalazione(uuid,text,text,smallint,smallint,text,text,text,text,text,text,text,uuid[],integer,uuid)',
+    'public.rpc_invia_segnalazione(uuid,text,text,smallint,smallint,text,text,text,text,text,text,text,uuid[],integer,uuid,jsonb)',
     'EXECUTE'
   ),
   'Il ruolo authenticated non ha EXECUTE su rpc_invia_segnalazione'
 );
 
--- 5. Esecuzione atomica della RPC (come service_role / postgres)
+-- 5. Controllo ownership eventi_diario + persistenza allegati opachi
+INSERT INTO public.diario (id, owner_id, cifrato, key_bundle)
+VALUES (
+  'dddddddd-dddd-4ddd-8ddd-000000000012',
+  'aaaaaaaa-aaaa-4aaa-8aaa-000000000012',
+  true,
+  '{"versione":1,"versione_algoritmo":"AES-256-GCM-v1","copiaUtente":{"dek_wrapped":"x","iv":"MTIzNDU2Nzg5MDEy","salt":"c2FsdA==","iterazioni":600000},"copiaRecovery":{"dek_wrapped":"y","iv":"MTIzNDU2Nzg5MDEy"}}'::jsonb
+)
+ON CONFLICT (owner_id) DO NOTHING;
+
+INSERT INTO public.evento_diario (id, diario_id, owner_id, payload_cifrato, iv, versione_algoritmo)
+VALUES (
+  'eeeeeeee-eeee-4eee-8eee-000000000012',
+  'dddddddd-dddd-4ddd-8ddd-000000000012',
+  'aaaaaaaa-aaaa-4aaa-8aaa-000000000012',
+  'Y2lwaGVy',
+  'MTIzNDU2Nzg5MDEy',
+  'AES-256-GCM-v1'
+)
+ON CONFLICT (id) DO NOTHING;
+
+SELECT throws_ok(
+  $$
+  SELECT * FROM public.rpc_invia_segnalazione(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000011'::uuid,
+    'VIOLENZA_DI_GENERE',
+    'STUDENTE',
+    2026::smallint,
+    12::smallint,
+    'Y2lwaGVydGV4dF9lMmVl',
+    'MTIzNDU2Nzg5MDEy',
+    'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
+    'ZGVrX3dyYXBwZWRfY2Rm',
+    'ZGVrX3dyYXBwZWRfdXRlbnRl',
+    'MjM0NTY3ODkwMTIz',
+    'cdf-key-2026-v1',
+    ARRAY['eeeeeeee-eeee-4eee-8eee-000000000012'::uuid],
+    0,
+    NULL,
+    '[]'::jsonb
+  );
+  $$,
+  '42501',
+  NULL,
+  'rpc_invia_segnalazione rifiuta eventi del diario appartenenti a un altro utente'
+);
+
+-- 5b. Esecuzione atomica della RPC (come service_role / postgres) con allegato opaco
 SELECT ok(
   (
     SELECT codice_pratica LIKE 'PH-%' AND stato = 'INVIATA'
@@ -86,10 +134,17 @@ SELECT ok(
       'cdf-key-2026-v1',
       ARRAY[]::uuid[],
       1,
-      NULL
+      NULL,
+      '[{"id":"99999999-9999-4999-8999-000000000001","bucket":"allegati-segnalazioni","storagePath":"aaaaaaaa-aaaa-4aaa-8aaa-000000000011/99999999-9999-4999-8999-000000000001.enc","iv":"MTIzNDU2Nzg5MDEy","versioneAlgoritmo":"E2EE-AES256GCM-RSAOAEP-SHA256-v1","dekCifrataCdf":"ZGVrX2NkZg==","dekCifrataUtente":null,"ivDekUtente":null,"keyVersionId":"cdf-key-2026-v1","dimensioneBytes":1024}]'::jsonb
     )
   ),
   'rpc_invia_segnalazione crea atomicamente segnalazione, pratica con codice PH-*, storico, metadato e notifica'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.allegato_segnalazione WHERE owner_id = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000011'),
+  1,
+  'rpc_invia_segnalazione registra i riferimenti opachi in public.allegato_segnalazione'
 );
 
 -- 6. Trigger append-only su storico_transizione

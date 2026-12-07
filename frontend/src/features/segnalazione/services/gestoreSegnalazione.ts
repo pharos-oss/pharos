@@ -4,11 +4,15 @@ import {
   validaModuloSegnalazione,
 } from '../domain/gestoreStatoSegnalazione'
 import {
+  AllegatoNonConformeError,
   ErroreValidazioneSegnalazioneError,
   EventiDiarioRimossiError,
   InvioSegnalazioneFallitoError,
+  type AllegatoSegnalazioneCifratoMetadata,
+  type AllegatoSegnalazioneInput,
   type ArchivioBozzePort,
   type BozzaLocaleSalvata,
+  type CaricatoreAllegatiE2EEPort,
   type CifratoreE2EEPort,
   type ComponenteAccademica,
   type DatiModuloSegnalazione,
@@ -19,6 +23,7 @@ import {
   type ParametriInvioSegnalazione,
   type RichiestaInvioRemoto,
   type RiepilogoSegnalazione,
+  type RiferimentoAllegatoCaricato,
   type TipologiaSegnalazione,
   type TrasportoInvioSegnalazionePort,
 } from '../types/segnalazione'
@@ -28,6 +33,7 @@ export const INFORMATIVA_PRIVACY_INVIO =
 
 export interface DipendenzeGestoreSegnalazione {
   cifratore: CifratoreE2EEPort
+  caricatoreAllegati: CaricatoreAllegatiE2EEPort
   lettoreDiario: LettoreDiarioPort
   archivioBozze: ArchivioBozzePort
   trasporto: TrasportoInvioSegnalazionePort
@@ -46,12 +52,7 @@ interface ContenutoSegnalazioneE2EEInChiaro {
     descrizione: string
     allegati: EventoDiarioSelezionabile['allegati']
   }>
-  allegatiAggiuntivi: Array<{
-    id: string
-    nomeFile: string
-    mimeType: string
-    dimensioneBytes: number
-  }>
+  allegatiAggiuntivi: AllegatoSegnalazioneCifratoMetadata[]
   compostaIl: string
 }
 
@@ -127,7 +128,7 @@ export class GestoreSegnalazione {
   async inviaSegnalazione(
     parametri: ParametriInvioSegnalazione
   ): Promise<EsitoInvioSegnalazione> {
-    this.validaPrimaDiProcedere(parametri.modulo)
+    this.validaPrimaDiProcedere(parametri.modulo, { richiediBinariAllegati: true })
     const eventiVerificati = await this.verificaEventiDiarioPresenti({
       idUtente: parametri.idUtente,
       modulo: parametri.modulo,
@@ -136,15 +137,9 @@ export class GestoreSegnalazione {
     const gestoreStato = new GestoreStatoSegnalazione({ statoIniziale: 'BOZZA' })
     gestoreStato.inviaSegnalazione()
 
-    const richiestaRemota = await this.preparaRichiestaRemota({
+    const risposta = await this.eseguiInvioConFallbackBozza({
       parametri,
       eventiVerificati,
-    })
-
-    const risposta = await this.trasmettiConFallbackBozza({
-      idUtente: parametri.idUtente,
-      modulo: parametri.modulo,
-      richiestaRemota,
     })
 
     const bozzaEliminata = await this.eliminaBozzaSePresente({
@@ -158,9 +153,19 @@ export class GestoreSegnalazione {
     }
   }
 
-  private validaPrimaDiProcedere(modulo: DatiModuloSegnalazione): void {
+  private validaPrimaDiProcedere(
+    modulo: DatiModuloSegnalazione,
+    opzioni: { richiediBinariAllegati?: boolean } = {}
+  ): void {
     for (const allegato of modulo.allegatiAggiuntivi) {
       validaAllegatoSegnalazione(allegato)
+      if (opzioni.richiediBinariAllegati && !this.haBinarioValido(allegato)) {
+        throw new AllegatoNonConformeError({
+          nomeFile: allegato.nomeFile,
+          motivo: 'FILE_MANCANTE',
+          messaggio: `Contenuto binario mancante per l'allegato "${allegato.nomeFile}". Seleziona nuovamente il file prima dell'invio.`,
+        })
+      }
     }
 
     const esito = validaModuloSegnalazione(modulo)
@@ -170,6 +175,14 @@ export class GestoreSegnalazione {
         erroriCampi: esito.erroriCampi,
       })
     }
+  }
+
+  private haBinarioValido(
+    allegato: AllegatoSegnalazioneInput
+  ): allegato is AllegatoSegnalazioneInput & { file: Blob } {
+    return typeof Blob !== 'undefined'
+      ? allegato.file instanceof Blob && allegato.file.size > 0
+      : Boolean(allegato.file && allegato.file.size > 0)
   }
 
   private async verificaEventiDiarioPresenti(parametri: {
@@ -199,11 +212,50 @@ export class GestoreSegnalazione {
     return trovati
   }
 
+  private async caricaAllegatiAggiuntiviE2EE(
+    parametri: ParametriInvioSegnalazione
+  ): Promise<AllegatoSegnalazioneCifratoMetadata[]> {
+    const caricati: AllegatoSegnalazioneCifratoMetadata[] = []
+
+    for (const allegato of parametri.modulo.allegatiAggiuntivi) {
+      if (!this.haBinarioValido(allegato)) {
+        throw new AllegatoNonConformeError({
+          nomeFile: allegato.nomeFile,
+          motivo: 'FILE_MANCANTE',
+          messaggio: `Contenuto binario mancante per l'allegato "${allegato.nomeFile}".`,
+        })
+      }
+
+      const riferimento = await this.dipendenze.caricatoreAllegati.cifraECaricaAllegato({
+        idUtente: parametri.idUtente,
+        allegato,
+        chiavePubblicaCDF: parametri.chiavePubblicaCDF,
+        keyVersionId: parametri.keyVersionId,
+        includiCopiaUtente: parametri.includiCopiaUtente ?? true,
+      })
+
+      caricati.push({
+        ...riferimento,
+        nomeFile: allegato.nomeFile,
+        mimeType: allegato.mimeType,
+      })
+    }
+
+    return caricati
+  }
+
+  private estraiRiferimentiOpachi(
+    allegati: AllegatoSegnalazioneCifratoMetadata[]
+  ): RiferimentoAllegatoCaricato[] {
+    return allegati.map(({ nomeFile: _n, mimeType: _m, ...riferimentoOpaco }) => riferimentoOpaco)
+  }
+
   private async preparaRichiestaRemota(input: {
     parametri: ParametriInvioSegnalazione
     eventiVerificati: EventoDiarioSelezionabile[]
+    allegatiCaricati: AllegatoSegnalazioneCifratoMetadata[]
   }): Promise<RichiestaInvioRemoto> {
-    const { parametri, eventiVerificati } = input
+    const { parametri, eventiVerificati, allegatiCaricati } = input
     const now = new Date()
 
     const contenutoInChiaro: ContenutoSegnalazioneE2EEInChiaro = {
@@ -219,12 +271,7 @@ export class GestoreSegnalazione {
         descrizione: e.descrizione,
         allegati: e.allegati,
       })),
-      allegatiAggiuntivi: parametri.modulo.allegatiAggiuntivi.map((a) => ({
-        id: a.id,
-        nomeFile: a.nomeFile,
-        mimeType: a.mimeType,
-        dimensioneBytes: a.dimensioneBytes,
-      })),
+      allegatiAggiuntivi: allegatiCaricati,
       compostaIl: now.toISOString(),
     }
 
@@ -249,25 +296,31 @@ export class GestoreSegnalazione {
       payloadCifrato,
       metadatoStatistico,
       eventiDiarioIds: eventiVerificati.map((e) => e.id),
-      numeroAllegati: allegatiEventi + parametri.modulo.allegatiAggiuntivi.length,
+      numeroAllegati: allegatiEventi + allegatiCaricati.length,
+      allegatiRiferimenti: this.estraiRiferimentiOpachi(allegatiCaricati),
     }
   }
 
-  private async trasmettiConFallbackBozza(input: {
-    idUtente: string
-    modulo: DatiModuloSegnalazione
-    richiestaRemota: RichiestaInvioRemoto
+  private async eseguiInvioConFallbackBozza(input: {
+    parametri: ParametriInvioSegnalazione
+    eventiVerificati: EventoDiarioSelezionabile[]
   }): Promise<Omit<EsitoInvioSegnalazione, 'bozzaEliminata'>> {
     try {
-      return await this.dipendenze.trasporto.invia(input.richiestaRemota)
+      const allegatiCaricati = await this.caricaAllegatiAggiuntiviE2EE(input.parametri)
+      const richiestaRemota = await this.preparaRichiestaRemota({
+        parametri: input.parametri,
+        eventiVerificati: input.eventiVerificati,
+        allegatiCaricati,
+      })
+      return await this.dipendenze.trasporto.invia(richiestaRemota)
     } catch (erroreInvio) {
       let bozzaSalvata = false
-      let idBozza = input.modulo.idBozza
+      let idBozza = input.parametri.modulo.idBozza
 
       try {
         const salvata = await this.dipendenze.archivioBozze.salvaBozzaLocale({
-          idUtente: input.idUtente,
-          modulo: input.modulo,
+          idUtente: input.parametri.idUtente,
+          modulo: input.parametri.modulo,
         })
         bozzaSalvata = true
         idBozza = salvata.idBozza

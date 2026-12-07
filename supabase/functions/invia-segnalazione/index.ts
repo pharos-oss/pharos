@@ -8,6 +8,11 @@ const corsHeaders: Record<string, string> = {
 
 const VERSIONE_ALGORITMO_ATTESA = 'E2EE-AES256GCM-RSAOAEP-SHA256-v1'
 const IV_BASE64_LENGTH = 16
+const BUCKET_ALLEGATI_ATTESO = 'allegati-segnalazioni'
+const MAX_ALLEGATO_BYTES = 52_428_800
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const STORAGE_PATH_OPACO_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.enc$/i
 
 const TIPOLOGIE_VALIDE = new Set([
   'MOLESTIE_SESSUALI',
@@ -37,6 +42,19 @@ const CAMPI_IN_CHIARO_PROIBITI = [
   'allegati',
 ]
 
+export interface AllegatoRiferimentoBody {
+  id: string
+  bucket: string
+  storagePath: string
+  iv: string
+  versioneAlgoritmo: string
+  dekCifrataCdf: string
+  dekCifrataUtente: string | null
+  ivDekUtente: string | null
+  keyVersionId: string
+  dimensioneBytes: number
+}
+
 export interface RichiestaInvioSegnalazioneBody {
   idBozza?: string
   payloadCifrato: {
@@ -56,6 +74,7 @@ export interface RichiestaInvioSegnalazioneBody {
   }
   eventiDiarioIds?: string[]
   numeroAllegati?: number
+  allegatiRiferimenti?: AllegatoRiferimentoBody[]
 }
 
 export interface UtenteAutenticato {
@@ -143,6 +162,14 @@ function isValoreInSet(valore: unknown, ammessi: ReadonlySet<string>): boolean {
   return ammessi.has(valore)
 }
 
+function isUuidValido(valore: unknown): valore is string {
+  return typeof valore === 'string' && UUID_REGEX.test(valore)
+}
+
+function isStoragePathOpaco(valore: unknown): valore is string {
+  return typeof valore === 'string' && STORAGE_PATH_OPACO_REGEX.test(valore)
+}
+
 const REGOLE_PAYLOAD_CIFRATO: ReadonlyArray<RegolaOggetto> = [
   [(p) => isStringaNonVuota(p.payload_cifrato), 'payload_cifrato obbligatorio.'],
   [(p) => isIvBase64Valido(p.iv), 'IV non valido (attesi 96 bit in Base64).'],
@@ -215,6 +242,67 @@ function validaNumeroAllegati(valore: unknown): string | null {
   return 'numeroAllegati deve essere un intero non negativo.'
 }
 
+function validaIdBozza(valore: unknown): string | null {
+  if (valore === undefined || valore === null) {
+    return null
+  }
+  return isUuidValido(valore) ? null : 'idBozza deve essere un UUID valido.'
+}
+
+function validaEventiDiarioIds(valore: unknown): string | null {
+  if (valore === undefined) {
+    return null
+  }
+  if (!Array.isArray(valore)) {
+    return 'eventiDiarioIds deve essere un array di UUID.'
+  }
+  for (const id of valore) {
+    if (!isUuidValido(id)) {
+      return 'Ogni elemento di eventiDiarioIds deve essere un UUID valido.'
+    }
+  }
+  return null
+}
+
+const REGOLE_RIFERIMENTO_ALLEGATO: ReadonlyArray<RegolaOggetto> = [
+  [(a) => !('nomeFile' in a) && !('mimeType' in a), 'Metadati allegato in chiaro non ammessi.'],
+  [(a) => isUuidValido(a.id), 'ID allegato non valido (atteso UUID).'],
+  [(a) => a.bucket === BUCKET_ALLEGATI_ATTESO, 'Bucket allegato non consentito.'],
+  [(a) => isStoragePathOpaco(a.storagePath), 'storagePath allegato non conforme al formato opaco.'],
+  [(a) => isIvBase64Valido(a.iv), 'IV allegato non valido (attesi 96 bit in Base64).'],
+  [
+    (a) => a.versioneAlgoritmo === VERSIONE_ALGORITMO_ATTESA,
+    'Versione algoritmo E2EE allegato non supportata.',
+  ],
+  [(a) => isStringaNonVuota(a.dekCifrataCdf), 'dekCifrataCdf allegato obbligatoria.'],
+  [(a) => isStringaNonVuota(a.keyVersionId), 'keyVersionId allegato obbligatorio.'],
+  [(a) => isIvOpzionaleValido(a.ivDekUtente), 'ivDekUtente allegato non valido.'],
+  [
+    (a) => isInteroNelRange(a.dimensioneBytes, 1, MAX_ALLEGATO_BYTES),
+    'dimensioneBytes allegato non valida (1 byte - 50 MiB).',
+  ],
+]
+
+function validaAllegatiRiferimenti(valore: unknown): string | null {
+  if (valore === undefined) {
+    return null
+  }
+  if (!Array.isArray(valore)) {
+    return 'allegatiRiferimenti deve essere un array.'
+  }
+  for (const item of valore) {
+    const errore = validaOggettoConRegole(
+      item,
+      'Elemento in allegatiRiferimenti non valido.',
+      REGOLE_RIFERIMENTO_ALLEGATO
+    )
+    if (errore) {
+      return errore
+    }
+  }
+  return null
+}
+
 function primaValidazioneFallita(
   controlli: ReadonlyArray<() => string | null>
 ): string | null {
@@ -240,9 +328,12 @@ export function validaRichiestaInvio(
 
   const errore = primaValidazioneFallita([
     () => trovaCampoInChiaroProibito(body),
+    () => validaIdBozza(body.idBozza),
     () => validaPayloadCifrato(body.payloadCifrato),
     () => validaMetadatoStatistico(body.metadatoStatistico),
+    () => validaEventiDiarioIds(body.eventiDiarioIds),
     () => validaNumeroAllegati(body.numeroAllegati),
+    () => validaAllegatiRiferimenti(body.allegatiRiferimenti),
   ])
 
   if (errore) {
@@ -307,6 +398,16 @@ async function leggiEValidaBody(
   return { dati: validazione.dati }
 }
 
+export class ErrorePermessoRpcError extends Error {
+  readonly status: number
+
+  constructor(message: string, status = 403) {
+    super(message)
+    this.name = 'ErrorePermessoRpcError'
+    this.status = status
+  }
+}
+
 async function eseguiInvioSegnalazione(
   utenteId: string,
   dati: RichiestaInvioSegnalazioneBody,
@@ -324,7 +425,10 @@ async function eseguiInvioSegnalazione(
       },
       201
     )
-  } catch {
+  } catch (err) {
+    if (err instanceof ErrorePermessoRpcError) {
+      return rispostaJson({ error: err.message }, err.status)
+    }
     return rispostaJson(
       { error: 'Errore interno durante la registrazione della segnalazione.' },
       500
@@ -373,11 +477,22 @@ function costruisciParametriRpc(ownerId: string, body: RichiestaInvioSegnalazion
     p_eventi_diario_ids: body.eventiDiarioIds ?? [],
     p_numero_allegati: body.numeroAllegati ?? 0,
     p_id_bozza: body.idBozza ?? null,
+    p_allegati: body.allegatiRiferimenti ?? [],
   }
 }
 
 function estraiRisultatoRpc(data: unknown, error: unknown): RisultatoRpcInvio {
   if (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : ''
+    if (code === '42501') {
+      throw new ErrorePermessoRpcError(
+        'Operazione negata: riferimenti non appartenenti al segnalante.',
+        403
+      )
+    }
     throw new Error('RPC rpc_invia_segnalazione fallita.')
   }
   if (!Array.isArray(data) || data.length === 0) {
