@@ -177,7 +177,9 @@
     "spki",
     "dismissable",
     "inputtext",
-    "Rlbn"
+    "Rlbn",
+    "Cifratore",
+    "cifratore"
   ],
   "ignorePaths": [
     "docs/out/**",
