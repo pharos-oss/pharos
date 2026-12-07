@@ -193,7 +193,9 @@
     "proname",
     "datatable",
     "inputtext",
-    "CDF"
+    "CDF",
+    "SQLSTATE",
+    "Rvcm"
 
   ],
   "ignorePaths": [
