@@ -58,39 +58,69 @@ function aggiornaCampo<K extends keyof DatiModuloSegnalazione>(
   })
 }
 
+function generaIdAllegato(nomeFile: string): string {
+  if (typeof crypto === 'undefined') {
+    return `${Date.now()}-${nomeFile}`
+  }
+  return typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${nomeFile}`
+}
+
+function valutaFileSelezionato(file: File): {
+  allegato?: AllegatoSegnalazioneInput
+  errore?: string
+} {
+  const candidato: AllegatoSegnalazioneInput = {
+    id: generaIdAllegato(file.name),
+    nomeFile: file.name,
+    mimeType: file.type,
+    dimensioneBytes: file.size,
+    file,
+  }
+
+  try {
+    validaAllegatoSegnalazione(candidato)
+    return { allegato: candidato }
+  } catch (err) {
+    return {
+      errore: err instanceof Error ? err.message : 'Allegato non conforme.',
+    }
+  }
+}
+
+function classificaFileSelezionati(files: File[]): {
+  validi: AllegatoSegnalazioneInput[]
+  errori: string[]
+} {
+  const validi: AllegatoSegnalazioneInput[] = []
+  const errori: string[] = []
+
+  for (const file of files) {
+    const esito = valutaFileSelezionato(file)
+    if (esito.allegato) {
+      validi.push(esito.allegato)
+    }
+    if (esito.errore) {
+      errori.push(esito.errore)
+    }
+  }
+
+  return { validi, errori }
+}
+
 function onSelezioneFile(evento: Event): void {
   const input = evento.target as HTMLInputElement
-  const files = input.files
-  if (!files || files.length === 0) {
+  const files = input.files ? Array.from(input.files) : []
+  if (files.length === 0) {
     return
   }
 
-  erroreAllegatoLocale.value = null
-  const nuoviAllegati: AllegatoSegnalazioneInput[] = [...props.modelValue.allegatiAggiuntivi]
-  const erroriRilevati: string[] = []
-
-  for (const file of Array.from(files)) {
-    const candidato: AllegatoSegnalazioneInput = {
-      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${file.name}`,
-      nomeFile: file.name,
-      mimeType: file.type,
-      dimensioneBytes: file.size,
-      file,
-    }
-    try {
-      validaAllegatoSegnalazione(candidato)
-      nuoviAllegati.push(candidato)
-    } catch (err) {
-      erroriRilevati.push(err instanceof Error ? err.message : 'Allegato non conforme.')
-    }
-  }
-
-  if (erroriRilevati.length > 0) {
-    erroreAllegatoLocale.value = erroriRilevati.join(' ')
-  }
+  const { validi, errori } = classificaFileSelezionati(files)
+  erroreAllegatoLocale.value = errori.length > 0 ? errori.join(' ') : null
 
   // Mantiene comunque i dati inseriti e gli allegati validi (SC_U_07)
-  aggiornaCampo('allegatiAggiuntivi', nuoviAllegati)
+  aggiornaCampo('allegatiAggiuntivi', [...props.modelValue.allegatiAggiuntivi, ...validi])
   input.value = ''
 }
 

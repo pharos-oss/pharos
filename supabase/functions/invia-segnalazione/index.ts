@@ -79,6 +79,11 @@ export interface DipendenzeHandlerInvio {
   ) => Promise<RisultatoRpcInvio>
 }
 
+type RegolaOggetto = readonly [
+  verifica: (oggetto: Record<string, unknown>) => boolean,
+  errore: string,
+]
+
 export function rispostaJson(payload: unknown, status: number): Response {
   return new Response(JSON.stringify(payload), {
     status,
@@ -87,56 +92,137 @@ export function rispostaJson(payload: unknown, status: number): Response {
 }
 
 function isOggetto(valore: unknown): valore is Record<string, unknown> {
-  return typeof valore === 'object' && valore !== null && !Array.isArray(valore)
+  if (typeof valore !== 'object' || valore === null) {
+    return false
+  }
+  return !Array.isArray(valore)
 }
 
-function validaPayloadCifrato(payload: unknown): string | null {
-  if (!isOggetto(payload)) {
-    return 'Campo payloadCifrato mancante o non valido.'
+function isStringaNonVuota(valore: unknown): boolean {
+  if (typeof valore !== 'string') {
+    return false
   }
-  if (typeof payload.payload_cifrato !== 'string' || payload.payload_cifrato.trim().length === 0) {
-    return 'payload_cifrato obbligatorio.'
+  return valore.trim().length > 0
+}
+
+function isIvBase64Valido(valore: unknown): boolean {
+  if (typeof valore !== 'string') {
+    return false
   }
-  if (typeof payload.iv !== 'string' || payload.iv.length !== IV_BASE64_LENGTH) {
-    return 'IV non valido (attesi 96 bit in Base64).'
+  return valore.length === IV_BASE64_LENGTH
+}
+
+function isIvOpzionaleValido(valore: unknown): boolean {
+  if (valore === null || valore === undefined) {
+    return true
   }
-  if (payload.versione_algoritmo !== VERSIONE_ALGORITMO_ATTESA) {
-    return 'Versione algoritmo E2EE non supportata.'
+  return isIvBase64Valido(valore)
+}
+
+function isInteroNelRange(valore: unknown, min: number, max: number): boolean {
+  if (typeof valore !== 'number' || !Number.isInteger(valore)) {
+    return false
   }
-  if (typeof payload.dek_cifrata_cdf !== 'string' || payload.dek_cifrata_cdf.trim().length === 0) {
-    return 'dek_cifrata_cdf obbligatoria per la cifratura E2EE.'
+  return valore >= min && valore <= max
+}
+
+function isInteroNonNegativoOpzionale(valore: unknown): boolean {
+  if (valore === undefined) {
+    return true
   }
-  if (typeof payload.key_version_id !== 'string' || payload.key_version_id.trim().length === 0) {
-    return 'key_version_id obbligatorio.'
+  if (typeof valore !== 'number' || !Number.isInteger(valore)) {
+    return false
   }
-  if (
-    payload.iv_dek_utente !== null &&
-    payload.iv_dek_utente !== undefined &&
-    (typeof payload.iv_dek_utente !== 'string' || payload.iv_dek_utente.length !== IV_BASE64_LENGTH)
-  ) {
-    return 'iv_dek_utente non valido.'
+  return valore >= 0
+}
+
+function isValoreInSet(valore: unknown, ammessi: ReadonlySet<string>): boolean {
+  if (typeof valore !== 'string') {
+    return false
+  }
+  return ammessi.has(valore)
+}
+
+const REGOLE_PAYLOAD_CIFRATO: ReadonlyArray<RegolaOggetto> = [
+  [(p) => isStringaNonVuota(p.payload_cifrato), 'payload_cifrato obbligatorio.'],
+  [(p) => isIvBase64Valido(p.iv), 'IV non valido (attesi 96 bit in Base64).'],
+  [
+    (p) => p.versione_algoritmo === VERSIONE_ALGORITMO_ATTESA,
+    'Versione algoritmo E2EE non supportata.',
+  ],
+  [
+    (p) => isStringaNonVuota(p.dek_cifrata_cdf),
+    'dek_cifrata_cdf obbligatoria per la cifratura E2EE.',
+  ],
+  [(p) => isStringaNonVuota(p.key_version_id), 'key_version_id obbligatorio.'],
+  [(p) => isIvOpzionaleValido(p.iv_dek_utente), 'iv_dek_utente non valido.'],
+]
+
+const REGOLE_METADATO_STATISTICO: ReadonlyArray<RegolaOggetto> = [
+  [(m) => isValoreInSet(m.tipologia, TIPOLOGIE_VALIDE), 'Tipologia di segnalazione non valida.'],
+  [
+    (m) => isValoreInSet(m.componenteAccademica, COMPONENTI_VALIDE),
+    'Componente accademica non valida.',
+  ],
+  [(m) => isInteroNelRange(m.anno, 2024, 2100), 'Anno metadato statistico non valido.'],
+  [(m) => isInteroNelRange(m.mese, 1, 12), 'Mese metadato statistico non valido.'],
+]
+
+function validaOggettoConRegole(
+  valore: unknown,
+  erroreTipo: string,
+  regole: ReadonlyArray<RegolaOggetto>
+): string | null {
+  if (!isOggetto(valore)) {
+    return erroreTipo
+  }
+  for (const [verifica, errore] of regole) {
+    if (!verifica(valore)) {
+      return errore
+    }
   }
   return null
 }
 
+function validaPayloadCifrato(payload: unknown): string | null {
+  return validaOggettoConRegole(
+    payload,
+    'Campo payloadCifrato mancante o non valido.',
+    REGOLE_PAYLOAD_CIFRATO
+  )
+}
+
 function validaMetadatoStatistico(meta: unknown): string | null {
-  if (!isOggetto(meta)) {
-    return 'Campo metadatoStatistico mancante o non valido.'
+  return validaOggettoConRegole(
+    meta,
+    'Campo metadatoStatistico mancante o non valido.',
+    REGOLE_METADATO_STATISTICO
+  )
+}
+
+function trovaCampoInChiaroProibito(body: Record<string, unknown>): string | null {
+  const trovato = CAMPI_IN_CHIARO_PROIBITI.find((campo) => campo in body)
+  if (!trovato) {
+    return null
   }
-  if (typeof meta.tipologia !== 'string' || !TIPOLOGIE_VALIDE.has(meta.tipologia)) {
-    return 'Tipologia di segnalazione non valida.'
+  return `Campo sensibile in chiaro non ammesso: "${trovato}". Trasmettere solo payload cifrati E2EE.`
+}
+
+function validaNumeroAllegati(valore: unknown): string | null {
+  if (isInteroNonNegativoOpzionale(valore)) {
+    return null
   }
-  if (
-    typeof meta.componenteAccademica !== 'string' ||
-    !COMPONENTI_VALIDE.has(meta.componenteAccademica)
-  ) {
-    return 'Componente accademica non valida.'
-  }
-  if (typeof meta.anno !== 'number' || !Number.isInteger(meta.anno) || meta.anno < 2024 || meta.anno > 2100) {
-    return 'Anno metadato statistico non valido.'
-  }
-  if (typeof meta.mese !== 'number' || !Number.isInteger(meta.mese) || meta.mese < 1 || meta.mese > 12) {
-    return 'Mese metadato statistico non valido.'
+  return 'numeroAllegati deve essere un intero non negativo.'
+}
+
+function primaValidazioneFallita(
+  controlli: ReadonlyArray<() => string | null>
+): string | null {
+  for (const controllo of controlli) {
+    const errore = controllo()
+    if (errore) {
+      return errore
+    }
   }
   return null
 }
@@ -152,35 +238,97 @@ export function validaRichiestaInvio(
     return { valido: false, errore: 'Corpo JSON non valido.' }
   }
 
-  for (const campoProibito of CAMPI_IN_CHIARO_PROIBITI) {
-    if (campoProibito in body) {
-      return {
-        valido: false,
-        errore: `Campo sensibile in chiaro non ammesso: "${campoProibito}". Trasmettere solo payload cifrati E2EE.`,
-      }
-    }
-  }
+  const errore = primaValidazioneFallita([
+    () => trovaCampoInChiaroProibito(body),
+    () => validaPayloadCifrato(body.payloadCifrato),
+    () => validaMetadatoStatistico(body.metadatoStatistico),
+    () => validaNumeroAllegati(body.numeroAllegati),
+  ])
 
-  const errorePayload = validaPayloadCifrato(body.payloadCifrato)
-  if (errorePayload) {
-    return { valido: false, errore: errorePayload }
-  }
-
-  const erroreMeta = validaMetadatoStatistico(body.metadatoStatistico)
-  if (erroreMeta) {
-    return { valido: false, errore: erroreMeta }
-  }
-
-  if (
-    body.numeroAllegati !== undefined &&
-    (typeof body.numeroAllegati !== 'number' || !Number.isInteger(body.numeroAllegati) || body.numeroAllegati < 0)
-  ) {
-    return { valido: false, errore: 'numeroAllegati deve essere un intero non negativo.' }
+  if (errore) {
+    return { valido: false, errore }
   }
 
   return {
     valido: true,
     dati: body as unknown as RichiestaInvioSegnalazioneBody,
+  }
+}
+
+function estraiBearerToken(req: Request): string | null {
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null
+  }
+  return authHeader.slice('Bearer '.length).trim()
+}
+
+async function verificaUtenteAutorizzato(
+  req: Request,
+  autenticaJwt: DipendenzeHandlerInvio['autenticaJwt']
+): Promise<{ utente: UtenteAutenticato } | { errore: Response }> {
+  const token = estraiBearerToken(req)
+  if (token === null) {
+    return { errore: rispostaJson({ error: 'Token di autenticazione mancante.' }, 401) }
+  }
+
+  const utente = await autenticaJwt(token)
+  if (!utente) {
+    return { errore: rispostaJson({ error: 'Sessione non valida o scaduta.' }, 401) }
+  }
+
+  if (utente.ruolo !== 'UTENTE') {
+    return {
+      errore: rispostaJson(
+        { error: 'Operazione riservata esclusivamente al ruolo UTENTE.' },
+        403
+      ),
+    }
+  }
+
+  return { utente }
+}
+
+async function leggiEValidaBody(
+  req: Request
+): Promise<{ dati: RichiestaInvioSegnalazioneBody } | { errore: Response }> {
+  let rawBody: unknown
+  try {
+    rawBody = await req.json()
+  } catch {
+    return { errore: rispostaJson({ error: 'Payload JSON malformato.' }, 400) }
+  }
+
+  const validazione = validaRichiestaInvio(rawBody)
+  if (!validazione.valido) {
+    return { errore: rispostaJson({ error: validazione.errore }, 400) }
+  }
+
+  return { dati: validazione.dati }
+}
+
+async function eseguiInvioSegnalazione(
+  utenteId: string,
+  dati: RichiestaInvioSegnalazioneBody,
+  eseguiRpcInvio: DipendenzeHandlerInvio['eseguiRpcInvio']
+): Promise<Response> {
+  try {
+    const esito = await eseguiRpcInvio(utenteId, dati)
+    return rispostaJson(
+      {
+        idSegnalazione: esito.id_segnalazione,
+        idPratica: esito.id_pratica,
+        codicePratica: esito.codice_pratica,
+        stato: esito.stato,
+        dataInvio: esito.data_invio,
+      },
+      201
+    )
+  } catch {
+    return rispostaJson(
+      { error: 'Errore interno durante la registrazione della segnalazione.' },
+      500
+    )
   }
 }
 
@@ -194,55 +342,48 @@ export function creaHandlerInviaSegnalazione(dipendenze: DipendenzeHandlerInvio)
       return rispostaJson({ error: 'Metodo non consentito. Utilizzare POST.' }, 405)
     }
 
-    const authHeader = req.headers.get('Authorization')
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return rispostaJson({ error: 'Token di autenticazione mancante.' }, 401)
+    const auth = await verificaUtenteAutorizzato(req, dipendenze.autenticaJwt)
+    if ('errore' in auth) {
+      return auth.errore
     }
 
-    const token = authHeader.slice('Bearer '.length).trim()
-    const utente = await dipendenze.autenticaJwt(token)
-    if (!utente) {
-      return rispostaJson({ error: 'Sessione non valida o scaduta.' }, 401)
+    const parsed = await leggiEValidaBody(req)
+    if ('errore' in parsed) {
+      return parsed.errore
     }
 
-    if (utente.ruolo !== 'UTENTE') {
-      return rispostaJson(
-        { error: 'Operazione riservata esclusivamente al ruolo UTENTE.' },
-        403
-      )
-    }
-
-    let rawBody: unknown
-    try {
-      rawBody = await req.json()
-    } catch {
-      return rispostaJson({ error: 'Payload JSON malformato.' }, 400)
-    }
-
-    const validazione = validaRichiestaInvio(rawBody)
-    if (!validazione.valido) {
-      return rispostaJson({ error: validazione.errore }, 400)
-    }
-
-    try {
-      const esito = await dipendenze.eseguiRpcInvio(utente.id, validazione.dati)
-      return rispostaJson(
-        {
-          idSegnalazione: esito.id_segnalazione,
-          idPratica: esito.id_pratica,
-          codicePratica: esito.codice_pratica,
-          stato: esito.stato,
-          dataInvio: esito.data_invio,
-        },
-        201
-      )
-    } catch {
-      return rispostaJson(
-        { error: 'Errore interno durante la registrazione della segnalazione.' },
-        500
-      )
-    }
+    return eseguiInvioSegnalazione(auth.utente.id, parsed.dati, dipendenze.eseguiRpcInvio)
   }
+}
+
+function costruisciParametriRpc(ownerId: string, body: RichiestaInvioSegnalazioneBody) {
+  return {
+    p_owner_id: ownerId,
+    p_tipologia: body.metadatoStatistico.tipologia,
+    p_componente_accademica: body.metadatoStatistico.componenteAccademica,
+    p_anno: body.metadatoStatistico.anno,
+    p_mese: body.metadatoStatistico.mese,
+    p_payload_cifrato: body.payloadCifrato.payload_cifrato,
+    p_iv: body.payloadCifrato.iv,
+    p_versione_algoritmo: body.payloadCifrato.versione_algoritmo,
+    p_dek_cifrata_cdf: body.payloadCifrato.dek_cifrata_cdf,
+    p_dek_cifrata_utente: body.payloadCifrato.dek_cifrata_utente,
+    p_iv_dek_utente: body.payloadCifrato.iv_dek_utente,
+    p_key_version_id: body.payloadCifrato.key_version_id,
+    p_eventi_diario_ids: body.eventiDiarioIds ?? [],
+    p_numero_allegati: body.numeroAllegati ?? 0,
+    p_id_bozza: body.idBozza ?? null,
+  }
+}
+
+function estraiRisultatoRpc(data: unknown, error: unknown): RisultatoRpcInvio {
+  if (error) {
+    throw new Error('RPC rpc_invia_segnalazione fallita.')
+  }
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error('RPC rpc_invia_segnalazione fallita.')
+  }
+  return data[0] as RisultatoRpcInvio
 }
 
 function creaDipendenzeSupabase(): DipendenzeHandlerInvio {
@@ -273,29 +414,11 @@ function creaDipendenzeSupabase(): DipendenzeHandlerInvio {
       ownerId: string,
       body: RichiestaInvioSegnalazioneBody
     ): Promise<RisultatoRpcInvio> {
-      const { data, error } = await adminClient.rpc('rpc_invia_segnalazione', {
-        p_owner_id: ownerId,
-        p_tipologia: body.metadatoStatistico.tipologia,
-        p_componente_accademica: body.metadatoStatistico.componenteAccademica,
-        p_anno: body.metadatoStatistico.anno,
-        p_mese: body.metadatoStatistico.mese,
-        p_payload_cifrato: body.payloadCifrato.payload_cifrato,
-        p_iv: body.payloadCifrato.iv,
-        p_versione_algoritmo: body.payloadCifrato.versione_algoritmo,
-        p_dek_cifrata_cdf: body.payloadCifrato.dek_cifrata_cdf,
-        p_dek_cifrata_utente: body.payloadCifrato.dek_cifrata_utente,
-        p_iv_dek_utente: body.payloadCifrato.iv_dek_utente,
-        p_key_version_id: body.payloadCifrato.key_version_id,
-        p_eventi_diario_ids: body.eventiDiarioIds ?? [],
-        p_numero_allegati: body.numeroAllegati ?? 0,
-        p_id_bozza: body.idBozza ?? null,
-      })
-
-      if (error || !Array.isArray(data) || data.length === 0) {
-        throw new Error('RPC rpc_invia_segnalazione fallita.')
-      }
-
-      return data[0] as RisultatoRpcInvio
+      const { data, error } = await adminClient.rpc(
+        'rpc_invia_segnalazione',
+        costruisciParametriRpc(ownerId, body)
+      )
+      return estraiRisultatoRpc(data, error)
     },
   }
 }

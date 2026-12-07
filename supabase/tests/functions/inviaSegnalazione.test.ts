@@ -29,11 +29,15 @@ function bodyValido() {
 
 function assertEquals(actual: unknown, expected: unknown, msg?: string): void {
   if (actual !== expected) {
-    throw new Error(`${msg ?? 'Asserzione fallita'}: atteso ${String(expected)}, ottenuto ${String(actual)}`)
+    throw new Error(
+      `${msg ?? 'Asserzione fallita'}: atteso ${String(expected)}, ottenuto ${String(actual)}`
+    )
   }
 }
 
-function creaDipendenzeMock(override: Partial<DipendenzeHandlerInvio> = {}): DipendenzeHandlerInvio {
+function creaDipendenzeMock(
+  override: Partial<DipendenzeHandlerInvio> = {}
+): DipendenzeHandlerInvio {
   return {
     autenticaJwt: async () => ({ id: '10000000-0000-4000-8000-000000000001', ruolo: 'UTENTE' }),
     eseguiRpcInvio: async () => ({
@@ -45,6 +49,29 @@ function creaDipendenzeMock(override: Partial<DipendenzeHandlerInvio> = {}): Dip
     }),
     ...override,
   }
+}
+
+function invocaHandler(
+  opzioni: {
+    token?: string
+    body?: unknown
+    dipendenze?: Partial<DipendenzeHandlerInvio>
+  } = {}
+): Promise<Response> {
+  const headers: Record<string, string> = {}
+  if (opzioni.token) {
+    headers.Authorization = `Bearer ${opzioni.token}`
+    headers['Content-Type'] = 'application/json'
+  }
+
+  const handler = creaHandlerInviaSegnalazione(creaDipendenzeMock(opzioni.dipendenze))
+  return handler(
+    new Request('http://localhost/invia-segnalazione', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(opzioni.body ?? bodyValido()),
+    })
+  )
 }
 
 Deno.test('validaRichiestaInvio accetta un payload E2EE conforme', () => {
@@ -64,62 +91,50 @@ Deno.test('validaRichiestaInvio rifiuta IV di lunghezza errata', () => {
   assertEquals(esito.valido, false)
 })
 
-Deno.test('handler risponde 401 se manca il Bearer token', async () => {
-  const handler = creaHandlerInviaSegnalazione(creaDipendenzeMock())
-  const res = await handler(
-    new Request('http://localhost/invia-segnalazione', {
-      method: 'POST',
-      body: JSON.stringify(bodyValido()),
-    })
-  )
-  assertEquals(res.status, 401)
-})
-
-Deno.test('handler risponde 403 se il chiamante ha ruolo CDF (non UTENTE)', async () => {
-  const handler = creaHandlerInviaSegnalazione(
-    creaDipendenzeMock({
+const CASI_ERRORE_HANDLER: ReadonlyArray<{
+  nome: string
+  statusAtteso: number
+  token?: string
+  dipendenze?: Partial<DipendenzeHandlerInvio>
+}> = [
+  {
+    nome: 'handler risponde 401 se manca il Bearer token',
+    statusAtteso: 401,
+  },
+  {
+    nome: 'handler risponde 403 se il chiamante ha ruolo CDF (non UTENTE)',
+    statusAtteso: 403,
+    token: 'fake-jwt',
+    dipendenze: {
       autenticaJwt: async () => ({ id: '20000000-0000-4000-8000-000000000001', ruolo: 'CDF' }),
+    },
+  },
+  {
+    nome: 'handler risponde 500 se la RPC atomica fallisce',
+    statusAtteso: 500,
+    token: 'valid-jwt',
+    dipendenze: {
+      eseguiRpcInvio: async () => {
+        throw new Error('DB error')
+      },
+    },
+  },
+]
+
+for (const caso of CASI_ERRORE_HANDLER) {
+  Deno.test(caso.nome, async () => {
+    const res = await invocaHandler({
+      token: caso.token,
+      dipendenze: caso.dipendenze,
     })
-  )
-  const res = await handler(
-    new Request('http://localhost/invia-segnalazione', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer fake-jwt', 'Content-Type': 'application/json' },
-      body: JSON.stringify(bodyValido()),
-    })
-  )
-  assertEquals(res.status, 403)
-})
+    assertEquals(res.status, caso.statusAtteso)
+  })
+}
 
 Deno.test('handler crea segnalazione + pratica e restituisce 201 con codicePratica', async () => {
-  const handler = creaHandlerInviaSegnalazione(creaDipendenzeMock())
-  const res = await handler(
-    new Request('http://localhost/invia-segnalazione', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer valid-jwt', 'Content-Type': 'application/json' },
-      body: JSON.stringify(bodyValido()),
-    })
-  )
+  const res = await invocaHandler({ token: 'valid-jwt' })
   assertEquals(res.status, 201)
   const json = await res.json()
   assertEquals(json.codicePratica, 'PH-2026-ABCDEF')
   assertEquals(json.stato, 'INVIATA')
-})
-
-Deno.test('handler risponde 500 se la RPC atomica fallisce', async () => {
-  const handler = creaHandlerInviaSegnalazione(
-    creaDipendenzeMock({
-      eseguiRpcInvio: async () => {
-        throw new Error('DB error')
-      },
-    })
-  )
-  const res = await handler(
-    new Request('http://localhost/invia-segnalazione', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer valid-jwt', 'Content-Type': 'application/json' },
-      body: JSON.stringify(bodyValido()),
-    })
-  )
-  assertEquals(res.status, 500)
 })
