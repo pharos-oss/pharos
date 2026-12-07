@@ -6,6 +6,7 @@ import Textarea from 'primevue/textarea';
 import Message from 'primevue/message';
 import { validaAllegato } from '../domain/allegatoValidator';
 import type { GestoreDiario } from '../services/gestoreDiario';
+import type { EventoDiarioInChiaro } from '../types/diario.types';
 
 const props = defineProps<{
   diarioId: string;
@@ -27,59 +28,83 @@ const erroreAllegato = ref<string | null>(null);
 const erroreGenerale = ref<string | null>(null);
 const salvataggioInCorso = ref(false);
 
+function trovaErroreAllegati(files: File[]): string | null {
+  const esitoNonValido = files.map(validaAllegato).find((esito) => !esito.valido);
+  if (!esitoNonValido) return null;
+  return esitoNonValido.errore ?? 'Allegato non conforme.';
+}
+
 function onFileChange(event: Event): void {
   erroreAllegato.value = null;
   const input = event.target as HTMLInputElement;
   const files = input.files ? Array.from(input.files) : [];
+  input.value = '';
 
-  for (const file of files) {
-    const esito = validaAllegato(file);
-    if (!esito.valido) {
-      erroreAllegato.value = esito.errore ?? 'Allegato non conforme.';
-      input.value = '';
-      return;
-    }
+  const errore = trovaErroreAllegati(files);
+  if (errore) {
+    erroreAllegato.value = errore;
+    return;
   }
 
   allegati.value = [...allegati.value, ...files];
-  input.value = '';
 }
 
 function rimuoviAllegato(index: number): void {
   allegati.value.splice(index, 1);
 }
 
+function campiObbligatoriCompilati(): boolean {
+  const campi = [data.value, ora.value, luogo.value.trim(), descrizione.value.trim()];
+  return campi.every((valore) => valore.length > 0);
+}
+
+function costruisciEvento(): EventoDiarioInChiaro {
+  return {
+    data: data.value,
+    ora: ora.value,
+    luogo: luogo.value.trim(),
+    descrizione: descrizione.value.trim(),
+  };
+}
+
+function resetForm(): void {
+  data.value = '';
+  ora.value = '';
+  luogo.value = '';
+  descrizione.value = '';
+  allegati.value = [];
+}
+
+function formattaErrore(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  return 'Errore durante il salvataggio cifrato. Riprova.';
+}
+
+async function eseguiSalvataggio(): Promise<void> {
+  const salvato = await props.gestoreDiario.registraEvento({
+    diarioId: props.diarioId,
+    dekDiario: props.dekDiario,
+    evento: costruisciEvento(),
+    allegati: allegati.value,
+  });
+
+  resetForm();
+  emit('evento-salvato', salvato.id);
+}
+
 async function salvaEvento(): Promise<void> {
   erroreGenerale.value = null;
 
-  if (!data.value || !ora.value || !luogo.value.trim() || !descrizione.value.trim()) {
+  if (!campiObbligatoriCompilati()) {
     erroreGenerale.value = 'Compila tutti i campi obbligatori (data, ora, luogo e descrizione).';
     return;
   }
 
   salvataggioInCorso.value = true;
   try {
-    const salvato = await props.gestoreDiario.registraEvento({
-      diarioId: props.diarioId,
-      dekDiario: props.dekDiario,
-      evento: {
-        data: data.value,
-        ora: ora.value,
-        luogo: luogo.value.trim(),
-        descrizione: descrizione.value.trim(),
-      },
-      allegati: allegati.value,
-    });
-
-    data.value = '';
-    ora.value = '';
-    luogo.value = '';
-    descrizione.value = '';
-    allegati.value = [];
-    emit('evento-salvato', salvato.id);
+    await eseguiSalvataggio();
   } catch (err) {
-    erroreGenerale.value =
-      err instanceof Error ? err.message : 'Errore durante il salvataggio cifrato. Riprova.';
+    erroreGenerale.value = formattaErrore(err);
   } finally {
     salvataggioInCorso.value = false;
   }
