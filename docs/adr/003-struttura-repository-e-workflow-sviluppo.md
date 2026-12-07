@@ -1,13 +1,12 @@
 # ADR-003: Struttura Standardizzata del Repository e Workflow di Sviluppo del Team
 
-- **Stato:** Proposto
+- **Stato:** Approvato
 - **Autori:** Gianmarco Raimondi, Francesco Imbriaco
-- **Data:** 05-12-2026
+- **Data:** 07-12-2026
 - **Riferimenti:**
   - `ADR-002` – Architettura Tecnologica, Sicurezza, Infrastruttura, UI e Strategia di Testing per l'MVP di Pharos
   - `SDD_Pharos` (v1.0)
   - `DPD_Pharos` (v1.0)
-  - `TP_Pharos` (In via di definizione)
 
 ---
 
