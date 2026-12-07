@@ -200,16 +200,13 @@
     "Audita",
     "riprovabile",
     "lmcm",
-<<<<<<< HEAD
     "sottocartella",
     "Validatore",
     "committati",
-    "mappabile"
-=======
+    "mappabile",
     "wrappato",
     "unwrappata"
 
->>>>>>> 535fcbe (feat: Creazione cartelle e file legati alla consultazione dello stato della segnalazione)
   ],
   "ignorePaths": [
     "docs/out/**",
