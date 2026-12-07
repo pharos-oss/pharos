@@ -1,4 +1,4 @@
-// `deno test supabase/functions/`
+// `deno test supabase/tests/functions/`
 import { assertEquals } from 'jsr:@std/assert'
 import {
   GestoreNotifiche,
@@ -9,7 +9,7 @@ import {
   notificheDaInviare,
   type StatoPratica,
   type Transizione,
-} from '../_shared/notifiche.ts'
+} from '../../functions/_shared/notifiche.ts'
 
 const base = { idPratica: 'pratica-123', idUtente: 'utente-1', idCdf: 'cdf-1' }
 const t = (da: StatoPratica | null, a: StatoPratica, extra: Partial<Transizione> = {}, id = 't1'): Transizione => ({

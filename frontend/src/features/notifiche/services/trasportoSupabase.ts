@@ -1,4 +1,3 @@
-// Trasporto reale per ClientNotifiche. Richiede: `cd frontend && npm i @supabase/supabase-js`.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NotificaClient, TrasportoNotifiche } from './clientNotifiche'
 
