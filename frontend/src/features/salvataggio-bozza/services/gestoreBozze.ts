@@ -1,14 +1,28 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { filtraEventiRimossi, validaBozza } from '../domain/bozzaValidator';
 import type {
+  BozzaInChiaro,
   CryptoBozzaProvider,
-  PayloadBozzaCifrato,
   RiepilogoBozza,
   RigaBozzaDb,
   RisultatoRipresaBozza,
   RisultatoSalvataggioBozza,
   SalvaBozzaInput,
 } from '../types/bozza';
+
+interface RecordUpsertBozza {
+  id: string;
+  utente_id: string;
+  stato: 'BOZZA';
+  payload_cifrato: string;
+  iv: string;
+  versione_algoritmo: string;
+  updated_at: string;
+}
+
+interface FiltroBozza {
+  id: string;
+}
 
 export class GestoreBozze {
   constructor(
@@ -26,7 +40,16 @@ export class GestoreBozze {
     const id = input.bozzaId ?? crypto.randomUUID();
     const ultimoSalvataggio = new Date().toISOString();
 
-    await this.eseguiUpsertBozza(id, input.utenteId, cifrato, ultimoSalvataggio);
+    await this.eseguiUpsertBozza({
+      id,
+      utente_id: input.utenteId,
+      stato: 'BOZZA',
+      payload_cifrato: cifrato.payload_cifrato,
+      iv: cifrato.iv,
+      versione_algoritmo: cifrato.versione_algoritmo,
+      updated_at: ultimoSalvataggio,
+    });
+
     return { id, ultimoSalvataggio };
   }
 
@@ -36,12 +59,10 @@ export class GestoreBozze {
   }
 
   async riprendiBozza(bozzaId: string, dekUtente: CryptoKey): Promise<RisultatoRipresaBozza> {
-    const riga = await this.caricaSingolaBozza(bozzaId);
+    const riga = await this.caricaSingolaBozza({ id: bozzaId });
     const bozzaDecifrata = await this.decifraRigaBozza(riga, dekUtente);
 
-    const esistentiIds = await this.recuperaEventiEsistenti(
-      bozzaDecifrata.contenuto.eventiDiarioIds
-    );
+    const esistentiIds = await this.recuperaEventiEsistenti(bozzaDecifrata.contenuto);
     const { validi, rimossi } = filtraEventiRimossi(
       bozzaDecifrata.contenuto.eventiDiarioIds,
       esistentiIds
@@ -68,21 +89,8 @@ export class GestoreBozze {
     }
   }
 
-  private async eseguiUpsertBozza(
-    id: string,
-    utenteId: string,
-    cifrato: PayloadBozzaCifrato,
-    updatedAt: string
-  ): Promise<void> {
-    const { error } = await this.supabase.from('segnalazione').upsert({
-      id,
-      utente_id: utenteId,
-      stato: 'BOZZA',
-      payload_cifrato: cifrato.payload_cifrato,
-      iv: cifrato.iv,
-      versione_algoritmo: cifrato.versione_algoritmo,
-      updated_at: updatedAt,
-    });
+  private async eseguiUpsertBozza(record: RecordUpsertBozza): Promise<void> {
+    const { error } = await this.supabase.from('segnalazione').upsert(record);
 
     if (error) {
       throw new Error(
@@ -105,11 +113,11 @@ export class GestoreBozze {
     return (data ?? []) as RigaBozzaDb[];
   }
 
-  private async caricaSingolaBozza(bozzaId: string): Promise<RigaBozzaDb> {
+  private async caricaSingolaBozza(filtro: FiltroBozza): Promise<RigaBozzaDb> {
     const { data, error } = await this.supabase
       .from('segnalazione')
       .select('id, stato, payload_cifrato, iv, versione_algoritmo, updated_at')
-      .eq('id', bozzaId)
+      .eq('id', filtro.id)
       .eq('stato', 'BOZZA')
       .single();
 
@@ -141,13 +149,13 @@ export class GestoreBozze {
     };
   }
 
-  private async recuperaEventiEsistenti(eventiIds: string[]): Promise<string[]> {
-    if (eventiIds.length === 0) return [];
+  private async recuperaEventiEsistenti(contenuto: BozzaInChiaro): Promise<string[]> {
+    if (contenuto.eventiDiarioIds.length === 0) return [];
 
     const { data, error } = await this.supabase
       .from('evento_diario')
       .select('id')
-      .in('id', eventiIds);
+      .in('id', contenuto.eventiDiarioIds);
 
     if (error) {
       throw new Error('Impossibile verificare gli eventi del diario associati alla bozza.');
