@@ -1,3 +1,4 @@
+import { useSessioneStore } from '../../../core/stores/sessione';
 import {
   AES_GCM_IV_BYTES,
   PBKDF2_MIN_ITERATIONS,
@@ -20,6 +21,7 @@ export type CodiceErroreHsm =
 export interface ParametriErroreHsm {
   codice: CodiceErroreHsm;
   messaggio: string;
+  keyVersionId?: string;
   cause?: unknown;
 }
 
@@ -41,15 +43,25 @@ interface ParametriDerivazioneKekHsm {
 
 export class ErroreCrittografiaHsm extends Error {
   public readonly codice: CodiceErroreHsm;
+  /** Versione di chiave mancante nel keystore sbloccato (solo per VERSIONE_CHIAVE_NON_DISPONIBILE). */
+  public readonly keyVersionId?: string;
 
   constructor(parametri: ParametriErroreHsm) {
     super(parametri.messaggio, { cause: parametri.cause });
     this.name = 'ErroreCrittografiaHsm';
     this.codice = parametri.codice;
+    this.keyVersionId = parametri.keyVersionId;
   }
 }
 
 const MIN_PASSPHRASE_CDF_LENGTH = 20;
+/** Inattività massima, allineata alla sessione applicativa (15 minuti). */
+export const TIMEOUT_INATTIVITA_HSM_MS = 15 * 60 * 1000;
+const AZIONI_SESSIONE_CHE_BLOCCANO_HSM = new Set([
+  'bloccaDiario',
+  'azzeraSessione',
+  'attivaPanicButton',
+]);
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
@@ -94,12 +106,16 @@ async function eseguiOperazioneHsm<T>(parametri: ParametriOperazioneHsm<T>): Pro
  */
 export class ServizioHSMKeystoreLocale implements IServizioHSM {
   private readonly chiaviPrivate = new Map<string, CryptoKey>();
+  private timerInattivita: ReturnType<typeof setTimeout> | null = null;
+  private sessioneCollegata = false;
 
   public isSbloccato(): boolean {
     return this.chiaviPrivate.size > 0;
   }
 
+  /** Azzera le chiavi private in RAM (logout, inattività, Panic Button). */
   public blocca(): void {
+    this.annullaTimerInattivita();
     this.chiaviPrivate.clear();
   }
 
@@ -130,6 +146,9 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
         this.chiaviPrivate.set(keystore.keyVersionId, privateKey);
       },
     });
+
+    this.collegaSessione();
+    this.riavviaTimerInattivita();
   }
 
   public async unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): Promise<CryptoKey> {
@@ -145,9 +164,11 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
       throw new ErroreCrittografiaHsm({
         codice: 'VERSIONE_CHIAVE_NON_DISPONIBILE',
         messaggio: `Versione chiave ${richiesta.keyVersionId} non disponibile nel keystore sbloccato.`,
+        keyVersionId: richiesta.keyVersionId,
       });
     }
 
+    this.riavviaTimerInattivita();
     const subtle = ottieniSubtleCrypto();
     return eseguiOperazioneHsm({
       messaggioErrore: 'Impossibile decifrare la chiave della pratica.',
@@ -167,6 +188,7 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
   public async decifraPayloadJson<T>(
     richiesta: RichiestaDecifraturaPayloadHsm,
   ): Promise<T> {
+    this.riavviaTimerInattivita();
     const subtle = ottieniSubtleCrypto();
     return eseguiOperazioneHsm({
       messaggioErrore: 'Decifratura del contenuto cifrato fallita.',
@@ -180,6 +202,36 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
         return JSON.parse(textDecoder.decode(plaintext)) as T;
       },
     });
+  }
+
+  /**
+   * Collega l'HSM locale al ciclo di vita della sessione: logout, azzeramento sessione e
+   * Panic Button azzerano anche le chiavi CDF, che non devono sopravvivere alla sessione.
+   */
+  private collegaSessione(): void {
+    if (this.sessioneCollegata) return;
+    try {
+      useSessioneStore().$onAction(({ name }) => {
+        if (AZIONI_SESSIONE_CHE_BLOCCANO_HSM.has(name)) this.blocca();
+      }, true);
+      this.sessioneCollegata = true;
+    } catch {
+      // Pinia non attivo (contesti isolati): resta comunque attivo il blocco per inattività.
+    }
+  }
+
+  private riavviaTimerInattivita(): void {
+    this.annullaTimerInattivita();
+    const timer = setTimeout(() => this.blocca(), TIMEOUT_INATTIVITA_HSM_MS);
+    (timer as { unref?: () => void }).unref?.();
+    this.timerInattivita = timer;
+  }
+
+  private annullaTimerInattivita(): void {
+    if (this.timerInattivita !== null) {
+      clearTimeout(this.timerInattivita);
+      this.timerInattivita = null;
+    }
   }
 
   private validaParametriSblocco(credenziali: CredenzialiKeystoreCdf): void {

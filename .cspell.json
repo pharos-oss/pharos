@@ -211,8 +211,13 @@
 >>>>>>> 9c05cb0 (fix: risolto conflitto cspell)
 =======
     "CDF",
+<<<<<<< HEAD
     "Rvcm"
 >>>>>>> 6f02cca (feat: Aggiornamento dei file)
+=======
+    "Rvcm",
+    "SQLSTATE"
+>>>>>>> 1a68b40 (fix: Aggiornamento e correzione di tutti i file, a seguito di modifiche richieste dalla revisione.)
   ],
   "ignorePaths": [
     "docs/out/**",

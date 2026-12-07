@@ -33,7 +33,8 @@ export interface ElencoSegnalazioniCdfRisposta {
 }
 
 /**
- * Payload cifrato restituito dalla RPC auditata `rpc_cdf_consulta_pratica`.
+ * Risposta della RPC auditata `rpc_cdf_consulta_pratica`: descrizione, eventi del diario e
+ * metadati degli allegati sono contenuti nel solo `segnalazione.payload_cifrato` (E2EE).
  */
 export interface PraticaCifrataDto {
   audit_id: number;
@@ -51,24 +52,6 @@ export interface PraticaCifrataDto {
     versione_algoritmo: string;
     data_invio: string;
   };
-  eventi_allegati: Array<{
-    id: string;
-    data_evento: string;
-    ora_evento: string | null;
-    data_inserimento: string;
-    payload_cifrato: string;
-    iv: string;
-    versione_algoritmo: string;
-  }>;
-  allegati: Array<{
-    id: string;
-    evento_diario_id: string | null;
-    storage_object_key: string;
-    dimensione_byte: number;
-    metadati_cifrati: string;
-    iv: string;
-    creato_il: string;
-  }>;
   cronologia_stati: Array<{
     id: string;
     stato: StatoPraticaCodice;
@@ -76,23 +59,22 @@ export interface PraticaCifrataDto {
   }>;
 }
 
+export interface AllegatoDecifrato {
+  id: string;
+  eventoDiarioId: string | null;
+  nomeFile: string;
+  formato: string;
+  dimensioneByte: number;
+}
+
 export interface EventoDiarioDecifrato {
   id: string;
   dataEvento: string;
   oraEvento: string | null;
-  dataInserimento: string;
+  titolo: string | null;
   luogo: string;
   descrizione: string;
-}
-
-export interface AllegatoDecifrato {
-  id: string;
-  eventoDiarioId: string | null;
-  storageObjectKey: string;
-  nomeFile: string;
-  formato: string;
-  dimensioneByte: number;
-  creatoIl: string;
+  allegati: AllegatoDecifrato[];
 }
 
 export interface PraticaDecifrata {

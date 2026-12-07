@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '../../../core/supabase/client';
 import { SubjectOperazioniPratica } from '../domain/PraticaAuditObserver';
+import { etichettaTipologia } from '../domain/etichetteTipologia';
 import { servizioHsmPredefinito } from './ServizioHSMKeystoreLocale';
 import type {
   AllegatoDecifrato,
@@ -31,24 +32,68 @@ export async function invocaEdgeFunctionGet<T>(
   return data;
 }
 
-interface PayloadSegnalazioneInChiaro {
-  descrizione: string;
-  triageIa?: string | null;
+interface AllegatoInChiaro {
+  id: string;
+  nomeFile: string;
+  mimeType: string;
+  dimensioneBytes: number;
 }
 
-interface PayloadEventoInChiaro {
+interface EventoDiarioInChiaro {
+  id: string;
+  dataEvento: string;
+  oraEvento?: string | null;
+  titolo?: string;
   luogo: string;
   descrizione: string;
+  allegati?: AllegatoInChiaro[];
 }
 
-interface PayloadMetadatiAllegatoInChiaro {
-  nomeFile: string;
-  formato: string;
+/**
+ * Contenuto in chiaro della segnalazione cifrata E2EE dal client utente
+ * (`ContenutoSegnalazioneE2EEInChiaro` della feature Segnalazione).
+ */
+interface PayloadSegnalazioneInChiaro {
+  titolo?: string;
+  descrizione: string;
+  triageIa?: string | null;
+  eventiDiario?: EventoDiarioInChiaro[];
+  allegatiAggiuntivi?: AllegatoInChiaro[];
 }
 
 const clientEdgePredefinito: ClientEdgeCdf = {
   invocaGet: invocaEdgeFunctionGet,
 };
+
+function mappaAllegato(
+  allegato: AllegatoInChiaro,
+  eventoDiarioId: string | null,
+): AllegatoDecifrato {
+  return {
+    id: allegato.id,
+    eventoDiarioId,
+    nomeFile: allegato.nomeFile,
+    formato: allegato.mimeType,
+    dimensioneByte: allegato.dimensioneBytes,
+  };
+}
+
+function mappaEvento(evento: EventoDiarioInChiaro): EventoDiarioDecifrato {
+  return {
+    id: evento.id,
+    dataEvento: evento.dataEvento,
+    oraEvento: evento.oraEvento ?? null,
+    titolo: evento.titolo ?? null,
+    luogo: evento.luogo,
+    descrizione: evento.descrizione,
+    allegati: (evento.allegati ?? []).map((a) => mappaAllegato(a, evento.id)),
+  };
+}
+
+function ordinaCronologicamente(eventi: EventoDiarioDecifrato[]): EventoDiarioDecifrato[] {
+  const chiave = (e: EventoDiarioDecifrato) => `${e.dataEvento}T${e.oraEvento ?? '00:00'}`;
+  return [...eventi].sort((a, b) => chiave(a).localeCompare(chiave(b)) || a.id.localeCompare(b.id));
+}
 
 /**
  * Control del sottosistema Gestione CDF (MO_GCDF) — SDD_Pharos / RAD §5.3.2.
@@ -79,11 +124,13 @@ export class GestorePratiche extends SubjectOperazioniPratica {
     }
 
     const pratiche = Array.isArray(risposta.pratiche) ? risposta.pratiche : [];
-    const praticheOrdinate = [...pratiche].sort((a, b) => {
-      if (a.statoCorrente === 'INVIATA' && b.statoCorrente !== 'INVIATA') return -1;
-      if (a.statoCorrente !== 'INVIATA' && b.statoCorrente === 'INVIATA') return 1;
-      return new Date(b.dataRicezione).getTime() - new Date(a.dataRicezione).getTime();
-    });
+    const praticheOrdinate = pratiche
+      .map((p) => ({ ...p, tipologia: etichettaTipologia(p.tipologia) }))
+      .sort((a, b) => {
+        if (a.statoCorrente === 'INVIATA' && b.statoCorrente !== 'INVIATA') return -1;
+        if (a.statoCorrente !== 'INVIATA' && b.statoCorrente === 'INVIATA') return 1;
+        return new Date(b.dataRicezione).getTime() - new Date(a.dataRicezione).getTime();
+      });
 
     await this.notificaOsservatori({
       azione: 'CONSULTAZIONE_ELENCO',
@@ -116,32 +163,38 @@ export class GestorePratiche extends SubjectOperazioniPratica {
     }
   }
 
+  /**
+   * Il server restituisce un solo payload E2EE: descrizione, eventi del diario inclusi e
+   * metadati degli allegati si leggono esclusivamente dopo la decifratura lato CDF.
+   */
   private async decifraPratica(dto: PraticaCifrataDto): Promise<PraticaDecifrata> {
     const dekPratica = await this.servizioHsm.unwrapDekPratica({
       dekCifrataBase64: dto.dek_cifrata_cdf,
       keyVersionId: dto.key_version_id,
     });
 
-    const [segnalazioneChiaro, eventiAllegati, allegati] = await Promise.all([
-      this.servizioHsm.decifraPayloadJson<PayloadSegnalazioneInChiaro>({
-        payloadCifratoBase64: dto.segnalazione.payload_cifrato,
-        ivBase64: dto.segnalazione.iv,
-        dekPratica,
-      }),
-      this.decifraEOrdinaEventi(dto.eventi_allegati, dekPratica),
-      this.decifraAllegati(dto.allegati, dekPratica),
-    ]);
+    const contenuto = await this.servizioHsm.decifraPayloadJson<PayloadSegnalazioneInChiaro>({
+      payloadCifratoBase64: dto.segnalazione.payload_cifrato,
+      ivBase64: dto.segnalazione.iv,
+      dekPratica,
+    });
+
+    const eventiAllegati = ordinaCronologicamente((contenuto.eventiDiario ?? []).map(mappaEvento));
+    const allegati: AllegatoDecifrato[] = [
+      ...eventiAllegati.flatMap((e) => e.allegati),
+      ...(contenuto.allegatiAggiuntivi ?? []).map((a) => mappaAllegato(a, null)),
+    ];
 
     return {
       auditId: dto.audit_id,
       id: dto.id,
       codicePratica: dto.codice_pratica,
-      tipologia: dto.tipologia,
+      tipologia: etichettaTipologia(dto.tipologia),
       dataRicezione: dto.data_ricezione,
       dataInvio: dto.segnalazione.data_invio,
       statoCorrente: dto.stato_corrente,
-      descrizione: segnalazioneChiaro.descrizione,
-      triageIa: segnalazioneChiaro.triageIa ?? null,
+      descrizione: contenuto.descrizione,
+      triageIa: contenuto.triageIa ?? null,
       eventiAllegati,
       allegati,
       cronologiaStati: dto.cronologia_stati.map((s) => ({
@@ -150,60 +203,6 @@ export class GestorePratiche extends SubjectOperazioniPratica {
         dataTransizione: s.data_transizione,
       })),
     };
-  }
-
-  private async decifraEOrdinaEventi(
-    eventi: PraticaCifrataDto['eventi_allegati'],
-    dekPratica: CryptoKey,
-  ): Promise<EventoDiarioDecifrato[]> {
-    const eventiDecifrati = await Promise.all(
-      eventi.map(async (ev) => {
-        const contenuto = await this.servizioHsm.decifraPayloadJson<PayloadEventoInChiaro>({
-          payloadCifratoBase64: ev.payload_cifrato,
-          ivBase64: ev.iv,
-          dekPratica,
-        });
-        return {
-          id: ev.id,
-          dataEvento: ev.data_evento,
-          oraEvento: ev.ora_evento,
-          dataInserimento: ev.data_inserimento,
-          luogo: contenuto.luogo,
-          descrizione: contenuto.descrizione,
-        };
-      }),
-    );
-
-    return eventiDecifrati.sort((a, b) => {
-      const tsA = `${a.dataEvento}T${a.oraEvento ?? '00:00:00'}`;
-      const tsB = `${b.dataEvento}T${b.oraEvento ?? '00:00:00'}`;
-      if (tsA !== tsB) return tsA.localeCompare(tsB);
-      return a.dataInserimento.localeCompare(b.dataInserimento);
-    });
-  }
-
-  private async decifraAllegati(
-    allegati: PraticaCifrataDto['allegati'],
-    dekPratica: CryptoKey,
-  ): Promise<AllegatoDecifrato[]> {
-    return Promise.all(
-      allegati.map(async (all) => {
-        const meta = await this.servizioHsm.decifraPayloadJson<PayloadMetadatiAllegatoInChiaro>({
-          payloadCifratoBase64: all.metadati_cifrati,
-          ivBase64: all.iv,
-          dekPratica,
-        });
-        return {
-          id: all.id,
-          eventoDiarioId: all.evento_diario_id,
-          storageObjectKey: all.storage_object_key,
-          nomeFile: meta.nomeFile,
-          formato: meta.formato,
-          dimensioneByte: all.dimensione_byte,
-          creatoIl: all.creato_il,
-        };
-      }),
-    );
   }
 
   private notificaConsultazione(

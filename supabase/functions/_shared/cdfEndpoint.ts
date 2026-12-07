@@ -14,7 +14,8 @@ export interface ContestoEndpointCdf {
 /**
  * Wrapper condiviso per gli endpoint GET dell'area riservata CDF:
  * gestisce CORS preflight, verifica metodo GET, autenticazione MFA,
- * client service_role, logging tecnico privo di PII e fallback errori 500.
+ * client service_role, logging tecnico privo di PII e fallback errori 500
+ * (registrati nel LogTecnico prima della risposta generica).
  */
 export function creaHandlerGetCdf(
   endpoint: string,
@@ -52,6 +53,7 @@ export function creaHandlerGetCdf(
 
       return await handler({ req, userId: auth.userId, supabaseAdmin, registraEsito });
     } catch {
+      await registraEsito(500);
       return rispostaErroreJson(500, 'ERRORE_INTERNO', 'Errore imprevisto del servizio.');
     }
   };

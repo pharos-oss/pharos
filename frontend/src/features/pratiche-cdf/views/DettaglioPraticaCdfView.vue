@@ -26,12 +26,16 @@ const props = withDefaults(
   defineProps<{
     gestorePratiche?: GestorePratiche;
     servizioHsm?: IServizioHSM;
-    recuperaKeystoreCdf?: () => Promise<KeystoreCifratoCdfDto>;
+    recuperaKeystoreCdf?: (keyVersionId?: string) => Promise<KeystoreCifratoCdfDto>;
   }>(),
   {
     gestorePratiche: () => gestorePratichePredefinito,
     servizioHsm: () => servizioHsmPredefinito,
-    recuperaKeystoreCdf: () => invocaEdgeFunctionGet<KeystoreCifratoCdfDto>('cdf-recupera-keystore'),
+    recuperaKeystoreCdf: (keyVersionId?: string) =>
+      invocaEdgeFunctionGet<KeystoreCifratoCdfDto>(
+        'cdf-recupera-keystore',
+        keyVersionId ? { keyVersionId } : undefined,
+      ),
   },
 );
 
@@ -44,6 +48,8 @@ const errore = ref<string | null>(null);
 const dialogSbloccoVisibile = ref(false);
 const erroreSblocco = ref<string | null>(null);
 const sbloccoInCorso = ref(false);
+/** Versione di chiave da richiedere al keystore quando la pratica usa una chiave storica. */
+const versioneChiaveRichiesta = ref<string | undefined>(undefined);
 
 const CODICI_SBLOCCO_KEYSTORE = new Set([
   'KEYSTORE_NON_SBLOCCATO',
@@ -58,6 +64,7 @@ function gestisciErroreCaricamento(err: unknown): void {
   }
 
   if (CODICI_SBLOCCO_KEYSTORE.has(err.codice)) {
+    versioneChiaveRichiesta.value = err.keyVersionId;
     dialogSbloccoVisibile.value = true;
     errore.value =
       'Chiave privata HSM/KMS non attiva in sessione: sblocca il keystore per decifrare il fascicolo.';
@@ -85,7 +92,7 @@ async function gestisciSbloccoKeystore(passphrase: string): Promise<void> {
   sbloccoInCorso.value = true;
   erroreSblocco.value = null;
   try {
-    const keystore = await props.recuperaKeystoreCdf();
+    const keystore = await props.recuperaKeystoreCdf(versioneChiaveRichiesta.value);
     await props.servizioHsm.sbloccaConPassphrase(keystore, passphrase);
     dialogSbloccoVisibile.value = false;
     await caricaDettaglio();
@@ -119,7 +126,7 @@ onMounted(caricaDettaglio);
 </script>
 
 <template>
-  <main class="mx-auto max-w-5xl space-y-6 px-6 py-8 lg:px-10">
+  <main class="max-w-5xl space-y-6 px-6 py-8 lg:px-10">
     <nav aria-label="Percorso di navigazione" class="text-sm text-[#6d5bb0]">
       <ol class="flex flex-wrap items-center gap-2">
         <li>
@@ -259,12 +266,12 @@ onMounted(caricaDettaglio);
               <i class="pi pi-clock" />
             </span>
             <div>
-              <p class="text-lg font-semibold text-slate-900">{{ evento.luogo }}</p>
+              <p class="text-lg font-semibold text-slate-900">{{ evento.titolo ?? evento.luogo }}</p>
+              <p v-if="evento.titolo" class="text-sm text-slate-600">Luogo: {{ evento.luogo }}</p>
               <p class="text-base text-slate-800">{{ evento.descrizione }}</p>
               <p class="mt-1 text-sm text-slate-500">
                 <time :datetime="evento.dataEvento">{{ formattaDataEstesa(evento.dataEvento) }}</time>
                 <template v-if="evento.oraEvento"> · {{ evento.oraEvento.slice(0, 5) }}</template>
-                · inserito il {{ formattaDataEstesa(evento.dataInserimento) }}
               </p>
             </div>
           </li>

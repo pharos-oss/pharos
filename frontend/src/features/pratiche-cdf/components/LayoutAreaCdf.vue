@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import logoPharos from '../../../assets/logo-pharos-chiaro.png';
 import { RouterLink, useRoute } from 'vue-router';
 import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche';
 
@@ -38,7 +39,13 @@ function isAttiva(nomeRoute: string | null, etichetta: string): boolean {
 <template>
   <div class="flex min-h-screen flex-col bg-[#fdeee8] text-slate-900">
     <header class="flex items-center justify-between bg-[#232f54] px-6 py-4 text-white">
-      <div class="flex items-baseline gap-4">
+      <div class="flex items-center gap-4">
+        <img
+          :src="logoPharos"
+          alt="Logo Pharos"
+          class="h-12 w-auto"
+          data-testid="logo-pharos"
+        />
         <span class="text-2xl font-bold tracking-wider">PHAROS</span>
         <span class="text-sm tracking-widest text-slate-200">Area Consigliere di Fiducia</span>
       </div>

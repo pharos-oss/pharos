@@ -133,6 +133,16 @@ Deno.test('rifiuta un keystore CDF con iterazioni PBKDF2 insufficienti', () => {
   );
 });
 
+Deno.test('rifiuta un keystore CDF con algoritmo o formato non supportato', () => {
+  for (const versione of ['AES-128-GCM+PBKDF2-SHA256-600K', 'AES-256-GCM+PBKDF2-SHA512-600K', 'PBKDF2-600000']) {
+    assertThrows(
+      () => mappaKeystoreDto(creaKeystoreRpc(versione)),
+      Error,
+      'non supportato',
+    );
+  }
+});
+
 Deno.test('la dashboard CDF gestisce un elenco vuoto con KPI a zero', () => {
   const risposta = creaRispostaElencoCdf([], 2026);
 

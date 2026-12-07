@@ -62,7 +62,7 @@ onMounted(caricaDashboard);
 </script>
 
 <template>
-  <main class="mx-auto max-w-7xl space-y-6 px-6 py-8 lg:px-10">
+  <main class="max-w-7xl space-y-6 px-6 py-8 lg:px-10">
     <header class="space-y-1">
       <h1 class="text-4xl font-bold text-[#232f54]">Dashboard Segnalazioni</h1>
       <p class="text-lg text-slate-700">Panoramica delle segnalazioni ricevute e in gestione.</p>
@@ -75,6 +75,7 @@ onMounted(caricaDashboard);
     <RiepilogoKpiPraticheCard :kpi="kpi" :nuove-ultima-settimana="nuoveUltimaSettimana" />
 
     <TabellaSegnalazioniCdf
+      v-if="!erroreCaricamento"
       :pratiche="pratiche"
       :caricamento="caricamento"
       @apri-pratica="apriDettaglioPratica"

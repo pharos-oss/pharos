@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AES_GCM_IV_BYTES,
   PBKDF2_MIN_ITERATIONS,
@@ -7,12 +8,14 @@ import {
   VERSIONE_ALGORITMO_E2EE,
   bytesToBase64,
 } from '../../../../core/crypto/gestoreCifraturaClient';
+import { useSessioneStore } from '../../../../core/stores/sessione';
 import type { PraticaObserver } from '../../domain/PraticaAuditObserver';
 import { ottieniStatoPratica } from '../../domain/StatoPraticaState';
 import { GestorePratiche, type ClientEdgeCdf } from '../../services/GestorePratiche';
 import {
   ErroreCrittografiaHsm,
   ServizioHSMKeystoreLocale,
+  TIMEOUT_INATTIVITA_HSM_MS,
 } from '../../services/ServizioHSMKeystoreLocale';
 import type { PraticaCifrataDto } from '../../types/pratica';
 
@@ -93,7 +96,7 @@ function creaDtoPraticaBase(overrides: Partial<PraticaCifrataDto> = {}): Pratica
     audit_id: 901,
     id: '11111111-1111-4111-8111-111111111111',
     codice_pratica: '#SGN-2026-0048',
-    tipologia: 'Molestia morale',
+    tipologia: 'MOLESTIE_MORALI_MOBBING',
     data_ricezione: '2026-11-16T10:00:00Z',
     stato_corrente: 'INVIATA',
     dek_cifrata_cdf: 'dGVzdA==',
@@ -105,25 +108,53 @@ function creaDtoPraticaBase(overrides: Partial<PraticaCifrataDto> = {}): Pratica
       versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
       data_invio: '2026-11-16T10:00:00Z',
     },
-    eventi_allegati: [],
-    allegati: [],
     cronologia_stati: [],
     ...overrides,
+  };
+}
+
+/** Contenuto in chiaro della segnalazione, come composto dal client utente (E2EE). */
+function creaContenutoSegnalazioneTest() {
+  return {
+    descrizione: 'Testo riservato segnalazione',
+    eventiDiario: [
+      {
+        id: 'ev-2',
+        dataEvento: '2026-10-22',
+        oraEvento: '14:00',
+        titolo: 'Esclusione dalle attività',
+        luogo: 'Aula A3',
+        descrizione: 'Secondo episodio',
+        allegati: [
+          { id: 'all-1', nomeFile: 'email.pdf', mimeType: 'application/pdf', dimensioneBytes: 2048 },
+        ],
+      },
+      {
+        id: 'ev-1',
+        dataEvento: '2026-10-15',
+        oraEvento: '10:30',
+        luogo: 'Laboratorio',
+        descrizione: 'Primo episodio',
+        allegati: [],
+      },
+    ],
+    allegatiAggiuntivi: [
+      { id: 'all-2', nomeFile: 'chat.png', mimeType: 'image/png', dimensioneBytes: 4096 },
+    ],
   };
 }
 
 async function creaDtoPraticaCifrataTest(
   publicKey: CryptoKey,
   keyVersionId: string,
+  contenuto: object = creaContenutoSegnalazioneTest(),
 ): Promise<PraticaCifrataDto> {
   const dekPratica = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, [
     'encrypt',
     'decrypt',
   ]);
   const wrappedDek = await crypto.subtle.wrapKey('raw', dekPratica, publicKey, { name: 'RSA-OAEP' });
-  const segCifrata = await cifraJsonAesGcm({ descrizione: 'Testo riservato segnalazione' }, dekPratica);
-  const ev2Cifrato = await cifraJsonAesGcm({ luogo: 'Aula A3', descrizione: 'Secondo episodio' }, dekPratica);
-  const ev1Cifrato = await cifraJsonAesGcm({ luogo: 'Laboratorio', descrizione: 'Primo episodio' }, dekPratica);
+  const segCifrata = await cifraJsonAesGcm(contenuto, dekPratica);
 
   return creaDtoPraticaBase({
     dek_cifrata_cdf: arrayBufferToBase64(wrappedDek),
@@ -134,24 +165,6 @@ async function creaDtoPraticaCifrataTest(
       versione_algoritmo: VERSIONE_ALGORITMO_E2EE,
       data_invio: '2026-11-16T10:00:00Z',
     },
-    eventi_allegati: [
-      {
-        id: 'ev-2',
-        data_evento: '2026-10-22',
-        ora_evento: '14:00:00',
-        data_inserimento: '2026-10-22T18:00:00Z',
-        ...ev2Cifrato,
-        versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
-      },
-      {
-        id: 'ev-1',
-        data_evento: '2026-10-15',
-        ora_evento: '10:30:00',
-        data_inserimento: '2026-10-15T12:00:00Z',
-        ...ev1Cifrato,
-        versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
-      },
-    ],
   });
 }
 
@@ -187,7 +200,12 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     const pratica = await gestore.ottieniDettPratica(dtoMock.id);
 
     expect(pratica.descrizione).toBe('Testo riservato segnalazione');
+    expect(pratica.tipologia).toBe('Molestie morali / Mobbing');
     expect(pratica.eventiAllegati.map((e) => e.id)).toEqual(['ev-1', 'ev-2']);
+    expect(pratica.eventiAllegati[1].titolo).toBe('Esclusione dalle attività');
+    expect(pratica.allegati.map((a) => a.id)).toEqual(['all-1', 'all-2']);
+    expect(pratica.allegati[0].eventoDiarioId).toBe('ev-2');
+    expect(pratica.allegati[1].eventoDiarioId).toBeNull();
     expect(observer.aggiorna).toHaveBeenCalledWith(
       expect.objectContaining({
         idPratica: dtoMock.id,
@@ -311,9 +329,9 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const keyVersionId = 'cdf-key-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
-    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
-    dto.eventi_allegati = [];
-    dto.allegati = [];
+    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId, {
+      descrizione: 'Testo riservato segnalazione',
+    });
 
     const hsm = new ServizioHSMKeystoreLocale();
     await hsm.sbloccaConPassphrase(keystore, passphrase);
@@ -343,6 +361,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
 
     await expect(gestore.ottieniDettPratica(dto.id)).rejects.toMatchObject({
       codice: 'VERSIONE_CHIAVE_NON_DISPONIBILE',
+      keyVersionId: 'cdf-key-v2',
     });
   });
 
@@ -390,5 +409,73 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
 
     await expect(gestore.ottieniDettPratica('')).rejects.toThrow(/mancante/i);
     expect(edgeClient.invocaGet).not.toHaveBeenCalled();
+  });
+
+  it('mostra come testo la tipologia sconosciuta senza interrompere l\'elenco', async () => {
+    const edgeClient: ClientEdgeCdf = {
+      invocaGet: vi.fn().mockResolvedValue({
+        pratiche: [
+          {
+            id: 'p-1',
+            codicePratica: '#SGN-2026-0001',
+            tipologia: 'STALKING',
+            dataRicezione: '2026-11-01T10:00:00Z',
+            statoCorrente: 'INVIATA',
+            keyVersionId: 'v1',
+            numeroEventiAllegati: 0,
+          },
+          {
+            id: 'p-2',
+            codicePratica: '#SGN-2026-0002',
+            tipologia: 'NUOVO_CODICE',
+            dataRicezione: '2026-11-02T10:00:00Z',
+            statoCorrente: 'CHIUSA',
+            keyVersionId: 'v1',
+            numeroEventiAllegati: 0,
+          },
+        ],
+        kpi: {
+          nuoveDaPrendereInCarico: 1,
+          inLavorazione: 0,
+          inAttesaIntegrazioni: 0,
+          chiuseAnnoCorrente: 1,
+        },
+      }),
+    };
+    const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
+
+    const risultato = await gestore.ottieniElencoSegnalazioni();
+
+    expect(risultato.pratiche.map((p) => p.tipologia)).toEqual(['Stalking', 'NUOVO_CODICE']);
+  });
+});
+
+describe('ServizioHSMKeystoreLocale: ciclo di vita della chiave privata CDF', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('azzera la chiave privata quando la sessione viene azzerata (logout)', async () => {
+    setActivePinia(createPinia());
+    const { keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, 'cdf-key-v1');
+    const hsm = new ServizioHSMKeystoreLocale();
+    await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
+    expect(hsm.isSbloccato()).toBe(true);
+
+    useSessioneStore().azzeraSessione();
+
+    expect(hsm.isSbloccato()).toBe(false);
+  });
+
+  it('azzera la chiave privata dopo il timeout di inattività', async () => {
+    vi.useFakeTimers();
+    const { keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, 'cdf-key-v1');
+    const hsm = new ServizioHSMKeystoreLocale();
+    await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
+    expect(hsm.isSbloccato()).toBe(true);
+
+    vi.advanceTimersByTime(TIMEOUT_INATTIVITA_HSM_MS + 1);
+
+    expect(hsm.isSbloccato()).toBe(false);
   });
 });
