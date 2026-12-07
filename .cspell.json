@@ -181,7 +181,9 @@
     "Cifratore",
     "cifratore",
     "msdownload",
-    "Serializzabile"
+    "Serializzabile",
+    "Nodemailer",
+    "EDNS"
   ],
   "ignorePaths": [
     "docs/out/**",
