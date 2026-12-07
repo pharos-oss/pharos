@@ -65,10 +65,17 @@ package "Livello Presentazione" <<Presentazione>> {
     }
 
     class GestoreCifraturaClient <<Control>> {
-      + cifraLocaleAES(dati: String): Byte[]
-      + decifraLocaleAES(payload: Byte[]): String
-      + cifraE2EE(dati: String, chiavePubCDF: Key): Byte[]
-      + gestisciRecoveryKey(): void
+      + isSbloccato(): Boolean
+      + blocca(): void
+      + inizializzaChiaveDiario(opzioni: OpzioniInizializzazioneChiave): RisultatoInizializzazioneChiave
+      + sbloccaConPassphrase(credenziali: CredenzialiSbloccoPassphrase): void
+      + gestisciRecoveryKey(richiesta: RichiestaRecoveryKey): BundleChiaveDiario
+      + cifraLocaleAES(dati: String): PayloadCifratoAES
+      + decifraLocaleAES(payload: PayloadCifratoAES): String
+      + cifraAllegatoLocaleAES(datiBinari: Byte[]): AllegatoCifratoAES
+      + decifraAllegatoLocaleAES(allegato: AllegatoCifratoAES): Byte[]
+      + importaChiavePubblicaCDF(spki: String): Key
+      + cifraE2EE(richiesta: RichiestaCifraturaE2EE): PayloadCifratoE2EE
     }
 
     class RedattoreOnDevice <<Control>> {
@@ -78,14 +85,80 @@ package "Livello Presentazione" <<Presentazione>> {
     }
 
     class ArchivioOfflineLocale <<Service>> {
-      + salvaEventoLocale(payloadCifrato: Byte[]): void
+      + salvaBundleChiave(record: RecordBundleChiaveLocale): void
+      + ottieniBundleChiave(filtro: RiferimentoUtente): RecordBundleChiaveLocale
+      + salvaEventoLocale(record: RecordEventoDiarioCifrato): void
+      + ottieniEventoLocale(riferimento: RiferimentoRecord): RecordEventoDiarioCifrato
+      + ottieniEventiLocale(filtro: RiferimentoUtente): List<RecordEventoDiarioCifrato>
+      + rimuoviEventoLocale(riferimento: RiferimentoRecord): void
+      + salvaAllegatoLocale(record: RecordAllegatoCifrato): void
+      + ottieniAllegatoLocale(riferimento: RiferimentoRecord): RecordAllegatoCifrato
+      + ottieniAllegatiPerEntita(filtro: FiltroAllegatiEntita): List<RecordAllegatoCifrato>
+      + rimuoviAllegatoLocale(riferimento: RiferimentoRecord): void
+      + salvaBozzaLocale(record: RecordBozzaCifrata): void
+      + ottieniBozzaLocale(riferimento: RiferimentoRecord): RecordBozzaCifrata
+      + ottieniBozzeLocale(filtro: RiferimentoUtente): List<RecordBozzaCifrata>
+      + rimuoviBozzaLocale(riferimento: RiferimentoRecord): void
+      + accodaSincronizzazione(richiesta: RichiestaAccodamentoSync): Int
+      + ottieniCodaSincronizzazione(filtro: RiferimentoUtente): List<VoceSyncQueue>
+      + sincronizzaConServer(opzioni: OpzioniSincronizzazione): RisultatoSincronizzazione
+      + salvaRubricaOffline(servizi: List<ServizioTerritoriale>): void
       + ottieniRubricaOffline(): List<ServizioTerritoriale>
-      + accodaSincronizzazione(idEvento: String): void
-      + sincronizzaConServer(): Boolean
+      + pulisciDatiUtente(filtro: RiferimentoUtente): void
+    }
+
+    class BundleChiaveDiario <<ValueObject>> {
+      - versioneAlgoritmo: String
+      - copiaUtente: CopiaChiaveWrapped
+      - ivUtente: Base64
+      - saltUtente: Base64
+      - iterazioniUtente: Int
+      - copiaRecoveryWrapped: Base64
+      - ivRecovery: Base64
+    }
+
+    class RisultatoInizializzazioneChiave <<ValueObject>> {
+      - bundle: BundleChiaveDiario
+      - recoveryKeyFormattata: String
+    }
+
+    class PayloadCifratoAES <<ValueObject>> {
+      - payloadCifrato: Base64
+      - iv: Base64
+      - versioneAlgoritmo: String
+    }
+
+    class AllegatoCifratoAES <<ValueObject>> {
+      - contenutoCifrato: Byte[]
+      - iv: Base64
+      - versioneAlgoritmo: String
+    }
+
+    class PayloadCifratoE2EE <<ValueObject>> {
+      - payloadCifrato: Base64
+      - iv: Base64
+      - versioneAlgoritmo: String
+      - dekCifrataCdf: Base64
+      - dekCifrataUtente: Base64
+      - ivDekUtente: Base64
+      - keyVersionId: String
+    }
+
+    class RisultatoSincronizzazione <<ValueObject>> {
+      - elaborate: Int
+      - riuscite: Int
+      - fallite: Int
+      - rimanentiInCoda: Int
     }
 
     InterfacciaUtente -[hidden]down-> RedattoreOnDevice
     GestoreCifraturaClient -[hidden]down-> ArchivioOfflineLocale
+    ArchivioOfflineLocale -[hidden]down-> BundleChiaveDiario
+    BundleChiaveDiario -[hidden]right-> RisultatoInizializzazioneChiave
+    RisultatoInizializzazioneChiave -[hidden]right-> PayloadCifratoAES
+    PayloadCifratoAES -[hidden]right-> AllegatoCifratoAES
+    BundleChiaveDiario -[hidden]down-> PayloadCifratoE2EE
+    PayloadCifratoE2EE -[hidden]right-> RisultatoSincronizzazione
   }
 
   package "Applicazione Web CDF" {

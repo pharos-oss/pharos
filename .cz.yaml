@@ -9,7 +9,7 @@ commitizen:
     - Revert
     - Initial commit
   customize:
-    schema_pattern: '^(feat|fix|docs|chore|refactor|ci)(\([a-z0-9_-]+\))?!?: .+'
+    schema_pattern: '^(feat|fix|docs|chore|refactor|ci|test)(\([a-z0-9_-]+\))?!?: .+'
     schema: '<tipo>(<documento>): <descrizione>'
     example: 'docs(rad): aggiunta sezione requisiti funzionali'
     bump_pattern: '^(feat|fix|docs|refactor)'

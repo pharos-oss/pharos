@@ -95,8 +95,10 @@ package "Persistenza Dati" <<Persistenza>> {
 
     class Diario <<Entity>> {
       - id: String
-      - dataCreazione: Date
+      - dataCreazione: DateTime
+      - updatedAt: DateTime
       - cifrato: Boolean
+      - keyBundle: JSONB
       + ottieniEventi(): List<EventoDiario>
     }
 
@@ -104,17 +106,24 @@ package "Persistenza Dati" <<Persistenza>> {
       - id: String
       - dataEvento: Date
       - oraEvento: Time
-      - payloadCifrato: Byte[]
+      - payloadCifrato: Base64
+      - iv: Base64
+      - versioneAlgoritmo: String
+      - stato: String
       - dataCreazione: DateTime
-      + ottieniDettagli(): Byte[]
-      + aggiornaPayload(nuovoPayload: Byte[]): void
+      - updatedAt: DateTime
+      + ottieniDettagli(): Base64
+      + aggiornaPayload(nuovoPayload: Base64, nuovoIv: Base64): void
     }
 
     class Allegato <<Entity>> {
       - id: String
-      - nomeFile: String
-      - formato: String
-      - dimensioneMB: Float
+      - storagePathOpaco: String
+      - metadatiCifrati: Base64
+      - ivMetadati: Base64
+      - ivContenuto: Base64
+      - dimensioneBytes: Long
+      - versioneAlgoritmo: String
       - contenutoCifrato: Byte[]
       + ottieniFile(): Byte[]
       + isConforme(): Boolean
@@ -123,11 +132,16 @@ package "Persistenza Dati" <<Persistenza>> {
     class Segnalazione <<Entity>> {
       - id: String
       - tipologia: String
-      - payloadCifrato: Byte[]
+      - payloadCifrato: Base64
+      - iv: Base64
+      - versioneAlgoritmo: String
+      - dekCifrataCdf: Base64
+      - dekCifrataUtente: Base64
+      - keyVersionId: String
       - stato: StatoSegnalazione
       - dataCreazione: DateTime
       - dataInvio: DateTime
-      + aggiungiIntegrazioni(payload: Byte[], allegati: List<Allegato>): void
+      + aggiungiIntegrazioni(payload: Base64, allegati: List<Allegato>): void
       + invia(): void
     }
 

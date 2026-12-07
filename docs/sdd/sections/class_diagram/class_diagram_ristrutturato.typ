@@ -34,7 +34,7 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
 
       [Applicazione Web Utente (PWA)],
       [InterfacciaUtente, GestoreCifraturaClient, RedattoreOnDevice, ArchivioOfflineLocale],
-      [Cifratura AES-256 locale ed E2EE _client-side_; redazione _on-device_ prima del Triage; cache offline sincronizzata esclusivamente tramite `GestoreAccessiSicurezza`; Panic Button.],
+      [Cifratura locale AES-256-GCM (`DEK_Diario` in RAM non estraibile, doppia copia _wrapped_ con PBKDF2-SHA256 e Recovery Key 256 bit) per Diario, allegati multipli e bozze; cifratura E2EE _client-side_ per segnalazioni; redazione _on-device_ prima del Triage; persistenza locale cifrata IndexedDB con coda FIFO `sync_queue` (backoff esponenziale, LWW); Panic Button con azzeramento RAM e storage auth.],
       [RF\_GU\_01–03, RF\_GU\_11, RNF\_U\_01–04, RNF\_A\_01, RNF\_A\_03, RNF\_P\_01],
 
       [Applicazione Web CDF],
@@ -91,7 +91,7 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
 ]
 
 #figure(
-  image("../../assets/CD_02_01_Presentazione_Applicativo.png", width: 75%),
+  image("../../assets/CD_02_01_Presentazione_Applicativo.svg", width: auto),
   caption: [Class Diagram ristrutturato — Dettaglio dei livelli Presentazione e Applicativo.],
 ) <fig_cd_pres_app>
 
