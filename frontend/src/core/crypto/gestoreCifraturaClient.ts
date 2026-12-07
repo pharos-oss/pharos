@@ -40,6 +40,23 @@ export interface PayloadCifratoE2EE {
   key_version_id: string
 }
 
+export interface AllegatoCifratoE2EE {
+  contenuto_cifrato: ArrayBuffer
+  iv: string // Base64 (12 byte / 96 bit)
+  versione_algoritmo: typeof VERSIONE_ALGORITMO_E2EE
+  dek_cifrata_cdf: string // Base64 (RSA-OAEP SHA-256)
+  dek_cifrata_utente: string | null // Base64 (AES-GCM wrapped con DEK_Diario o null)
+  iv_dek_utente: string | null // Base64 (12 byte) se dek_cifrata_utente valorizzata
+  key_version_id: string
+}
+
+export interface RichiestaCifraturaAllegatoE2EE {
+  datiBinari: ArrayBuffer
+  chiavePubblicaCDF: CryptoKey
+  keyVersionId: string
+  includiCopiaUtente?: boolean
+}
+
 export interface CopiaChiaveWrapped {
   dek_wrapped: string // Base64
   iv: string // Base64 (12 byte)
@@ -520,6 +537,42 @@ export class GestoreCifraturaClient {
    * - opzionalmente la DEK_Diario dell'utente (`dek_cifrata_utente`) per lo storico personale.
    */
   async cifraE2EE(richiesta: RichiestaCifraturaE2EE): Promise<PayloadCifratoE2EE> {
+    const esito = await this.cifraBufferE2EE({
+      dati: textEncoder.encode(richiesta.dati),
+      chiavePubblicaCDF: richiesta.chiavePubblicaCDF,
+      keyVersionId: richiesta.keyVersionId,
+      includiCopiaUtente: richiesta.includiCopiaUtente,
+    })
+
+    return {
+      payload_cifrato: bytesToBase64(new Uint8Array(esito.contenuto_cifrato)),
+      iv: esito.iv,
+      versione_algoritmo: esito.versione_algoritmo,
+      dek_cifrata_cdf: esito.dek_cifrata_cdf,
+      dek_cifrata_utente: esito.dek_cifrata_utente,
+      iv_dek_utente: esito.iv_dek_utente,
+      key_version_id: esito.key_version_id,
+    }
+  }
+
+  /**
+   * Envelope Encryption E2EE per singoli allegati binari della segnalazione (FT_04 / UC_03).
+   */
+  async cifraAllegatoE2EE(richiesta: RichiestaCifraturaAllegatoE2EE): Promise<AllegatoCifratoE2EE> {
+    return this.cifraBufferE2EE({
+      dati: richiesta.datiBinari,
+      chiavePubblicaCDF: richiesta.chiavePubblicaCDF,
+      keyVersionId: richiesta.keyVersionId,
+      includiCopiaUtente: richiesta.includiCopiaUtente,
+    })
+  }
+
+  private async cifraBufferE2EE(richiesta: {
+    dati: BufferSource
+    chiavePubblicaCDF: CryptoKey
+    keyVersionId: string
+    includiCopiaUtente?: boolean
+  }): Promise<AllegatoCifratoE2EE> {
     const subtle = getSubtleCrypto()
     const includiCopiaUtente = richiesta.includiCopiaUtente ?? true
 
@@ -530,11 +583,7 @@ export class GestoreCifraturaClient {
     )
 
     const iv = generaByteCasuali(AES_GCM_IV_BYTES)
-    const ciphertext = await subtle.encrypt(
-      { name: 'AES-GCM', iv },
-      dekPratica,
-      textEncoder.encode(richiesta.dati)
-    )
+    const contenuto_cifrato = await subtle.encrypt({ name: 'AES-GCM', iv }, dekPratica, richiesta.dati)
 
     const dekWrappedCdf = await subtle.wrapKey('raw', dekPratica, richiesta.chiavePubblicaCDF, {
       name: 'RSA-OAEP',
@@ -554,7 +603,7 @@ export class GestoreCifraturaClient {
     }
 
     return {
-      payload_cifrato: bytesToBase64(new Uint8Array(ciphertext)),
+      contenuto_cifrato,
       iv: bytesToBase64(iv),
       versione_algoritmo: VERSIONE_ALGORITMO_E2EE,
       dek_cifrata_cdf: bytesToBase64(new Uint8Array(dekWrappedCdf)),

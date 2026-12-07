@@ -464,6 +464,35 @@ describe('GestoreCifraturaClient — E2EE verso il CDF', () => {
   it('rifiuta una chiave pubblica non valida', async () => {
     await expect(gestore.importaChiavePubblicaCDF('non-una-chiave')).rejects.toThrow()
   })
+
+  it('cifraAllegatoE2EE cifra un allegato binario con DEK effimera wrappata per il CDF', async () => {
+    const datiBinari = new Uint8Array([10, 20, 30, 40, 50]).buffer
+    const esito = await gestore.cifraAllegatoE2EE({
+      datiBinari,
+      chiavePubblicaCDF: coppia.publicKey,
+      keyVersionId: 'kv-allegato-1',
+    })
+
+    expect(esito.versione_algoritmo).toBe(VERSIONE_ALGORITMO_E2EE)
+    expect(esito.key_version_id).toBe('kv-allegato-1')
+    expect(esito.dek_cifrata_utente).not.toBeNull()
+
+    const dekRaw = await subtle.unwrapKey(
+      'raw',
+      base64ToBytes(esito.dek_cifrata_cdf),
+      coppia.privateKey,
+      { name: 'RSA-OAEP' },
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    )
+    const decifrato = await subtle.decrypt(
+      { name: 'AES-GCM', iv: base64ToBytes(esito.iv) },
+      dekRaw,
+      esito.contenuto_cifrato
+    )
+    expect(Array.from(new Uint8Array(decifrato))).toEqual([10, 20, 30, 40, 50])
+  })
 })
 
 describe('GestoreCifraturaClient — igiene delle chiavi', () => {

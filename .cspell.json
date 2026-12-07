@@ -174,8 +174,16 @@
     "wrappare",
     "sincronamente",
     "rifattorizzato",
-    "spki"
-
+    "spki",
+    "dismissable",
+    "inputtext",
+    "Rlbn",
+    "Cifratore",
+    "cifratore",
+    "msdownload",
+    "Serializzabile",
+    "Nodemailer",
+    "EDNS"
   ],
   "ignorePaths": [
     "docs/out/**",
