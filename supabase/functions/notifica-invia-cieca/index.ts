@@ -1,4 +1,4 @@
-// Edge Function `notifiche` (Gestione Notifiche, #94): chiamata dal backend a ogni cambio di stato.
+// Edge Function `notifica-invia-cieca` (Gestione Notifiche, #94): chiamata dal backend a ogni cambio di stato.
 // Solo server-to-server (chiave secret): l'utente finale non può crearsi notifiche da solo.
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
@@ -69,6 +69,16 @@ export default {
         const { data, error } = await db.auth.admin.getUserById(idDestinatario);
         if (error) throw error;
         return data.user?.email ?? null;
+      },
+      // Opt-in e-mail: nessuna riga = disattivata (di default solo in-app).
+      async emailAttiva(idDestinatario) {
+        const { data, error } = await db
+          .from("preferenze_notifiche")
+          .select("email_attiva")
+          .eq("id_utente", idDestinatario)
+          .maybeSingle();
+        if (error) throw error;
+        return data?.email_attiva === true;
       },
     };
 

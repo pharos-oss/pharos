@@ -16,13 +16,14 @@ const t = (da: StatoPratica | null, a: StatoPratica, extra: Partial<Transizione>
   ...base, idTransizione: id, da, a, ...extra,
 })
 
-function sistema(opz: { email?: string | null; emailGiu?: boolean; repoGiu?: boolean; contattiGiu?: boolean } = {}) {
+function sistema(opz: { email?: string | null; emailGiu?: boolean; repoGiu?: boolean; contattiGiu?: boolean; optIn?: boolean } = {}) {
   const repoInterno = new RepositoryNotificheInMemoria()
   const registro = new RegistroErroriInMemoria()
   const inviate: { a: string; oggetto: string; testo: string }[] = []
   const gestore = new GestoreNotifiche({
     repo: opz.repoGiu ? { salva: () => Promise.reject(new Error('db giù')) } : repoInterno,
     contatti: {
+      emailAttiva: () => Promise.resolve(opz.optIn ?? true),
       emailDi: () => (opz.contattiGiu ? Promise.reject(new Error('giù')) : Promise.resolve(opz.email === undefined ? 'utente@esempio.it' : opz.email)),
     },
     email: {
@@ -136,7 +137,7 @@ Deno.test('entrambi i canali giù: nessuna eccezione, due errori registrati', as
 Deno.test('anche il registro errori può essere giù senza interrompere l’iter', async () => {
   const gestore = new GestoreNotifiche({
     repo: { salva: () => Promise.reject(new Error('x')) },
-    contatti: { emailDi: () => Promise.resolve(null) },
+    contatti: { emailDi: () => Promise.resolve(null), emailAttiva: () => Promise.resolve(true) },
     email: { invia: () => Promise.reject(new Error('x')) },
     registro: { registra: () => Promise.reject(new Error('x')) },
   })
@@ -158,4 +159,19 @@ Deno.test('due transizioni diverse verso lo stesso stato non sono duplicati', as
   await s.gestore.notificaTransizione(t('PRESA_IN_CARICO', 'IN_LAVORAZIONE', {}, 'tr-1'))
   await s.gestore.notificaTransizione(t('PRESA_IN_CARICO', 'IN_LAVORAZIONE', {}, 'tr-2'))
   assertEquals(s.repo.salvate.length, 2)
+})
+
+Deno.test('senza opt-in l’e-mail non parte: arriva solo l’in-app e non si registra nessun errore', async () => {
+  const s = sistema({ optIn: false })
+  const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
+  assertEquals([esito?.inApp, esito?.email], ['OK', 'SALTATA'])
+  assertEquals(s.inviate.length, 0)
+  assertEquals(s.registro.errori, [])
+})
+
+Deno.test('con opt-in l’e-mail parte come prima', async () => {
+  const s = sistema({ optIn: true })
+  const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
+  assertEquals([esito?.inApp, esito?.email], ['OK', 'OK'])
+  assertEquals(s.inviate.length, 1)
 })

@@ -47,6 +47,8 @@ export interface RepositoryNotifiche {
 /** Dati di contatto, letti dalla Persistenza Dati (RF_GU_07). `null` se non disponibile. */
 export interface Contatti {
   emailDi(idDestinatario: string): Promise<string | null>
+  /** Opt-in: l'e-mail è facoltativa e parte solo se l'utente l'ha attivata (SDD, Test Plan, ADR-002). */
+  emailAttiva(idDestinatario: string): Promise<boolean>
 }
 
 /** Servizio di Notifiche esterno (e-mail). */
@@ -193,8 +195,9 @@ export class GestoreNotifiche {
     // Evento già gestito: niente seconda e-mail.
     if (esito.inApp === 'DUPLICATA') return esito
 
-    // 2) E-mail, se c'è un indirizzo valido.
+    // 2) E-mail: solo su opt-in (di default resta la sola notifica in-app) e se c'è un indirizzo valido.
     try {
+      if (!(await this.#d.contatti.emailAttiva(idDestinatario))) return esito
       const indirizzo = await this.#d.contatti.emailDi(idDestinatario)
       if (!indirizzo || !EMAIL_VALIDA.test(indirizzo)) {
         await this.#registra('EMAIL', tipo, 'INDIRIZZO_NON_VALIDO')
