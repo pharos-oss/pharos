@@ -183,7 +183,24 @@
     "msdownload",
     "Serializzabile",
     "Nodemailer",
-    "EDNS"
+    "EDNS",
+    "auditata",
+    "plpgsql",
+    "ERRCODE",
+    "xact",
+    "hashtext",
+    "proconfig",
+    "proname",
+    "datatable",
+    "inputtext",
+    "CDF",
+    "SQLSTATE",
+    "Rvcm",
+    "RIPROVABILE",
+    "Audita",
+    "riprovabile",
+    "lmcm"
+
   ],
   "ignorePaths": [
     "docs/out/**",
