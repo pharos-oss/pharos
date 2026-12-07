@@ -155,7 +155,18 @@ package "Livello Applicativo" <<Applicativo>> {
       + recuperaServiziECounseling(filtri: Map): List<ServizioTerritoriale>
     }
 
+    class GestoreConsultazioneSegnalazioni <<Control>> {
+      + ottieniElenco(idUtente: String): List<VoceElenco>
+      + ottieniDettaglio(idPratica: String): DettaglioSegnalazione
+    }
+
+    class CronologiaStatiPratica <<Boundary>> {
+      + mostraStatiENote(voci: List<VoceCronologia>): void
+    }
+
     GestoreDiario -[hidden]down-> GestoreSegnalazione
+    GestoreSegnalazione -[hidden]down-> GestoreConsultazioneSegnalazioni
+    GestoreConsultazioneSegnalazioni ..> CronologiaStatiPratica : fornisce cronologia e note >
   }
 
   package "Gestione CDF (MO_GCDF)" {
@@ -258,6 +269,8 @@ GestoreAccessiSicurezza ..> LoggerApplicativo : traccia >
 ' Relazioni Gateway centrale -> Moduli Applicativi (frecce lunghe per aprire il centro)
 GestoreAccessiSicurezza ---> GestoreDiario : instrada >
 GestoreAccessiSicurezza ---> GestoreSegnalazione : instrada >
+GestoreAccessiSicurezza ---> GestoreConsultazioneSegnalazioni : instrada >
+GestoreConsultazioneSegnalazioni ..> GestoreCifraturaClient : decifra note E2EE >
 GestoreAccessiSicurezza ---> GestorePratiche : instrada >
 GestoreAccessiSicurezza ---> GestoreReport : instrada >
 GestoreAccessiSicurezza ---> GestoreTriage : instrada >
