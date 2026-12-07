@@ -289,9 +289,17 @@ export function validaAllegatoSegnalazione(allegato: AllegatoSegnalazioneInput):
   }
 }
 
-export function validaModuloSegnalazione(modulo: DatiModuloSegnalazione): RisultatoValidazione {
+function isDescrizioneValida(descrizione: string | undefined): boolean {
+  if (!descrizione) {
+    return false
+  }
+  return descrizione.trim().length >= 10
+}
+
+function validaCampiModulo(
+  modulo: DatiModuloSegnalazione
+): RisultatoValidazione['erroriCampi'] {
   const erroriCampi: RisultatoValidazione['erroriCampi'] = {}
-  const erroriAllegati: string[] = []
 
   if (!isTipologiaValida(modulo.tipologia)) {
     erroriCampi.tipologia = 'Selezionare una tipologia di segnalazione valida.'
@@ -299,18 +307,41 @@ export function validaModuloSegnalazione(modulo: DatiModuloSegnalazione): Risult
   if (!isComponenteValida(modulo.componenteAccademica)) {
     erroriCampi.componenteAccademica = 'Selezionare la componente accademica di appartenenza.'
   }
-  if (!modulo.descrizione || modulo.descrizione.trim().length < 10) {
+  if (!isDescrizioneValida(modulo.descrizione)) {
     erroriCampi.descrizione =
       'Inserire una descrizione dei fatti di almeno 10 caratteri.'
   }
 
-  for (const allegato of modulo.allegatiAggiuntivi) {
-    try {
-      validaAllegatoSegnalazione(allegato)
-    } catch (err) {
-      erroriAllegati.push(err instanceof Error ? err.message : String(err))
+  return erroriCampi
+}
+
+function validaSingoloAllegato(
+  allegato: DatiModuloSegnalazione['allegatiAggiuntivi'][number]
+): string | null {
+  try {
+    validaAllegatoSegnalazione(allegato)
+    return null
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err)
+  }
+}
+
+function raccogliErroriAllegati(
+  allegati: DatiModuloSegnalazione['allegatiAggiuntivi']
+): string[] {
+  const errori: string[] = []
+  for (const allegato of allegati) {
+    const errore = validaSingoloAllegato(allegato)
+    if (errore) {
+      errori.push(errore)
     }
   }
+  return errori
+}
+
+export function validaModuloSegnalazione(modulo: DatiModuloSegnalazione): RisultatoValidazione {
+  const erroriCampi = validaCampiModulo(modulo)
+  const erroriAllegati = raccogliErroriAllegati(modulo.allegatiAggiuntivi)
 
   return {
     valido: Object.keys(erroriCampi).length === 0 && erroriAllegati.length === 0,
