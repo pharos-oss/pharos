@@ -157,11 +157,16 @@ function formattaDimensione(bytes: number): string {
 
     <!-- Tipologia di segnalazione -->
     <div class="flex flex-col gap-2">
-      <label for="segnalazione-tipologia" class="font-semibold text-slate-900">
+      <label
+        id="label-segnalazione-tipologia"
+        for="segnalazione-tipologia"
+        class="font-semibold text-slate-900"
+      >
         Tipologia di segnalazione <span aria-hidden="true" class="text-red-700">*</span>
       </label>
       <Select
-        input-id="segnalazione-tipologia"
+        id="segnalazione-tipologia"
+        aria-labelledby="label-segnalazione-tipologia"
         :model-value="modelValue.tipologia"
         :options="opzioniTipologia"
         option-label="label"
@@ -184,11 +189,16 @@ function formattaDimensione(bytes: number): string {
 
     <!-- Componente accademica (metadato statistico separato) -->
     <div class="flex flex-col gap-2">
-      <label for="segnalazione-componente" class="font-semibold text-slate-900">
+      <label
+        id="label-segnalazione-componente"
+        for="segnalazione-componente"
+        class="font-semibold text-slate-900"
+      >
         Componente accademica <span aria-hidden="true" class="text-red-700">*</span>
       </label>
       <Select
-        input-id="segnalazione-componente"
+        id="segnalazione-componente"
+        aria-labelledby="label-segnalazione-componente"
         :model-value="modelValue.componenteAccademica"
         :options="opzioniComponente"
         option-label="label"
