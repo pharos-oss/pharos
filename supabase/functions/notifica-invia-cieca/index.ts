@@ -3,21 +3,24 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 import nodemailer from "nodemailer";
+import { leggiTransizione } from "./richiesta.ts";
 import {
   type CanaleEmail,
   type Contatti,
   GestoreNotifiche,
   type RegistroErrori,
   type RepositoryNotifiche,
-  type Transizione,
 } from "../_shared/notifiche.ts";
 
 /**
  * Servizio di Notifiche esterno (e-mail) via SMTP. Configurazione da variabili d'ambiente:
- * SMTP_HOST, SMTP_PORT, SMTP_FROM (e opzionalmente SMTP_USER / SMTP_PASS).
+ * SMTP_HOST, SMTP_PORT (default 587), SMTP_FROM (e opzionalmente SMTP_USER / SMTP_PASS).
  * Se manca la configurazione il canale risulta non disponibile: l'errore viene registrato e resta l'in-app.
- * In locale si può puntare a Mailpit (vedi `supabase status`); da verificare l'host raggiungibile dal container.
+ * In locale si può puntare a Mailpit (vedi `supabase status`). Timeout brevi: un server SMTP
+ * irraggiungibile non deve bloccare la funzione fino al limite del runtime.
  */
+const TIMEOUT_SMTP_MS = 10_000;
+
 function canaleEmailSmtp(): CanaleEmail {
   return {
     async invia(a, oggetto, testo) {
@@ -28,6 +31,9 @@ function canaleEmailSmtp(): CanaleEmail {
       const trasporto = nodemailer.createTransport({
         host,
         port: Number(Deno.env.get("SMTP_PORT") ?? 587),
+        connectionTimeout: TIMEOUT_SMTP_MS,
+        greetingTimeout: TIMEOUT_SMTP_MS,
+        socketTimeout: TIMEOUT_SMTP_MS,
         auth: user ? { user, pass: Deno.env.get("SMTP_PASS") ?? "" } : undefined,
       });
       await trasporto.sendMail({ from, to: a, subject: oggetto, text: testo });
@@ -37,7 +43,8 @@ function canaleEmailSmtp(): CanaleEmail {
 
 export default {
   fetch: withSupabase({ auth: ["secret"] }, async (req, ctx) => {
-    const t = (await req.json()) as Transizione;
+    const t = await leggiTransizione(req);
+    if (t instanceof Response) return t;
     // ctx.supabaseAdmin bypassa la RLS: serve perché INSERT e registro errori sono riservati al backend.
     const db = ctx.supabaseAdmin;
 

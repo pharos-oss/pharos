@@ -33,6 +33,7 @@
   ("28/11/2026", "0.6", "Elaborazione del diagramma delle classi ristrutturato", "Gianmarco Raimondi, Leonardo Trotta, Alessia D'Amico"),
   ("28/11/2026", "0.7", "Inserimento Glossario", "Francesco Imbriaco"),
   ("01/12/2026", "1.0", "Revisione finale e aggiornamento diagrammi", "Mario Senatore"),
+  ("07/12/2026", "1.1", "Aggiornamento del class diagram ristrutturato per le notifiche di stato (PreferenzeNotifiche, opt-in e-mail)", "Francesco Imbriaco"),
 )
 
 #show: doc-template.with(

@@ -54,4 +54,13 @@ describe('ClientNotifiche', () => {
     c.ferma()
     expect(f.annullata()).toBe(true)
   })
+
+  it('un secondo avvia() chiude prima la sottoscrizione precedente', async () => {
+    const f = finto()
+    const c = new ClientNotifiche(f.t)
+    await c.avvia()
+    expect(f.annullata()).toBe(false)
+    await c.avvia()
+    expect(f.annullata()).toBe(true)
+  })
 })

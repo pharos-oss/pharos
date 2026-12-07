@@ -1,4 +1,4 @@
-// Gestione Notifiche (#94, RF_GU_07). SDD CD_02_03: `inviaNotificaStato(idDestinatario, tipo, messaggioGenerico): Notifica`.
+// Gestione Notifiche (#94, RF_GU_07). SDD CD_02_03: `inviaNotificaStato(idDestinatario, tipo, idPratica, idTransizione): EsitoInvio`.
 // Logica pura, senza dipendenze da Deno/Supabase: canali, rubrica e registro errori sono iniettati.
 // Regole di emissione: RF_GU_07, STD_01, UC_CDF_02. Privacy: ADR-002 (notifiche «cieche»).
 
@@ -101,8 +101,9 @@ function avvisiArchiviata(t: Transizione): Previsione[] {
 
 /**
  * Chi va avvisato e di cosa, a ogni transizione (STD_01).
- * DA CONFERMARE con i PM: l'issue #94 elenca l'archiviazione tra gli eventi per l'utente,
- * ma STD_01 e i test frame TF_NOT non prevedono `notificaUtente()` in `Archiviata`.
+ * Archiviazione: seguiamo STD_01 e i test frame TF_NOT, che non prevedono `notificaUtente()` in
+ * `Archiviata`. L'issue #94 la elenca invece tra gli eventi per l'utente: discrepanza segnalata
+ * ai PM nella PR #119; se cambia la decisione si modifica solo `avvisiArchiviata`.
  */
 export function notificheDaInviare(t: Transizione): Previsione[] {
   if (t.a === 'IN_LAVORAZIONE') return avvisiInLavorazione(t)

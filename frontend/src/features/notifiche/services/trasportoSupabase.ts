@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NotificaClient, TrasportoNotifiche } from './clientNotifiche'
+import type { TrasportoPreferenze } from './preferenzeNotifiche'
 
 interface RigaNotifica {
   id: string
@@ -42,6 +43,26 @@ export function trasportoSupabase(db: SupabaseClient, idUtente: string): Traspor
     },
     async segnaLetta(id) {
       const { error } = await db.from('notifiche').update({ letta: true }).eq('id', id)
+      if (error) throw error
+    },
+  }
+}
+
+export function preferenzeSupabase(db: SupabaseClient, idUtente: string): TrasportoPreferenze {
+  return {
+    async leggi() {
+      const { data, error } = await db
+        .from('preferenze_notifiche')
+        .select('email_attiva')
+        .eq('id_utente', idUtente)
+        .maybeSingle()
+      if (error) throw error
+      return data?.email_attiva === true
+    },
+    async imposta(emailAttiva) {
+      const { error } = await db
+        .from('preferenze_notifiche')
+        .upsert({ id_utente: idUtente, email_attiva: emailAttiva, aggiornata_il: new Date().toISOString() })
       if (error) throw error
     },
   }

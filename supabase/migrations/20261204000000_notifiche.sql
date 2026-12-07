@@ -28,6 +28,8 @@ create table public.errori_notifiche (
 
 alter table public.notifiche enable row level security;
 alter table public.errori_notifiche enable row level security; -- nessuna policy: solo service role
+alter table public.notifiche force row level security;
+alter table public.errori_notifiche force row level security;
 
 -- Utente e CDF leggono solo le proprie notifiche. L'inserimento è riservato al service role (Edge Function).
 create policy notifiche_select_proprie on public.notifiche

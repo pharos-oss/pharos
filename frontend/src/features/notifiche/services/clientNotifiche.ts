@@ -36,6 +36,7 @@ export class ClientNotifiche {
   }
 
   async avvia(): Promise<void> {
+    this.ferma() // un secondo avvia() non deve lasciare aperto il canale precedente
     this.#notifiche = await this.#trasporto.elenca()
     this.#annulla = this.#trasporto.sottoscrivi((n) => {
       if (!this.#notifiche.some((x) => x.id === n.id)) this.#notifiche = [n, ...this.#notifiche]
@@ -66,4 +67,4 @@ export class ClientNotifiche {
   #notifica() { this.#ascoltatori.forEach((fn) => fn()) }
 }
 // Il trasporto reale (Supabase Realtime) è in trasportoSupabase.ts.
-// Web Push per la PWA: fuori da questa issue, in attesa di conferma dei PM.
+// Web Push per la PWA: fuori dall'ambito della issue #94.

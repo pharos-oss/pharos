@@ -6,6 +6,7 @@ create table public.preferenze_notifiche (
 );
 
 alter table public.preferenze_notifiche enable row level security;
+alter table public.preferenze_notifiche force row level security;
 
 -- Ognuno vede e gestisce solo la propria preferenza. Nessuna policy di delete.
 create policy preferenze_select_proprie on public.preferenze_notifiche
