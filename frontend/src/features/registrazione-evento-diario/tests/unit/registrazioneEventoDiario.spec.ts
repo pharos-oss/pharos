@@ -2,10 +2,10 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import PrimeVue from 'primevue/config';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { MAX_ALLEGATO_BYTES, validaAllegato } from '../domain/allegatoValidator';
-import { GestoreDiario } from '../services/gestoreDiario';
-import type { CryptoDiarioProvider } from '../types/diario.types';
-import NuovoEventoDiarioForm from '../components/NuovoEventoDiarioForm.vue';
+import { MAX_ALLEGATO_BYTES, validaAllegato } from '../../domain/allegatoValidator';
+import { GestoreDiario } from '../../services/gestoreDiario';
+import type { CryptoDiarioProvider } from '../../types/diario.types';
+import NuovoEventoDiarioForm from '../../components/NuovoEventoDiarioForm.vue';
 
 function creaMockCrypto(): CryptoDiarioProvider {
   return {
