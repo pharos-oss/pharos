@@ -1,4 +1,5 @@
 // `deno test supabase/tests/functions/`
+// Tracciabilità: RF_GU_07, STD_01; test frame TF_NOT_01…09 e TC-SYS-400…402 del TCS (area «Ricezione notifiche di stato»).
 import { assertEquals } from 'jsr:@std/assert'
 import {
   GestoreNotifiche,
@@ -106,7 +107,7 @@ for (const email of ['non-una-email', '', null, 'a@b']) {
   })
 }
 
-Deno.test('servizio e-mail non disponibile: resta l’in-app, errore registrato, nessuna eccezione', async () => {
+Deno.test('[TF_NOT_09, TC-SYS-402] servizio e-mail non disponibile: resta l’in-app, errore registrato, nessuna eccezione', async () => {
   const s = sistema({ emailGiu: true })
   const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
   assertEquals([esito?.inApp, esito?.email], ['OK', 'ERRORE'])
@@ -161,17 +162,28 @@ Deno.test('due transizioni diverse verso lo stesso stato non sono duplicati', as
   assertEquals(s.repo.salvate.length, 2)
 })
 
-Deno.test('senza opt-in l’e-mail non parte: arriva solo l’in-app e non si registra nessun errore', async () => {
-  const s = sistema({ optIn: false })
-  const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
-  assertEquals([esito?.inApp, esito?.email], ['OK', 'SALTATA'])
-  assertEquals(s.inviate.length, 0)
-  assertEquals(s.registro.errori, [])
-})
+// ---- Opt-in e-mail: matrice stato × preferenza (TCS, area «Ricezione notifiche di stato») ----
+// TF_NOT_01…08 → TC-SYS-400 (opt-in attivato: in-app + e-mail neutra) e TC-SYS-401 (non attivato: solo in-app).
+const statiNotificati: [string, StatoPratica, StatoPratica, string, string][] = [
+  ['PRESA_IN_CARICO', 'INVIATA', 'PRESA_IN_CARICO', 'TF_NOT_01', 'TF_NOT_02'],
+  ['IN_LAVORAZIONE', 'PRESA_IN_CARICO', 'IN_LAVORAZIONE', 'TF_NOT_03', 'TF_NOT_04'],
+  ['IN_ATTESA_INTEGRAZIONI', 'IN_LAVORAZIONE', 'IN_ATTESA_INTEGRAZIONI', 'TF_NOT_05', 'TF_NOT_06'],
+  ['CHIUSA', 'IN_LAVORAZIONE', 'CHIUSA', 'TF_NOT_07', 'TF_NOT_08'],
+]
+for (const [nome, da, a, tfSi, tfNo] of statiNotificati) {
+  Deno.test(`[${tfNo}, TC-SYS-401] ${nome} senza opt-in: arriva solo l’in-app, nessuna e-mail e nessun errore registrato`, async () => {
+    const s = sistema({ optIn: false })
+    const [esito] = await s.gestore.notificaTransizione(t(da, a))
+    assertEquals([esito?.inApp, esito?.email], ['OK', 'SALTATA'])
+    assertEquals(s.inviate.length, 0)
+    assertEquals(s.registro.errori, [])
+  })
 
-Deno.test('con opt-in l’e-mail parte come prima', async () => {
-  const s = sistema({ optIn: true })
-  const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
-  assertEquals([esito?.inApp, esito?.email], ['OK', 'OK'])
-  assertEquals(s.inviate.length, 1)
-})
+  Deno.test(`[${tfSi}, TC-SYS-400] ${nome} con opt-in: in-app ed e-mail neutra`, async () => {
+    const s = sistema({ optIn: true })
+    const [esito] = await s.gestore.notificaTransizione(t(da, a))
+    assertEquals([esito?.inApp, esito?.email], ['OK', 'OK'])
+    assertEquals(s.inviate.length, 1)
+    assertEquals([s.inviate[0]?.oggetto, s.inviate[0]?.testo], [OGGETTO_EMAIL, TESTO_EMAIL])
+  })
+}

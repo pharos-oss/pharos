@@ -81,7 +81,7 @@
     "notifica-invia-cieca": {
       "enabled": true,
       "verify_jwt": false,
-      "import_map": "./functions/notifica-invia-cieca/deno.json",
+      "import_map": "./functions/deno.json",
       "entrypoint": "./functions/notifica-invia-cieca/index.ts"
     }
   }
