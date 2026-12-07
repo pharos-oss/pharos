@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 export const routes: RouteRecordRaw[] = [
@@ -25,6 +24,24 @@ export const routes: RouteRecordRaw[] = [
       titolo: 'Le mie segnalazioni',
     },
   },
+  /*
+   * Area Consigliere di Fiducia (NP_02_CDF, MU_07 / MU_08).
+   * L'autorizzazione effettiva è applicata lato server dalle Edge Functions
+   * (`authGuard`: ruolo CDF + MFA); qui si definisce solo la navigazione.
+   * `meta.area = 'cdf'` fa montare a `App.vue` il layout dedicato del CDF.
+   */
+  {
+    path: '/cdf',
+    name: 'cdf-dashboard',
+    component: () => import('../../features/pratiche-cdf/views/DashboardCdfView.vue'),
+    meta: { titolo: 'Dashboard Segnalazioni', area: 'cdf' },
+  },
+  {
+    path: '/cdf/pratiche/:idPratica',
+    name: 'cdf-dettaglio-pratica',
+    component: () => import('../../features/pratiche-cdf/views/DettaglioPraticaCdfView.vue'),
+    meta: { titolo: 'Dettaglio pratica', area: 'cdf' },
+  },
 ]
 
 export function creaRouterPharos() {
@@ -37,34 +54,3 @@ export function creaRouterPharos() {
 const router = creaRouterPharos()
 
 export default router
-=======
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
-
-/**
- * Route dell'Applicazione Web CDF (NP_02_CDF, MU_07 / MU_08).
- * L'autorizzazione effettiva è applicata lato server dalle Edge Functions
- * (`authGuard`: ruolo CDF + MFA); qui si definisce solo la navigazione.
- */
-export const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: { name: 'cdf-dashboard' } },
-  {
-    path: '/cdf',
-    name: 'cdf-dashboard',
-    component: () => import('../../features/pratiche-cdf/views/DashboardCdfView.vue'),
-    meta: { titolo: 'Dashboard Segnalazioni' },
-  },
-  {
-    path: '/cdf/pratiche/:idPratica',
-    name: 'cdf-dettaglio-pratica',
-    component: () => import('../../features/pratiche-cdf/views/DettaglioPraticaCdfView.vue'),
-    meta: { titolo: 'Dettaglio pratica' },
-  },
-];
-
-export const router = createRouter({
-  history: createWebHistory(),
-  routes,
-});
-
-export default router;
->>>>>>> 034f985 (feat: Ultime modifiche e inserimento file.)
