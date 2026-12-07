@@ -2,6 +2,8 @@ import { getSupabaseClient } from '../../../core/supabase/client';
 import { SubjectOperazioniPratica } from '../domain/PraticaAuditObserver';
 import { etichettaTipologia } from '../domain/etichetteTipologia';
 import { servizioHsmPredefinito } from './ServizioHSMKeystoreLocale';
+import { ErrorePresaInCarico } from '../types/pratica';
+import { ottieniStatoPratica } from '../domain/StatoPraticaState';
 import type {
   AllegatoDecifrato,
   ElencoSegnalazioniCdfRisposta,
@@ -9,10 +11,13 @@ import type {
   IServizioHSM,
   PraticaCifrataDto,
   PraticaDecifrata,
+  RispostaPresaInCaricoDTO,
+  StatoPraticaCodice,
 } from '../types/pratica';
 
 export interface ClientEdgeCdf {
   invocaGet<T>(nomeFunzione: string, query?: Record<string, string>): Promise<T>;
+  invocaPost<T>(nomeFunzione: string, body: unknown): Promise<T>;
 }
 
 /**
@@ -28,6 +33,41 @@ export async function invocaEdgeFunctionGet<T>(
     { method: 'GET' },
   );
   if (error) throw error;
+  if (data === null) throw new Error(`Risposta vuota dall'Edge Function ${nomeFunzione}.`);
+  return data;
+}
+
+export async function invocaEdgeFunctionPost<T>(
+  nomeFunzione: string,
+  body: unknown,
+): Promise<T> {
+  const { data, error } = await getSupabaseClient().functions.invoke<T>(nomeFunzione, {
+    method: 'POST',
+    body: body as Record<string, unknown>,
+  });
+
+  if (error) {
+    const risposta = (error as { context?: Response }).context;
+    if (risposta && typeof risposta.json === 'function') {
+      const payload = await risposta.json().catch(() => null) as {
+        codice?: string;
+        messaggio?: string;
+      } | null;
+      if (
+        payload?.codice === 'PRATICA_GIA_PRESA_IN_CARICO' ||
+        payload?.codice === 'PRATICA_SOLA_LETTURA'
+      ) {
+        throw new ErrorePresaInCarico({
+          codice: payload.codice,
+          messaggio: payload.messaggio ?? error.message,
+          status: risposta.status,
+          cause: error,
+        });
+      }
+    }
+    throw error;
+  }
+
   if (data === null) throw new Error(`Risposta vuota dall'Edge Function ${nomeFunzione}.`);
   return data;
 }
@@ -63,6 +103,7 @@ interface PayloadSegnalazioneInChiaro {
 
 const clientEdgePredefinito: ClientEdgeCdf = {
   invocaGet: invocaEdgeFunctionGet,
+  invocaPost: invocaEdgeFunctionPost,
 };
 
 function mappaAllegato(
@@ -115,6 +156,57 @@ export class GestorePratiche extends SubjectOperazioniPratica {
     private readonly servizioHsm: IServizioHSM = servizioHsmPredefinito,
   ) {
     super();
+  }
+
+  public async prendiInCarico(
+    idPratica: string,
+    statoAttuale?: StatoPraticaCodice,
+  ): Promise<RispostaPresaInCaricoDTO> {
+    if (!idPratica) {
+      throw new ErrorePresaInCarico({
+        codice: 'TRANSIZIONE_NON_VALIDA',
+        messaggio: 'Identificativo della pratica mancante.',
+      });
+    }
+
+    if (statoAttuale && !ottieniStatoPratica(statoAttuale).puoTransitareVerso('PRESA_IN_CARICO')) {
+      throw new ErrorePresaInCarico({
+        codice: ottieniStatoPratica(statoAttuale).isSolaLettura
+          ? 'PRATICA_SOLA_LETTURA'
+          : 'PRATICA_GIA_PRESA_IN_CARICO',
+        messaggio: ottieniStatoPratica(statoAttuale).isSolaLettura
+          ? 'Operazione non consentita: la pratica è chiusa o archiviata (sola lettura).'
+          : 'Operazione non consentita: la pratica non è più nello stato Inviata.',
+      });
+    }
+
+    try {
+      const risposta = await this.edgeClient.invocaPost<RispostaPresaInCaricoDTO>(
+        'pratica-prendi-in-carico',
+        { idPratica },
+      );
+
+      await this.notificaOsservatori({
+        idPratica: risposta.idPratica,
+        codicePratica: risposta.codicePratica,
+        azione: 'PRESA_IN_CARICO',
+        statoCorrente: risposta.statoCorrente,
+        auditIdServer: risposta.auditId,
+        timestampIso: risposta.dataTransizione,
+        esito: 'SUCCESSO',
+      });
+
+      return risposta;
+    } catch (errore) {
+      await this.notificaOsservatori({
+        idPratica,
+        azione: 'PRESA_IN_CARICO',
+        statoCorrente: statoAttuale,
+        timestampIso: new Date().toISOString(),
+        esito: 'ERRORE',
+      });
+      throw errore;
+    }
   }
 
   public async ottieniElencoSegnalazioni(): Promise<ElencoSegnalazioniCdfRisposta> {

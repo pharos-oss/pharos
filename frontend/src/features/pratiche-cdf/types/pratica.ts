@@ -1,3 +1,4 @@
+
 export type StatoPraticaCodice =
   | 'INVIATA'
   | 'PRESA_IN_CARICO'
@@ -127,3 +128,37 @@ export interface IServizioHSM {
   unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): Promise<CryptoKey>;
   decifraPayloadJson<T>(richiesta: RichiestaDecifraturaPayloadHsm): Promise<T>;
 }
+
+export interface RispostaPresaInCaricoDTO {
+  idPratica: string; 
+  codicePratica: string;
+  statoPrecedente: 'INVIATA';
+  statoCorrente: 'PRESA_IN_CARICO';
+  idTransizione: string;
+  auditId: number; 
+  dataTransizione: string; 
+  notificaInviata: boolean;
+}
+
+export type CodiceErrorePresaInCarico =
+  | 'PRATICA_GIA_PRESA_IN_CARICO'
+  | 'PRATICA_SOLA_LETTURA'
+  | 'TRANSIZIONE_NON_VALIDA'
+  | 'ERRORE_PERSISTENZA_O_AUDIT';
+
+  export class ErrorePresaInCarico extends Error {
+  public readonly codice: CodiceErrorePresaInCarico;
+  public readonly status?: number;
+
+  constructor(parametri: {
+    codice: CodiceErrorePresaInCarico;
+    messaggio: string;
+    status?: number;
+    cause?: unknown;
+  }) {
+    super(parametri.messaggio, { cause: parametri.cause });
+    this.name = 'ErrorePresaInCarico';
+    this.codice = parametri.codice;
+    this.status = parametri.status;
+  }
+} 
