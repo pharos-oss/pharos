@@ -165,7 +165,6 @@
     "VFRF",
     "VOVE",
     "apikey",
-<<<<<<< HEAD
     "opencode",
     "pipx",
     "zizmor",
@@ -175,6 +174,7 @@
     "wrappare",
     "sincronamente",
     "rifattorizzato",
+<<<<<<< HEAD
 <<<<<<< HEAD
     "spki",
     "dismissable",
@@ -190,6 +190,9 @@
     "spki"
 
 =======
+=======
+    "spki",
+>>>>>>> 9c05cb0 (fix: risolto conflitto cspell)
     "auditata",
     "plpgsql",
     "ERRCODE",
@@ -200,8 +203,11 @@
     "datatable",
     "inputtext",
     "CDF"
+<<<<<<< HEAD
 >>>>>>> 391bb21 (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
 >>>>>>> cdba8bf (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
+=======
+>>>>>>> 9c05cb0 (fix: risolto conflitto cspell)
   ],
   "ignorePaths": [
     "docs/out/**",
