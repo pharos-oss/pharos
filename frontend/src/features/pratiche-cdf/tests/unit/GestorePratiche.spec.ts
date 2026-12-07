@@ -23,8 +23,13 @@ vi.mock('../../../../core/supabase/client', () => ({
 }));
 
 
-// Valore generato a runtime (>= 20 caratteri): nessuna credenziale in chiaro nel repository.
-const PASSPHRASE_TEST_CDF = `test-${crypto.randomUUID()}-cdf`;
+function generaChiaveCasuale(): string {
+  const casuali = crypto.getRandomValues(new Uint8Array(16));
+  return `${Array.from(casuali, (b) => b.toString(16).padStart(2, '0')).join('')}-cdf`;
+}
+
+// Frase di sblocco di prova generata a runtime (>= 20 caratteri): nessun valore fisso nel repository.
+const FRASE_SBLOCCO_TEST_CDF = generaChiaveCasuale();
 
 function arrayBufferToBase64(buffer: ArrayBuffer | Uint8Array): string {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
@@ -165,7 +170,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('decifra la pratica con chiave HSM/KMS, ordina cronologicamente gli eventi e notifica l’Observer senza dati in chiaro', async () => {
-    const passphrase = PASSPHRASE_TEST_CDF;
+    const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const keyVersionId = 'cdf-key-v1';
 
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
@@ -303,7 +308,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('restituisce un dettaglio decifrato anche senza eventi del diario e allegati', async () => {
-    const passphrase = PASSPHRASE_TEST_CDF;
+    const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const keyVersionId = 'cdf-key-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
     const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
@@ -325,7 +330,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('rifiuta la decifratura se la versione della chiave non è presente nel keystore sbloccato', async () => {
-    const passphrase = PASSPHRASE_TEST_CDF;
+    const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, 'cdf-key-v1');
     const dto = await creaDtoPraticaCifrataTest(publicKey, 'cdf-key-v2');
 
@@ -342,7 +347,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('valida passphrase e iterazioni PBKDF2 minime del keystore CDF', async () => {
-    const passphrase = PASSPHRASE_TEST_CDF;
+    const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const { keystore } = await creaKeystoreRsaTest(passphrase, 'cdf-key-v1');
     const hsm = new ServizioHSMKeystoreLocale();
 
@@ -355,7 +360,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('segnala DECIFRATURA_FALLITA quando il payload cifrato della segnalazione è corrotto', async () => {
-    const passphrase = PASSPHRASE_TEST_CDF;
+    const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const keyVersionId = 'cdf-key-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
     const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
