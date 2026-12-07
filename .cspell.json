@@ -209,7 +209,9 @@
     "deduplica",
     "hasnt",
     "wrappato",
-    "unwrappata"
+    "unwrappata",
+    "unwrappata",
+    "inputtext"
   ],
   "ignorePaths": [
     "docs/out/**",
