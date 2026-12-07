@@ -109,7 +109,7 @@ describe('DashboardCdfView (MU_07 / RF_GCDF_01)', () => {
     expect(scheda.text()).toContain('di cui 1 in attesa integrazioni');
   });
 
-  it('permette di filtrare l'elenco con la ricerca per tipologia', async () => {
+  it("permette di filtrare l'elenco con la ricerca per tipologia", async () => {
     const wrapper = await montaDashboard([
       creaPraticaRiepilogoMock({ id: 'a', codicePratica: '#SGN-2026-0001', tipologia: 'Stalking' }),
       creaPraticaRiepilogoMock({ id: 'b', codicePratica: '#SGN-2026-0002', tipologia: 'Discriminazione' }),
@@ -121,3 +121,4 @@ describe('DashboardCdfView (MU_07 / RF_GCDF_01)', () => {
     expect(wrapper.text()).not.toContain('#SGN-2026-0002');
   });
 });
+

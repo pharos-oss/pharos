@@ -301,7 +301,7 @@ onMounted(caricaDettaglio);
       </section>
 
       <footer class="text-center text-sm text-slate-500">
-        Pharos V0.5 · Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
+                Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
         (ID #{{ pratica.auditId }}).
       </footer>
     </article>

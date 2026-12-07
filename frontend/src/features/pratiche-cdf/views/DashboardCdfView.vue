@@ -82,7 +82,7 @@ onMounted(caricaDashboard);
     />
 
     <footer class="pt-6 text-center text-sm text-slate-500">
-      Pharos V0.5 — Ogni accesso e operazione viene registrato nel log inalterabile (RNF_L_02).
+              Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
     </footer>
   </main>
 </template>
