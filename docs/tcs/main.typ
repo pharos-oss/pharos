@@ -29,4 +29,10 @@
 
 #include "sections/introduzione.typ"
 
+#pagebreak(weak: true)
+
 #include "sections/template_convenzioni.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/casi_di_test.typ"

@@ -2,7 +2,7 @@
 
 = Casi di Test <casi_test>
 
-La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma Pharos. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` v1.1) ai contratti progettuali del *System Design Document* (`SDD_Pharos` v1.0) e del *Design Pattern Document* (`DPD_Pharos` v1.0).
+La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma Pharos. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` v1.1) ai contratti progettuali del *System Design Document* (`SDD_Pharos` v1.1) e del *Design Pattern Document* (`DPD_Pharos` v1.0).
 
 L'adozione del metodo *Category-Partition* per la derivazione dei *Test Frame* consente di:
 

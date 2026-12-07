@@ -68,3 +68,4 @@ Il presente documento si rivolge al team di sviluppo e qualità, costituendo il 
 Il testo è strutturato come segue:
 - @introduzione: *Introduzione*: Definisce l'obiettivo del TCS, il perimetro dell'MVP, la terminologia adottata, i riferimenti documentali e la struttura del documento.
 - @template_convenzioni: *Template e convenzione dei casi di test*: Formalizza lo schema di nomenclatura degli identificativi, le tecniche di progettazione adottate, la scala delle priorità, la guida ai sette campi della scheda IEEE 829 e un esempio di compilazione.
+- @casi_test: *Casi di Test*: Formalizza la derivazione sistematica dei test di sistema tramite il metodo _Category-Partition_ (parametri, categorie, scelte e vincoli), la tracciabilità tra la documentazione e componenti MVP, nonché i _Test Frame_ con i relativi oracoli e la mappatura verso i casi di test eseguibili per le funzionalità critiche del sistema.

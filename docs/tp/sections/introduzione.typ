@@ -153,5 +153,3 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 - @deliverable_test *Test Deliverables:* Formalizza i deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`).
 
 - @materiale_testing *Materiale di Testing:*  Formalizza gli ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.
-
--@casi_test *Casi di Test:* Formalizza la derivazione sistematica dei test di sistema tramite il metodo _Category-Partition_ (parametri, categorie, scelte e vincoli), la tracciabilità tra la documentazione e componenti MVP, nonché i _Test Frame_ con i relativi oracoli e la mappatura verso i casi di test eseguibili per le funzionalità critiche del sistema.
