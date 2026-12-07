@@ -174,8 +174,6 @@
     "wrappare",
     "sincronamente",
     "rifattorizzato",
-<<<<<<< HEAD
-<<<<<<< HEAD
     "spki",
     "dismissable",
     "inputtext",
@@ -185,14 +183,7 @@
     "msdownload",
     "Serializzabile",
     "Nodemailer",
-    "EDNS"
-=======
-    "spki"
-
-=======
-=======
-    "spki",
->>>>>>> 9c05cb0 (fix: risolto conflitto cspell)
+    "EDNS",
     "auditata",
     "plpgsql",
     "ERRCODE",
@@ -202,22 +193,8 @@
     "proname",
     "datatable",
     "inputtext",
-<<<<<<< HEAD
     "CDF"
-<<<<<<< HEAD
->>>>>>> 391bb21 (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
->>>>>>> cdba8bf (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
-=======
->>>>>>> 9c05cb0 (fix: risolto conflitto cspell)
-=======
-    "CDF",
-<<<<<<< HEAD
-    "Rvcm"
->>>>>>> 6f02cca (feat: Aggiornamento dei file)
-=======
-    "Rvcm",
-    "SQLSTATE"
->>>>>>> 1a68b40 (fix: Aggiornamento e correzione di tutti i file, a seguito di modifiche richieste dalla revisione.)
+
   ],
   "ignorePaths": [
     "docs/out/**",
