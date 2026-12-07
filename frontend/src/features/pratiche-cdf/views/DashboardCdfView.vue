@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Message from 'primevue/message';
 import RiepilogoKpiPraticheCard from '../components/RiepilogoKpiPraticheCard.vue';
 import TabellaSegnalazioniCdf from '../components/TabellaSegnalazioniCdf.vue';
 import { gestorePratichePredefinito, type GestorePratiche } from '../services/GestorePratiche';
+import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche';
 import type { KpiDashboardCdf, RiepilogoPraticaCdf } from '../types/pratica';
 
 const props = withDefaults(
@@ -18,6 +19,8 @@ const props = withDefaults(
 
 const router = useRouter();
 
+const SETTE_GIORNI_MS = 7 * 24 * 60 * 60 * 1000;
+
 const pratiche = ref<RiepilogoPraticaCdf[]>([]);
 const kpi = ref<KpiDashboardCdf>({
   nuoveDaPrendereInCarico: 0,
@@ -28,6 +31,13 @@ const kpi = ref<KpiDashboardCdf>({
 const caricamento = ref(true);
 const erroreCaricamento = ref<string | null>(null);
 
+const nuoveUltimaSettimana = computed(() => {
+  const soglia = Date.now() - SETTE_GIORNI_MS;
+  return pratiche.value.filter(
+    (p) => p.statoCorrente === 'INVIATA' && new Date(p.dataRicezione).getTime() >= soglia,
+  ).length;
+});
+
 async function caricaDashboard(): Promise<void> {
   caricamento.value = true;
   erroreCaricamento.value = null;
@@ -35,6 +45,7 @@ async function caricaDashboard(): Promise<void> {
     const risultato = await props.gestorePratiche.ottieniElencoSegnalazioni();
     pratiche.value = risultato.pratiche;
     kpi.value = risultato.kpi;
+    nuoveDaPrendereInCarico.value = risultato.kpi.nuoveDaPrendereInCarico;
   } catch {
     erroreCaricamento.value =
       'Impossibile caricare l’elenco delle segnalazioni. Verifica la connessione o i permessi MFA.';
@@ -51,19 +62,17 @@ onMounted(caricaDashboard);
 </script>
 
 <template>
-  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+  <main class="mx-auto max-w-7xl space-y-6 px-6 py-8 lg:px-10">
     <header class="space-y-1">
-      <h1 class="text-2xl font-bold text-slate-900">Dashboard Segnalazioni</h1>
-      <p class="text-sm text-slate-700">
-        Panoramica delle segnalazioni ricevute e in gestione. I contenuti riservati restano cifrati fino all'apertura della singola pratica.
-      </p>
+      <h1 class="text-4xl font-bold text-[#232f54]">Dashboard Segnalazioni</h1>
+      <p class="text-lg text-slate-700">Panoramica delle segnalazioni ricevute e in gestione.</p>
     </header>
 
     <Message v-if="erroreCaricamento" severity="error" :closable="false">
       {{ erroreCaricamento }}
     </Message>
 
-    <RiepilogoKpiPraticheCard :kpi="kpi" />
+    <RiepilogoKpiPraticheCard :kpi="kpi" :nuove-ultima-settimana="nuoveUltimaSettimana" />
 
     <TabellaSegnalazioniCdf
       :pratiche="pratiche"
@@ -71,8 +80,8 @@ onMounted(caricaDashboard);
       @apri-pratica="apriDettaglioPratica"
     />
 
-    <footer class="border-t border-slate-200 pt-4 text-xs text-slate-600">
-      Pharos - Ogni accesso e operazione sulle pratiche viene registrato nel log inalterabile.
+    <footer class="pt-6 text-center text-sm text-slate-500">
+      Pharos V0.5 — Ogni accesso e operazione viene registrato nel log inalterabile (RNF_L_02).
     </footer>
   </main>
 </template>

@@ -33,6 +33,7 @@ export async function invocaEdgeFunctionGet<T>(
 
 interface PayloadSegnalazioneInChiaro {
   descrizione: string;
+  triageIa?: string | null;
 }
 
 interface PayloadEventoInChiaro {
@@ -140,6 +141,7 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       dataInvio: dto.segnalazione.data_invio,
       statoCorrente: dto.stato_corrente,
       descrizione: segnalazioneChiaro.descrizione,
+      triageIa: segnalazioneChiaro.triageIa ?? null,
       eventiAllegati,
       allegati,
       cronologiaStati: dto.cronologia_stati.map((s) => ({

@@ -2,54 +2,60 @@
 import { computed } from 'vue';
 import type { KpiDashboardCdf } from '../types/pratica';
 
-const props = defineProps<{
-  kpi: KpiDashboardCdf;
-}>();
+const props = withDefaults(
+  defineProps<{
+    kpi: KpiDashboardCdf;
+    nuoveUltimaSettimana?: number;
+  }>(),
+  { nuoveUltimaSettimana: 0 },
+);
 
 const schedeKpi = computed(() => [
   {
     titolo: 'Nuove (da prendere in carico)',
     valore: props.kpi.nuoveDaPrendereInCarico,
-    sottotitolo: 'Segnalazioni in stato «Inviata»',
-    classeCard: 'border-2 border-indigo-600',
-    classeValore: 'text-indigo-700',
+    sottotitolo: `+${props.nuoveUltimaSettimana} questa settimana`,
+    classeValore: 'text-[#6d5bb0]',
     testId: 'kpi-nuove-pratiche',
   },
   {
     titolo: 'In lavorazione',
-    valore: props.kpi.inLavorazione,
-    sottotitolo: 'Prese in carico o attive',
-    classeCard: 'border border-slate-200',
-    classeValore: 'text-slate-900',
+    valore: props.kpi.inLavorazione + props.kpi.inAttesaIntegrazioni,
+    sottotitolo: `di cui ${props.kpi.inAttesaIntegrazioni} in attesa integrazioni`,
+    classeValore: 'text-[#4a63b0]',
+    testId: 'kpi-in-lavorazione',
   },
   {
     titolo: 'In attesa integrazioni',
     valore: props.kpi.inAttesaIntegrazioni,
-    sottotitolo: 'In attesa di riscontro utente',
-    classeCard: 'border border-slate-200',
-    classeValore: 'text-amber-800',
+    sottotitolo: 'Risposta attesa entro 7gg',
+    classeValore: 'text-[#9a5b0a]',
+    testId: 'kpi-in-attesa-integrazioni',
   },
   {
     titolo: 'Chiuse (anno corrente)',
     valore: props.kpi.chiuseAnnoCorrente,
     sottotitolo: 'Pratiche concluse in sola lettura',
-    classeCard: 'border border-slate-200',
-    classeValore: 'text-emerald-800',
+    classeValore: 'text-[#2f7d4a]',
+    testId: 'kpi-chiuse',
   },
 ]);
 </script>
 
 <template>
-  <section aria-label="Riepilogo numerico delle pratiche" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <section
+    aria-label="Riepilogo numerico delle pratiche"
+    class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+  >
     <article
       v-for="scheda in schedeKpi"
       :key="scheda.titolo"
-      :class="['rounded-xl bg-white p-4 shadow-sm', scheda.classeCard]"
+      class="rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm"
       :data-testid="scheda.testId"
     >
-      <p class="text-sm font-medium text-slate-700">{{ scheda.titolo }}</p>
-      <p :class="['mt-2 text-3xl font-bold', scheda.classeValore]">{{ scheda.valore }}</p>
-      <p class="mt-1 text-xs text-slate-600">{{ scheda.sottotitolo }}</p>
+      <p class="text-base text-slate-700">{{ scheda.titolo }}</p>
+      <p :class="['mt-2 text-5xl font-bold', scheda.classeValore]">{{ scheda.valore }}</p>
+      <p class="mt-2 text-sm text-slate-600">{{ scheda.sottotitolo }}</p>
     </article>
   </section>
 </template>

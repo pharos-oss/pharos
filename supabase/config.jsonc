@@ -59,6 +59,24 @@
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/invia-segnalazione/index.ts"
+    },
+    "pratiche-cdf-lista": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/pratiche-cdf-lista/index.ts"
+    },
+    "pratiche-cdf-dettaglio": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/pratiche-cdf-dettaglio/index.ts"
+    },
+    "cdf-recupera-keystore": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/cdf-recupera-keystore/index.ts"
     }
   }
 }

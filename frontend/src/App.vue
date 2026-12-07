@@ -1,4 +1,5 @@
 <script setup lang="ts">
+<<<<<<< HEAD
 import Button from 'primevue/button'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useSessioneStore } from './core/stores/sessione'
@@ -63,4 +64,14 @@ function vaiAPratiche(): void {
       </RouterView>
     </div>
   </div>
+=======
+import { RouterView } from 'vue-router';
+import LayoutAreaCdf from './features/pratiche-cdf/components/LayoutAreaCdf.vue';
+</script>
+
+<template>
+  <LayoutAreaCdf>
+    <RouterView />
+  </LayoutAreaCdf>
+>>>>>>> 034f985 (feat: Ultime modifiche e inserimento file.)
 </template>

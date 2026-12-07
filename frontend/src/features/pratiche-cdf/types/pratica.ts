@@ -104,6 +104,8 @@ export interface PraticaDecifrata {
   dataInvio: string;
   statoCorrente: StatoPraticaCodice;
   descrizione: string;
+  /** Esito della triage IA (MU_08), mostrato solo se disponibile nel payload. */
+  triageIa?: string | null;
   eventiAllegati: EventoDiarioDecifrato[];
   allegati: AllegatoDecifrato[];
   cronologiaStati: Array<{
