@@ -174,8 +174,8 @@
     "wrappare",
     "sincronamente",
     "rifattorizzato",
-    "spki"
-
+    "spki",
+    "inputtext"
   ],
   "ignorePaths": [
     "docs/out/**",
