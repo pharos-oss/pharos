@@ -5,8 +5,8 @@ import type { StatoPraticaCodice } from '../types/pratica';
  * senza mai includere contenuti sensibili in chiaro (DPD_Pharos §2.3).
  */
 export interface EventoOperativoPratica {
-  idPratica: string;
-  codicePratica: string;
+  idPratica?: string;
+  codicePratica?: string;
   azione: 'CONSULTAZIONE_ELENCO' | 'CONSULTAZIONE_PRATICA' | 'PRESA_IN_CARICO';
   statoCorrente?: StatoPraticaCodice;
   auditIdServer?: number;

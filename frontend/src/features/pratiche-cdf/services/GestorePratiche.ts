@@ -63,14 +63,31 @@ export class GestorePratiche extends SubjectOperazioniPratica {
   }
 
   public async ottieniElencoSegnalazioni(): Promise<ElencoSegnalazioniCdfRisposta> {
-    const risposta = await this.edgeClient.invocaGet<ElencoSegnalazioniCdfRisposta>(
-      'pratiche-cdf-lista',
-    );
+    let risposta: ElencoSegnalazioniCdfRisposta;
+    try {
+      risposta = await this.edgeClient.invocaGet<ElencoSegnalazioniCdfRisposta>(
+        'pratiche-cdf-lista',
+      );
+    } catch (errore) {
+      await this.notificaOsservatori({
+        azione: 'CONSULTAZIONE_ELENCO',
+        timestampIso: new Date().toISOString(),
+        esito: 'ERRORE',
+      });
+      throw errore;
+    }
 
-    const praticheOrdinate = [...risposta.pratiche].sort((a, b) => {
+    const pratiche = Array.isArray(risposta.pratiche) ? risposta.pratiche : [];
+    const praticheOrdinate = [...pratiche].sort((a, b) => {
       if (a.statoCorrente === 'INVIATA' && b.statoCorrente !== 'INVIATA') return -1;
       if (a.statoCorrente !== 'INVIATA' && b.statoCorrente === 'INVIATA') return 1;
       return new Date(b.dataRicezione).getTime() - new Date(a.dataRicezione).getTime();
+    });
+
+    await this.notificaOsservatori({
+      azione: 'CONSULTAZIONE_ELENCO',
+      timestampIso: new Date().toISOString(),
+      esito: 'SUCCESSO',
     });
 
     return {
@@ -80,6 +97,10 @@ export class GestorePratiche extends SubjectOperazioniPratica {
   }
 
   public async ottieniDettPratica(idPratica: string): Promise<PraticaDecifrata> {
+    if (!idPratica) {
+      throw new Error('Identificativo della pratica mancante.');
+    }
+
     const dto = await this.edgeClient.invocaGet<PraticaCifrataDto>('pratiche-cdf-dettaglio', {
       idPratica,
     });

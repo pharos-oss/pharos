@@ -72,7 +72,7 @@ onMounted(caricaDashboard);
     />
 
     <footer class="border-t border-slate-200 pt-4 text-xs text-slate-600">
-      Pharos — Ogni accesso e operazione sulle pratiche viene registrato nel log inalterabile (RNF_L_02).
+      Pharos - Ogni accesso e operazione sulle pratiche viene registrato nel log inalterabile.
     </footer>
   </main>
 </template>

@@ -10,7 +10,10 @@ import {
 import type { PraticaObserver } from '../../domain/PraticaAuditObserver';
 import { ottieniStatoPratica } from '../../domain/StatoPraticaState';
 import { GestorePratiche, type ClientEdgeCdf } from '../../services/GestorePratiche';
-import { ServizioHSMKeystoreLocale } from '../../services/ServizioHSMKeystoreLocale';
+import {
+  ErroreCrittografiaHsm,
+  ServizioHSMKeystoreLocale,
+} from '../../services/ServizioHSMKeystoreLocale';
 import type { PraticaCifrataDto } from '../../types/pratica';
 
 function arrayBufferToBase64(buffer: ArrayBuffer | Uint8Array): string {
@@ -192,5 +195,185 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     await expect(
       gestore.ottieniDettPratica('11111111-1111-4111-8111-111111111111'),
     ).rejects.toThrow(/non sbloccata/i);
+  });
+
+  it('ordina l’elenco per nuove segnalazioni e data, notificando CONSULTAZIONE_ELENCO senza contenuti riservati', async () => {
+    const edgeClient: ClientEdgeCdf = {
+      invocaGet: vi.fn().mockResolvedValue({
+        pratiche: [
+          {
+            id: 'p-3',
+            codicePratica: '#SGN-2026-0003',
+            tipologia: 'Mobbing',
+            dataRicezione: '2026-11-20T10:00:00Z',
+            statoCorrente: 'IN_LAVORAZIONE',
+            keyVersionId: 'v1',
+            numeroEventiAllegati: 0,
+          },
+          {
+            id: 'p-1',
+            codicePratica: '#SGN-2026-0001',
+            tipologia: 'Stalking',
+            dataRicezione: '2026-11-01T10:00:00Z',
+            statoCorrente: 'INVIATA',
+            keyVersionId: 'v1',
+            numeroEventiAllegati: 1,
+          },
+          {
+            id: 'p-2',
+            codicePratica: '#SGN-2026-0002',
+            tipologia: 'Molestia morale',
+            dataRicezione: '2026-11-15T10:00:00Z',
+            statoCorrente: 'INVIATA',
+            keyVersionId: 'v1',
+            numeroEventiAllegati: 2,
+          },
+        ],
+        kpi: {
+          nuoveDaPrendereInCarico: 2,
+          inLavorazione: 1,
+          inAttesaIntegrazioni: 0,
+          chiuseAnnoCorrente: 0,
+        },
+      }),
+    };
+
+    const observer: PraticaObserver = { aggiorna: vi.fn() };
+    const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
+    gestore.registraOsservatore(observer);
+
+    const risultato = await gestore.ottieniElencoSegnalazioni();
+
+    expect(risultato.pratiche.map((p) => p.id)).toEqual(['p-2', 'p-1', 'p-3']);
+    expect(observer.aggiorna).toHaveBeenCalledWith(
+      expect.objectContaining({ azione: 'CONSULTAZIONE_ELENCO', esito: 'SUCCESSO' }),
+    );
+    const eventoNotificato = JSON.stringify(vi.mocked(observer.aggiorna).mock.calls[0][0]);
+    expect(eventoNotificato).not.toContain('Stalking');
+    expect(eventoNotificato).not.toContain('Molestia morale');
+  });
+
+  it('gestisce l’elenco vuoto restituendo pratiche assenti e KPI a zero', async () => {
+    const edgeClient: ClientEdgeCdf = {
+      invocaGet: vi.fn().mockResolvedValue({
+        pratiche: [],
+        kpi: {
+          nuoveDaPrendereInCarico: 0,
+          inLavorazione: 0,
+          inAttesaIntegrazioni: 0,
+          chiuseAnnoCorrente: 0,
+        },
+      }),
+    };
+    const observer: PraticaObserver = { aggiorna: vi.fn() };
+    const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
+    gestore.registraOsservatore(observer);
+
+    const risultato = await gestore.ottieniElencoSegnalazioni();
+
+    expect(risultato.pratiche).toEqual([]);
+    expect(risultato.kpi.nuoveDaPrendereInCarico).toBe(0);
+    expect(observer.aggiorna).toHaveBeenCalledWith(
+      expect.objectContaining({ azione: 'CONSULTAZIONE_ELENCO', esito: 'SUCCESSO' }),
+    );
+  });
+
+  it('notifica l’esito ERRORE quando il caricamento dell’elenco fallisce', async () => {
+    const edgeClient: ClientEdgeCdf = {
+      invocaGet: vi.fn().mockRejectedValue(new Error('rete non disponibile')),
+    };
+    const observer: PraticaObserver = { aggiorna: vi.fn() };
+    const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
+    gestore.registraOsservatore(observer);
+
+    await expect(gestore.ottieniElencoSegnalazioni()).rejects.toThrow(/rete non disponibile/i);
+    expect(observer.aggiorna).toHaveBeenCalledWith(
+      expect.objectContaining({ azione: 'CONSULTAZIONE_ELENCO', esito: 'ERRORE' }),
+    );
+  });
+
+  it('restituisce un dettaglio decifrato anche senza eventi del diario e allegati', async () => {
+    const passphrase = 'passphrase-cdf-molto-robusta-2026!';
+    const keyVersionId = 'cdf-key-v1';
+    const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
+    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
+    dto.eventi_allegati = [];
+    dto.allegati = [];
+
+    const hsm = new ServizioHSMKeystoreLocale();
+    await hsm.sbloccaConPassphrase(keystore, passphrase);
+    const gestore = new GestorePratiche(
+      { invocaGet: vi.fn().mockResolvedValue(dto) },
+      hsm,
+    );
+
+    const pratica = await gestore.ottieniDettPratica(dto.id);
+
+    expect(pratica.descrizione).toBe('Testo riservato segnalazione');
+    expect(pratica.eventiAllegati).toEqual([]);
+    expect(pratica.allegati).toEqual([]);
+  });
+
+  it('rifiuta la decifratura se la versione della chiave non è presente nel keystore sbloccato', async () => {
+    const passphrase = 'passphrase-cdf-molto-robusta-2026!';
+    const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, 'cdf-key-v1');
+    const dto = await creaDtoPraticaCifrataTest(publicKey, 'cdf-key-v2');
+
+    const hsm = new ServizioHSMKeystoreLocale();
+    await hsm.sbloccaConPassphrase(keystore, passphrase);
+    const gestore = new GestorePratiche(
+      { invocaGet: vi.fn().mockResolvedValue(dto) },
+      hsm,
+    );
+
+    await expect(gestore.ottieniDettPratica(dto.id)).rejects.toMatchObject({
+      codice: 'VERSIONE_CHIAVE_NON_DISPONIBILE',
+    });
+  });
+
+  it('valida passphrase e iterazioni PBKDF2 minime del keystore CDF', async () => {
+    const passphrase = 'passphrase-cdf-molto-robusta-2026!';
+    const { keystore } = await creaKeystoreRsaTest(passphrase, 'cdf-key-v1');
+    const hsm = new ServizioHSMKeystoreLocale();
+
+    await expect(hsm.sbloccaConPassphrase(keystore, 'corta')).rejects.toMatchObject({
+      codice: 'PASSPHRASE_NON_VALIDA',
+    });
+    await expect(
+      hsm.sbloccaConPassphrase({ ...keystore, iterazioniPbkdf2: 1000 }, passphrase),
+    ).rejects.toMatchObject({ codice: 'PASSPHRASE_NON_VALIDA' });
+  });
+
+  it('segnala DECIFRATURA_FALLITA quando il payload cifrato della segnalazione è corrotto', async () => {
+    const passphrase = 'passphrase-cdf-molto-robusta-2026!';
+    const keyVersionId = 'cdf-key-v1';
+    const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
+    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
+    dto.segnalazione.payload_cifrato = bytesToBase64(
+      crypto.getRandomValues(new Uint8Array(32)),
+    );
+    dto.segnalazione.iv = bytesToBase64(
+      crypto.getRandomValues(new Uint8Array(AES_GCM_IV_BYTES)),
+    );
+
+    const hsm = new ServizioHSMKeystoreLocale();
+    await hsm.sbloccaConPassphrase(keystore, passphrase);
+    const gestore = new GestorePratiche(
+      { invocaGet: vi.fn().mockResolvedValue(dto) },
+      hsm,
+    );
+
+    const errore = await gestore.ottieniDettPratica(dto.id).catch((e: unknown) => e);
+
+    expect(errore).toBeInstanceOf(ErroreCrittografiaHsm);
+    expect((errore as ErroreCrittografiaHsm).codice).toBe('DECIFRATURA_FALLITA');
+  });
+
+  it('rifiuta un identificativo pratica mancante senza invocare la rete', async () => {
+    const edgeClient: ClientEdgeCdf = { invocaGet: vi.fn() };
+    const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
+
+    await expect(gestore.ottieniDettPratica('')).rejects.toThrow(/mancante/i);
+    expect(edgeClient.invocaGet).not.toHaveBeenCalled();
   });
 });

@@ -202,12 +202,17 @@
     "proname",
     "datatable",
     "inputtext",
+<<<<<<< HEAD
     "CDF"
 <<<<<<< HEAD
 >>>>>>> 391bb21 (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
 >>>>>>> cdba8bf (feat: Creazione file lato frontend e lato backend per la visualizzazione delle segnalazioni lato CDF.)
 =======
 >>>>>>> 9c05cb0 (fix: risolto conflitto cspell)
+=======
+    "CDF",
+    "Rvcm"
+>>>>>>> 6f02cca (feat: Aggiornamento dei file)
   ],
   "ignorePaths": [
     "docs/out/**",

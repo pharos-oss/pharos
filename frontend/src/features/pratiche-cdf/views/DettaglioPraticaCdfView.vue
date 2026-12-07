@@ -26,7 +26,7 @@ const props = withDefaults(
   {
     gestorePratiche: () => gestorePratichePredefinito,
     servizioHsm: () => servizioHsmPredefinito,
-    recuperaKeystoreCdf: () => invocaEdgeFunctionGet<KeystoreCifratoCdfDto>('cdf-keystore-get'),
+    recuperaKeystoreCdf: () => invocaEdgeFunctionGet<KeystoreCifratoCdfDto>('cdf-recupera-keystore'),
   },
 );
 
