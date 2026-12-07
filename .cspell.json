@@ -176,7 +176,8 @@
     "rifattorizzato",
     "spki",
     "inputtext",
-    "msdownload"
+    "msdownload",
+    "jcnlwd"
   ],
   "ignorePaths": [
     "docs/out/**",
