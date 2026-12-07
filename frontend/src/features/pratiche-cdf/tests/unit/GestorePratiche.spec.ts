@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { computed } from 'vue';
 import {
   AES_GCM_IV_BYTES,
   PBKDF2_MIN_ITERATIONS,
@@ -477,5 +478,74 @@ describe('ServizioHSMKeystoreLocale: ciclo di vita della chiave privata CDF', ()
     vi.advanceTimersByTime(TIMEOUT_INATTIVITA_HSM_MS + 1);
 
     expect(hsm.isSbloccato()).toBe(false);
+  });
+
+  it('segnala la versione di chiave richiesta anche quando il keystore è bloccato', async () => {
+    const hsm = new ServizioHSMKeystoreLocale();
+
+    await expect(
+      hsm.unwrapDekPratica({ dekCifrataBase64: 'dGVzdA==', keyVersionId: 'cdf-key-2025-v1' }),
+    ).rejects.toMatchObject({
+      codice: 'KEYSTORE_NON_SBLOCCATO',
+      keyVersionId: 'cdf-key-2025-v1',
+    });
+  });
+
+  it('espone lo stato di sblocco in modo reattivo (sblocco e blocco manuale)', async () => {
+    const { keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, 'cdf-key-v1');
+    const hsm = new ServizioHSMKeystoreLocale();
+    const sbloccato = computed(() => hsm.isSbloccato());
+    expect(sbloccato.value).toBe(false);
+
+    await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
+    expect(sbloccato.value).toBe(true);
+
+    hsm.blocca();
+    expect(sbloccato.value).toBe(false);
+  });
+});
+
+describe('GestorePratiche: sblocco del keystore durante apertura pratica', () => {
+  it('riprova la decifratura senza una seconda consultazione auditata sul server', async () => {
+    const keyVersionId = 'cdf-key-2025-v1';
+    const { publicKey, keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, keyVersionId);
+    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
+    const invocaGet = vi.fn().mockResolvedValue(dto);
+    const hsm = new ServizioHSMKeystoreLocale();
+    const gestore = new GestorePratiche({ invocaGet }, hsm);
+
+    await expect(gestore.ottieniDettPratica(dto.id)).rejects.toMatchObject({
+      codice: 'KEYSTORE_NON_SBLOCCATO',
+      keyVersionId,
+    });
+    await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
+    const pratica = await gestore.riprovaDecifratura(dto.id);
+
+    expect(pratica.descrizione).toBe('Testo riservato segnalazione');
+    expect(invocaGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('senza fascicolo in attesa riprovaDecifratura equivale a una nuova apertura', async () => {
+    const keyVersionId = 'cdf-key-v1';
+    const { publicKey, keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, keyVersionId);
+    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
+    const invocaGet = vi.fn().mockResolvedValue(dto);
+    const hsm = new ServizioHSMKeystoreLocale();
+    await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
+
+    await new GestorePratiche({ invocaGet }, hsm).riprovaDecifratura(dto.id);
+
+    expect(invocaGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('una nuova apertura scarica di nuovo il fascicolo (nuova consultazione auditata)', async () => {
+    const dto = creaDtoPraticaBase();
+    const invocaGet = vi.fn().mockResolvedValue(dto);
+    const gestore = new GestorePratiche({ invocaGet }, new ServizioHSMKeystoreLocale());
+
+    await expect(gestore.ottieniDettPratica(dto.id)).rejects.toBeInstanceOf(ErroreCrittografiaHsm);
+    await expect(gestore.ottieniDettPratica(dto.id)).rejects.toBeInstanceOf(ErroreCrittografiaHsm);
+
+    expect(invocaGet).toHaveBeenCalledTimes(2);
   });
 });

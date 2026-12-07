@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { useSessioneStore } from '../../../core/stores/sessione';
 import {
   AES_GCM_IV_BYTES,
@@ -108,15 +109,18 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
   private readonly chiaviPrivate = new Map<string, CryptoKey>();
   private timerInattivita: ReturnType<typeof setTimeout> | null = null;
   private sessioneCollegata = false;
+  /** Stato reattivo: la UI si aggiorna quando la chiave viene bloccata (inattività, logout). */
+  private readonly sbloccato = ref(false);
 
   public isSbloccato(): boolean {
-    return this.chiaviPrivate.size > 0;
+    return this.sbloccato.value;
   }
 
   /** Azzera le chiavi private in RAM (logout, inattività, Panic Button). */
   public blocca(): void {
     this.annullaTimerInattivita();
     this.chiaviPrivate.clear();
+    this.sbloccato.value = false;
   }
 
   public async sbloccaConPassphrase(
@@ -144,6 +148,7 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
           ['unwrapKey'],
         );
         this.chiaviPrivate.set(keystore.keyVersionId, privateKey);
+        this.sbloccato.value = true;
       },
     });
 
@@ -153,9 +158,11 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
 
   public async unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): Promise<CryptoKey> {
     if (!this.isSbloccato()) {
+      // La versione richiesta viene comunicata subito: un solo sblocco basta anche per chiavi storiche.
       throw new ErroreCrittografiaHsm({
         codice: 'KEYSTORE_NON_SBLOCCATO',
         messaggio: 'Chiave privata HSM/KMS non sbloccata in sessione.',
+        keyVersionId: richiesta.keyVersionId,
       });
     }
 

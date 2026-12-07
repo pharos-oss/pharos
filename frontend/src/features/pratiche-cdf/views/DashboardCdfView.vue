@@ -68,7 +68,12 @@ onMounted(caricaDashboard);
       <p class="text-lg text-slate-700">Panoramica delle segnalazioni ricevute e in gestione.</p>
     </header>
 
-    <Message v-if="erroreCaricamento" severity="error" :closable="false">
+    <Message
+      v-if="erroreCaricamento"
+      severity="error"
+      :closable="false"
+      data-testid="errore-caricamento-elenco"
+    >
       {{ erroreCaricamento }}
     </Message>
 
@@ -81,8 +86,8 @@ onMounted(caricaDashboard);
       @apri-pratica="apriDettaglioPratica"
     />
 
-    <footer class="pt-6 text-center text-sm text-slate-500">
-              Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
+    <footer class="pt-6 text-center text-sm text-slate-700">
+      Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
     </footer>
   </main>
 </template>

@@ -100,7 +100,16 @@ function ordinaCronologicamente(eventi: EventoDiarioDecifrato[]): EventoDiarioDe
  * Coordina recupero metadati, consultazione auditata, decifratura client-side
  * tramite IServizioHSM e ordinamento cronologico delle evidenze (RF_GCDF_01, RF_GCDF_03).
  */
+/** Errori HSM per cui il fascicolo già scaricato può essere decifrato dopo uno sblocco. */
+const CODICI_DECIFRATURA_RIPROVABILE = new Set(['KEYSTORE_NON_SBLOCCATO', 'VERSIONE_CHIAVE_NON_DISPONIBILE']);
+
 export class GestorePratiche extends SubjectOperazioniPratica {
+  /**
+   * Fascicoli cifrati già scaricati (e quindi già registrati nell'Audit Log) in attesa che il CDF
+   * sblocchi la chiave: evita una seconda consultazione auditata alla stessa apertura.
+   */
+  private readonly fascicoliInAttesaDiSblocco = new Map<string, PraticaCifrataDto>();
+
   constructor(
     private readonly edgeClient: ClientEdgeCdf = clientEdgePredefinito,
     private readonly servizioHsm: IServizioHSM = servizioHsmPredefinito,
@@ -149,18 +158,47 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       throw new Error('Identificativo della pratica mancante.');
     }
 
+    this.fascicoliInAttesaDiSblocco.delete(idPratica);
     const dto = await this.edgeClient.invocaGet<PraticaCifrataDto>('pratiche-cdf-dettaglio', {
       idPratica,
     });
 
+    return this.decifraEdAudita(dto);
+  }
+
+  /**
+   * Riprova la decifratura dopo lo sblocco del keystore riutilizzando il fascicolo già scaricato:
+   * non richiama l'Edge Function, quindi l'apertura produce una sola voce di Audit Log.
+   * Se non c'è un fascicolo in attesa, equivale a una nuova apertura.
+   */
+  public async riprovaDecifratura(idPratica: string): Promise<PraticaDecifrata> {
+    const dto = this.fascicoliInAttesaDiSblocco.get(idPratica);
+    if (!dto) {
+      return this.ottieniDettPratica(idPratica);
+    }
+    return this.decifraEdAudita(dto);
+  }
+
+  private async decifraEdAudita(dto: PraticaCifrataDto): Promise<PraticaDecifrata> {
     try {
       const risultato = await this.decifraPratica(dto);
+      this.fascicoliInAttesaDiSblocco.delete(dto.id);
       await this.notificaConsultazione(dto, 'SUCCESSO');
       return risultato;
     } catch (errore) {
+      if (this.isDecifraturaRiprovabile(errore)) {
+        this.fascicoliInAttesaDiSblocco.set(dto.id, dto);
+      } else {
+        this.fascicoliInAttesaDiSblocco.delete(dto.id);
+      }
       await this.notificaConsultazione(dto, 'ERRORE');
       throw errore;
     }
+  }
+
+  private isDecifraturaRiprovabile(errore: unknown): boolean {
+    const codice = (errore as { codice?: string } | null)?.codice;
+    return typeof codice === 'string' && CODICI_DECIFRATURA_RIPROVABILE.has(codice);
   }
 
   /**

@@ -4,13 +4,27 @@ export type EsitoAuthCdf =
   | { ok: true; userId: string }
   | { ok: false; status: number; codice: string; messaggio: string };
 
-function decodificaPayloadJwt(token: string): Record<string, unknown> | null {
+export interface UtenteAutenticato {
+  id: string;
+  app_metadata?: Record<string, unknown>;
+}
+
+/** Recupera l'utente associato al JWT; `null` se il token non è valido o è scaduto. */
+export type RecuperaUtente = (jwt: string) => Promise<UtenteAutenticato | null>;
+
+/** Decodifica un segmento Base64URL ripristinando il padding `=` mancante. */
+function decodificaBase64Url(segmento: string): string {
+  const base64 = segmento.replace(/-/g, '+').replace(/_/g, '/');
+  const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+  const binario = atob(base64 + padding);
+  return new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)));
+}
+
+export function decodificaPayloadJwt(token: string): Record<string, unknown> | null {
   try {
     const parti = token.split('.');
     if (parti.length !== 3) return null;
-    const base64 = parti[1].replace(/-/g, '+').replace(/_/g, '/');
-    const json = atob(base64);
-    return JSON.parse(json) as Record<string, unknown>;
+    return JSON.parse(decodificaBase64Url(parti[1])) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -28,8 +42,8 @@ function estraiTokenBearer(req: Request): string | null {
   return authHeader.slice('Bearer '.length).trim();
 }
 
-function creaClientSupabaseUtente(jwt: string) {
-  return createClient(
+async function recuperaUtenteSupabase(jwt: string): Promise<UtenteAutenticato | null> {
+  const supabase = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_ANON_KEY') ?? '',
     {
@@ -37,6 +51,9 @@ function creaClientSupabaseUtente(jwt: string) {
       auth: { persistSession: false },
     },
   );
+  const { data, error } = await supabase.auth.getUser(jwt);
+  if (error || !data?.user) return null;
+  return { id: data.user.id, app_metadata: data.user.app_metadata };
 }
 
 function verificaRuoloEMfaCdf(
@@ -65,23 +82,26 @@ function verificaRuoloEMfaCdf(
 
 /**
  * Verifica JWT valido, ruolo `CDF` in `app_metadata` e livello MFA `aal2`.
+ * `recuperaUtente` è iniettabile per poter testare la logica senza rete.
  */
-export async function verificaAuthCdfMfa(req: Request): Promise<EsitoAuthCdf> {
+export async function verificaAuthCdfMfa(
+  req: Request,
+  recuperaUtente: RecuperaUtente = recuperaUtenteSupabase,
+): Promise<EsitoAuthCdf> {
   const jwt = estraiTokenBearer(req);
   if (jwt === null) {
     return erroreAuth(401, 'TOKEN_MANCANTE', 'Autenticazione richiesta.');
   }
 
-  const supabase = creaClientSupabaseUtente(jwt);
-  const { data, error } = await supabase.auth.getUser(jwt);
-  if (error || !data?.user) {
+  const utente = await recuperaUtente(jwt);
+  if (!utente) {
     return erroreAuth(401, 'SESSIONE_NON_VALIDA', 'Sessione scaduta o non valida.');
   }
 
-  const errorePermessi = verificaRuoloEMfaCdf(data.user.app_metadata, jwt);
+  const errorePermessi = verificaRuoloEMfaCdf(utente.app_metadata, jwt);
   if (errorePermessi) {
     return errorePermessi;
   }
 
-  return { ok: true, userId: data.user.id };
+  return { ok: true, userId: utente.id };
 }

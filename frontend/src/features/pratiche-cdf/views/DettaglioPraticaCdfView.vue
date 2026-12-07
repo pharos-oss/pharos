@@ -74,13 +74,16 @@ function gestisciErroreCaricamento(err: unknown): void {
   errore.value = err.message;
 }
 
-async function caricaDettaglio(): Promise<void> {
+async function caricaDettaglio(dopoSblocco = false): Promise<void> {
   const idPratica = String(route.params.idPratica ?? '');
   caricamento.value = true;
   errore.value = null;
 
   try {
-    pratica.value = await props.gestorePratiche.ottieniDettPratica(idPratica);
+    // Dopo lo sblocco si riusa il fascicolo già scaricato: un solo accesso nell'Audit Log.
+    pratica.value = dopoSblocco
+      ? await props.gestorePratiche.riprovaDecifratura(idPratica)
+      : await props.gestorePratiche.ottieniDettPratica(idPratica);
   } catch (err) {
     gestisciErroreCaricamento(err);
   } finally {
@@ -95,7 +98,7 @@ async function gestisciSbloccoKeystore(passphrase: string): Promise<void> {
     const keystore = await props.recuperaKeystoreCdf(versioneChiaveRichiesta.value);
     await props.servizioHsm.sbloccaConPassphrase(keystore, passphrase);
     dialogSbloccoVisibile.value = false;
-    await caricaDettaglio();
+    await caricaDettaglio(true);
   } catch (err) {
     erroreSblocco.value =
       err instanceof Error ? err.message : 'Sblocco della chiave privata non riuscito.';
@@ -201,7 +204,7 @@ onMounted(caricaDettaglio);
         </h2>
         <dl class="mt-4 grid gap-6 sm:grid-cols-2">
           <div>
-            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-500">Tipologia</dt>
+            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-600">Tipologia</dt>
             <dd class="mt-1">
               <span class="inline-block rounded-full bg-[#ece8f8] px-3 py-1 text-sm font-semibold text-[#4f3f94]">
                 {{ pratica.tipologia }}
@@ -209,7 +212,7 @@ onMounted(caricaDettaglio);
             </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-500">Stato</dt>
+            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-600">Stato</dt>
             <dd class="mt-1">
               <span :class="classiBadgeStato(pratica.statoCorrente)">
                 {{ ottieniStatoPratica(pratica.statoCorrente).etichetta }}
@@ -217,11 +220,11 @@ onMounted(caricaDettaglio);
             </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-500">Data invio</dt>
+            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-600">Data invio</dt>
             <dd class="mt-1 text-lg text-slate-900">{{ formattaDataEstesa(pratica.dataInvio, true) }}</dd>
           </div>
           <div v-if="pratica.triageIa">
-            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-500">Triage IA</dt>
+            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-600">Triage IA</dt>
             <dd class="mt-1">
               <span class="inline-block rounded-full bg-[#dbeafe] px-3 py-1 text-sm font-semibold text-[#1e4f9a]">
                 {{ pratica.triageIa }}
@@ -269,7 +272,7 @@ onMounted(caricaDettaglio);
               <p class="text-lg font-semibold text-slate-900">{{ evento.titolo ?? evento.luogo }}</p>
               <p v-if="evento.titolo" class="text-sm text-slate-600">Luogo: {{ evento.luogo }}</p>
               <p class="text-base text-slate-800">{{ evento.descrizione }}</p>
-              <p class="mt-1 text-sm text-slate-500">
+              <p class="mt-1 text-sm text-slate-600">
                 <time :datetime="evento.dataEvento">{{ formattaDataEstesa(evento.dataEvento) }}</time>
                 <template v-if="evento.oraEvento"> · {{ evento.oraEvento.slice(0, 5) }}</template>
               </p>
@@ -300,8 +303,8 @@ onMounted(caricaDettaglio);
         </ul>
       </section>
 
-      <footer class="text-center text-sm text-slate-500">
-                Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
+      <footer class="text-center text-sm text-slate-700">
+        Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
         (ID #{{ pratica.auditId }}).
       </footer>
     </article>

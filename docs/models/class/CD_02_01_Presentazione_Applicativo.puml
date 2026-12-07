@@ -65,17 +65,10 @@ package "Livello Presentazione" <<Presentazione>> {
     }
 
     class GestoreCifraturaClient <<Control>> {
-      + isSbloccato(): Boolean
-      + blocca(): void
-      + inizializzaChiaveDiario(opzioni: OpzioniInizializzazioneChiave): RisultatoInizializzazioneChiave
-      + sbloccaConPassphrase(credenziali: CredenzialiSbloccoPassphrase): void
-      + gestisciRecoveryKey(richiesta: RichiestaRecoveryKey): BundleChiaveDiario
-      + cifraLocaleAES(dati: String): PayloadCifratoAES
-      + decifraLocaleAES(payload: PayloadCifratoAES): String
-      + cifraAllegatoLocaleAES(datiBinari: Byte[]): AllegatoCifratoAES
-      + decifraAllegatoLocaleAES(allegato: AllegatoCifratoAES): Byte[]
-      + importaChiavePubblicaCDF(spki: String): Key
-      + cifraE2EE(richiesta: RichiestaCifraturaE2EE): PayloadCifratoE2EE
+      + cifraLocaleAES(dati: String): Byte[]
+      + decifraLocaleAES(payload: Byte[]): String
+      + cifraE2EE(dati: String, chiavePubCDF: Key): Byte[]
+      + gestisciRecoveryKey(): void
     }
 
     class RedattoreOnDevice <<Control>> {
@@ -85,80 +78,14 @@ package "Livello Presentazione" <<Presentazione>> {
     }
 
     class ArchivioOfflineLocale <<Service>> {
-      + salvaBundleChiave(record: RecordBundleChiaveLocale): void
-      + ottieniBundleChiave(filtro: RiferimentoUtente): RecordBundleChiaveLocale
-      + salvaEventoLocale(record: RecordEventoDiarioCifrato): void
-      + ottieniEventoLocale(riferimento: RiferimentoRecord): RecordEventoDiarioCifrato
-      + ottieniEventiLocale(filtro: RiferimentoUtente): List<RecordEventoDiarioCifrato>
-      + rimuoviEventoLocale(riferimento: RiferimentoRecord): void
-      + salvaAllegatoLocale(record: RecordAllegatoCifrato): void
-      + ottieniAllegatoLocale(riferimento: RiferimentoRecord): RecordAllegatoCifrato
-      + ottieniAllegatiPerEntita(filtro: FiltroAllegatiEntita): List<RecordAllegatoCifrato>
-      + rimuoviAllegatoLocale(riferimento: RiferimentoRecord): void
-      + salvaBozzaLocale(record: RecordBozzaCifrata): void
-      + ottieniBozzaLocale(riferimento: RiferimentoRecord): RecordBozzaCifrata
-      + ottieniBozzeLocale(filtro: RiferimentoUtente): List<RecordBozzaCifrata>
-      + rimuoviBozzaLocale(riferimento: RiferimentoRecord): void
-      + accodaSincronizzazione(richiesta: RichiestaAccodamentoSync): Int
-      + ottieniCodaSincronizzazione(filtro: RiferimentoUtente): List<VoceSyncQueue>
-      + sincronizzaConServer(opzioni: OpzioniSincronizzazione): RisultatoSincronizzazione
-      + salvaRubricaOffline(servizi: List<ServizioTerritoriale>): void
+      + salvaEventoLocale(payloadCifrato: Byte[]): void
       + ottieniRubricaOffline(): List<ServizioTerritoriale>
-      + pulisciDatiUtente(filtro: RiferimentoUtente): void
-    }
-
-    class BundleChiaveDiario <<ValueObject>> {
-      - versioneAlgoritmo: String
-      - copiaUtente: CopiaChiaveWrapped
-      - ivUtente: Base64
-      - saltUtente: Base64
-      - iterazioniUtente: Int
-      - copiaRecoveryWrapped: Base64
-      - ivRecovery: Base64
-    }
-
-    class RisultatoInizializzazioneChiave <<ValueObject>> {
-      - bundle: BundleChiaveDiario
-      - recoveryKeyFormattata: String
-    }
-
-    class PayloadCifratoAES <<ValueObject>> {
-      - payloadCifrato: Base64
-      - iv: Base64
-      - versioneAlgoritmo: String
-    }
-
-    class AllegatoCifratoAES <<ValueObject>> {
-      - contenutoCifrato: Byte[]
-      - iv: Base64
-      - versioneAlgoritmo: String
-    }
-
-    class PayloadCifratoE2EE <<ValueObject>> {
-      - payloadCifrato: Base64
-      - iv: Base64
-      - versioneAlgoritmo: String
-      - dekCifrataCdf: Base64
-      - dekCifrataUtente: Base64
-      - ivDekUtente: Base64
-      - keyVersionId: String
-    }
-
-    class RisultatoSincronizzazione <<ValueObject>> {
-      - elaborate: Int
-      - riuscite: Int
-      - fallite: Int
-      - rimanentiInCoda: Int
+      + accodaSincronizzazione(idEvento: String): void
+      + sincronizzaConServer(): Boolean
     }
 
     InterfacciaUtente -[hidden]down-> RedattoreOnDevice
     GestoreCifraturaClient -[hidden]down-> ArchivioOfflineLocale
-    ArchivioOfflineLocale -[hidden]down-> BundleChiaveDiario
-    BundleChiaveDiario -[hidden]right-> RisultatoInizializzazioneChiave
-    RisultatoInizializzazioneChiave -[hidden]right-> PayloadCifratoAES
-    PayloadCifratoAES -[hidden]right-> AllegatoCifratoAES
-    BundleChiaveDiario -[hidden]down-> PayloadCifratoE2EE
-    PayloadCifratoE2EE -[hidden]right-> RisultatoSincronizzazione
   }
 
   package "Applicazione Web CDF" {
@@ -233,14 +160,49 @@ package "Livello Applicativo" <<Applicativo>> {
 
   package "Gestione CDF (MO_GCDF)" {
     class GestorePratiche <<Control>> {
-      + ricercaPratiche(filtri: Map): List<Pratica>
-      + ottieniDettPratica(idPratica: String): Pratica
+      + ottieniElencoSegnalazioni(): List<PraticaElenco>
+      + ottieniDettPratica(idPratica: String): PraticaDecifrata
+      + riprovaDecifratura(idPratica: String): PraticaDecifrata
       + prendiInCarico(idPratica: String, idCdf: String): void
       + aggiornaStato(idPratica: String, nuovoStato: StatoPratica, notaCifrata: Byte[]): void
       + richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void
       + chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void
       + gestisciAssenza(idCdf: String, inizio: Date, fine: Date): PeriodoAssenza
     }
+
+    class StatoPraticaState <<State>> {
+      + codice: StatoPraticaCodice
+      + etichetta: String
+      + isSolaLettura: Boolean
+      + puoTransitareVerso(destinazione: StatoPraticaCodice): Boolean
+    }
+
+    interface PraticaObserver <<Observer>> {
+      + aggiorna(evento: EventoOperativoPratica): void
+    }
+
+    class SubjectOperazioniPratica <<Subject>> {
+      + registraOsservatore(o: PraticaObserver): void
+      + rimuoviOsservatore(o: PraticaObserver): void
+    }
+
+    class PraticaAuditObserver <<Observer>> {
+      + aggiorna(evento: EventoOperativoPratica): void
+    }
+
+    class ServizioHSMKeystoreLocale <<Service>> {
+      + isSbloccato(): Boolean
+      + sbloccaConPassphrase(keystore: KeystoreCifratoCdf, passphrase: String): void
+      + unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): CryptoKey
+      + decifraPayloadJson(richiesta: RichiestaDecifraturaPayload): Object
+      + blocca(): void
+    }
+
+    GestorePratiche -|> SubjectOperazioniPratica
+    GestorePratiche ..> StatoPraticaState : stato corrente >
+    PraticaAuditObserver ..|> PraticaObserver
+    SubjectOperazioniPratica "1" o-- "0..*" PraticaObserver : notifica >
+    GestorePratiche ..> ServizioHSMKeystoreLocale : decifra DEK >
   }
 
   package "Reportistica CUG" {
@@ -272,6 +234,9 @@ package "Riferimenti a servizi esterni" <<Riferimenti>> {
 
 ' Posizionamento dei riferimenti esterni sotto la colonna centrale
 LoggerApplicativo -[hidden]down-> IServizioSSO
+
+' Implementazione locale del riferimento HSM (keystore cifrato del CDF)
+ServizioHSMKeystoreLocale ..|> IServizioHSM
 
 ' Relazioni Presentazione (interne)
 InterfacciaUtente --> GestoreCifraturaClient : cifra / decifra >

@@ -195,7 +195,11 @@
     "inputtext",
     "CDF",
     "SQLSTATE",
-    "Rvcm"
+    "Rvcm",
+    "RIPROVABILE",
+    "Audita",
+    "riprovabile",
+    "lmcm"
 
   ],
   "ignorePaths": [

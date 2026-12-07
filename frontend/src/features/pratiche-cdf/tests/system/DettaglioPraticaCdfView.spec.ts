@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import PrimeVue from 'primevue/config';
 import { describe, expect, it, vi } from 'vitest';
-import type { GestorePratiche } from '../../services/GestorePratiche';
-import type { IServizioHSM, PraticaDecifrata } from '../../types/pratica';
+import type { GestorePratiche } from '../../services/GestorePratiche.ts';
+import { ErroreCrittografiaHsm } from '../../services/ServizioHSMKeystoreLocale.ts';
+import type { IServizioHSM, KeystoreCifratoCdfDto, PraticaDecifrata } from '../../types/pratica.ts';
 import DettaglioPraticaCdfView from '../../views/DettaglioPraticaCdfView.vue';
 
 // happy-dom non espone WebSocket: si isola il client Supabase reale nei test.
@@ -108,5 +109,93 @@ describe('DettaglioPraticaCdfView (MU_08 / RF_GCDF_01)', () => {
 
     expect(wrapper.text()).toContain('Nessun evento del diario allegato');
     expect(wrapper.text()).toContain('Nessun allegato multimediale presente');
+  });
+});
+
+describe('DettaglioPraticaCdfView: sblocco del keystore (RF_GCDF_01)', () => {
+  const KEYSTORE: KeystoreCifratoCdfDto = {
+    keyVersionId: 'cdf-key-2025-v1',
+    chiavePrivataCifrataBase64: 'Y2lmcmF0bw==',
+    saltBase64: 'c2FsdA==',
+    ivBase64: 'AAAAAAAAAAAAAAAA',
+    iterazioniPbkdf2: 600000,
+  };
+  const FRASE_SBLOCCO = 'x'.repeat(24);
+  const NOME_DIALOGO = 'DialogSbloccoKeystoreCdf';
+
+  function montaConKeystoreBloccato(opzioni: { sbloccoFallisce?: boolean } = {}) {
+    const ottieniDettPratica = vi.fn().mockRejectedValue(
+      new ErroreCrittografiaHsm({
+        codice: 'KEYSTORE_NON_SBLOCCATO',
+        messaggio: 'Chiave privata HSM/KMS non sbloccata in sessione.',
+        keyVersionId: KEYSTORE.keyVersionId,
+      }),
+    );
+    const riprovaDecifratura = vi.fn().mockResolvedValue(creaPratica());
+    const gestore = { ottieniDettPratica, riprovaDecifratura } as unknown as GestorePratiche;
+    const sbloccaConPassphrase = vi.fn();
+    if (opzioni.sbloccoFallisce) {
+      sbloccaConPassphrase.mockRejectedValue(new Error('Passphrase errata o keystore corrotto.'));
+    } else {
+      sbloccaConPassphrase.mockResolvedValue(undefined);
+    }
+    const hsm = { isSbloccato: () => false, sbloccaConPassphrase } as unknown as IServizioHSM;
+    const recuperaKeystoreCdf = vi.fn().mockResolvedValue(KEYSTORE);
+
+    const wrapper = mount(DettaglioPraticaCdfView, {
+      props: { gestorePratiche: gestore, servizioHsm: hsm, recuperaKeystoreCdf },
+      global: {
+        plugins: [PrimeVue],
+        stubs: {
+          [NOME_DIALOGO]: {
+            name: NOME_DIALOGO,
+            props: ['visibile', 'errore', 'inCorso'],
+            emits: ['update:visibile', 'conferma-sblocco'],
+            template: '<div data-testid="dialogo-sblocco-stub" />',
+          },
+        },
+      },
+    });
+    return { wrapper, ottieniDettPratica, riprovaDecifratura, sbloccaConPassphrase, recuperaKeystoreCdf };
+  }
+
+  it('apre il dialogo di sblocco quando la chiave non è attiva in sessione', async () => {
+    const { wrapper } = montaConKeystoreBloccato();
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: NOME_DIALOGO }).props('visibile')).toBe(true);
+    expect(wrapper.find('[data-testid="errore-dettaglio-pratica"]').text()).toContain(
+      'sblocca il keystore',
+    );
+  });
+
+  it('sblocca con la versione di chiave della pratica e riusa il fascicolo già scaricato', async () => {
+    const { wrapper, ottieniDettPratica, riprovaDecifratura, sbloccaConPassphrase, recuperaKeystoreCdf } =
+      montaConKeystoreBloccato();
+    await flushPromises();
+
+    wrapper.findComponent({ name: NOME_DIALOGO }).vm.$emit('conferma-sblocco', FRASE_SBLOCCO);
+    await flushPromises();
+
+    expect(recuperaKeystoreCdf).toHaveBeenCalledTimes(1);
+    expect(recuperaKeystoreCdf).toHaveBeenCalledWith(KEYSTORE.keyVersionId);
+    expect(sbloccaConPassphrase).toHaveBeenCalledWith(KEYSTORE, FRASE_SBLOCCO);
+    expect(riprovaDecifratura).toHaveBeenCalledTimes(1);
+    expect(ottieniDettPratica).toHaveBeenCalledTimes(1);
+    expect(wrapper.findComponent({ name: NOME_DIALOGO }).props('visibile')).toBe(false);
+    expect(wrapper.text()).toContain('Descrizione riservata decifrata.');
+  });
+
+  it('mostra errore nel dialogo e non decifra se lo sblocco fallisce', async () => {
+    const { wrapper, riprovaDecifratura } = montaConKeystoreBloccato({ sbloccoFallisce: true });
+    await flushPromises();
+
+    wrapper.findComponent({ name: NOME_DIALOGO }).vm.$emit('conferma-sblocco', FRASE_SBLOCCO);
+    await flushPromises();
+
+    const dialogo = wrapper.findComponent({ name: NOME_DIALOGO });
+    expect(dialogo.props('errore')).toBe('Passphrase errata o keystore corrotto.');
+    expect(dialogo.props('visibile')).toBe(true);
+    expect(riprovaDecifratura).not.toHaveBeenCalled();
   });
 });

@@ -120,5 +120,22 @@ describe('DashboardCdfView (MU_07 / RF_GCDF_01)', () => {
     expect(wrapper.text()).toContain('#SGN-2026-0001');
     expect(wrapper.text()).not.toContain('#SGN-2026-0002');
   });
-});
 
+  it('mostra errore di caricamento e nasconde la tabella se il caricamento fallisce', async () => {
+    const gestoreInErrore = {
+      ottieniElencoSegnalazioni: vi.fn().mockRejectedValue(new Error('403 MFA_RICHIESTA')),
+    } as unknown as GestorePratiche;
+
+    const wrapper = mount(DashboardCdfView, {
+      props: { gestorePratiche: gestoreInErrore },
+      global: { plugins: [PrimeVue] },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="errore-caricamento-elenco"]').text()).toContain(
+      'Impossibile caricare l’elenco delle segnalazioni',
+    );
+    expect(wrapper.find('[data-testid="empty-state-pratiche"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('#SGN-');
+  });
+});

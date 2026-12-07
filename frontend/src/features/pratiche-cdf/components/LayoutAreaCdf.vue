@@ -38,6 +38,13 @@ function isAttiva(nomeRoute: string | null, etichetta: string): boolean {
 
 <template>
   <div class="flex min-h-screen flex-col bg-[#fdeee8] text-slate-900">
+    <a
+      href="#contenuto-principale"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:font-semibold focus:text-slate-900 focus:shadow"
+    >
+      Vai al contenuto principale
+    </a>
+
     <header class="flex items-center justify-between bg-[#232f54] px-6 py-4 text-white">
       <div class="flex items-center gap-4">
         <img
@@ -84,14 +91,14 @@ function isAttiva(nomeRoute: string | null, etichetta: string): boolean {
     <div class="flex flex-1">
       <nav aria-label="Navigazione principale" class="hidden w-64 shrink-0 border-r border-slate-200 bg-white py-6 md:block">
         <div v-for="blocco in voci" :key="blocco.gruppo" class="mb-6">
-          <p class="px-6 pb-2 text-xs font-semibold uppercase tracking-widest text-slate-500">
+          <p class="px-6 pb-2 text-xs font-semibold uppercase tracking-widest text-slate-600">
             {{ blocco.gruppo }}
           </p>
           <ul>
             <li v-for="voce in blocco.elementi" :key="voce.etichetta">
               <component
                 :is="voce.nomeRoute ? RouterLink : 'span'"
-                v-bind="voce.nomeRoute ? { to: { name: voce.nomeRoute } } : { 'aria-disabled': 'true' }"
+                v-bind="voce.nomeRoute ? { to: { name: voce.nomeRoute } } : {}"
                 :class="[
                   'flex items-center gap-3 border-l-4 px-6 py-3 text-base',
                   isAttiva(voce.nomeRoute, voce.etichetta)
@@ -102,6 +109,7 @@ function isAttiva(nomeRoute: string | null, etichetta: string): boolean {
               >
                 <i :class="['pi', voce.icona]" aria-hidden="true" />
                 <span class="flex-1">{{ voce.etichetta }}</span>
+                <span v-if="!voce.nomeRoute" class="sr-only">(non ancora disponibile)</span>
                 <span
                   v-if="voce.badge && nuoveDaPrendereInCarico > 0"
                   class="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white"
@@ -114,7 +122,7 @@ function isAttiva(nomeRoute: string | null, etichetta: string): boolean {
         </div>
       </nav>
 
-      <div class="flex-1">
+      <div id="contenuto-principale" class="flex-1">
         <slot />
       </div>
     </div>
