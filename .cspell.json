@@ -176,7 +176,8 @@
     "rifattorizzato",
     "spki",
     "dismissable",
-    "inputtext"
+    "inputtext",
+    "Rlbn"
   ],
   "ignorePaths": [
     "docs/out/**",
