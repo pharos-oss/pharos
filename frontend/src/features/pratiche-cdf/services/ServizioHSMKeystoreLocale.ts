@@ -4,12 +4,15 @@ import {
   AES_GCM_IV_BYTES,
   PBKDF2_MIN_ITERATIONS,
   base64ToBytes,
+  bytesToBase64,
 } from '../../../core/crypto/gestoreCifraturaClient';
 import type {
   IServizioHSM,
   KeystoreCifratoCdfDto,
+  RichiestaCifraturaPayloadHsm,
   RichiestaDecifraturaPayloadHsm,
   RichiestaUnwrapDekPratica,
+  RisultatoCifraturaPayloadHsm,
 } from '../types/pratica';
 
 export type CodiceErroreHsm =
@@ -54,6 +57,8 @@ export class ErroreCrittografiaHsm extends Error {
     this.keyVersionId = parametri.keyVersionId;
   }
 }
+
+export const VERSIONE_ALGORITMO_E2EE_PRATICA = 'E2EE-AES256GCM-RSAOAEP-SHA256-v1' as const;
 
 const MIN_PASSPHRASE_CDF_LENGTH = 20;
 /** Inattività massima, allineata alla sessione applicativa (15 minuti). */
@@ -208,6 +213,30 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
           base64ToBytes(richiesta.payloadCifratoBase64),
         );
         return JSON.parse(textDecoder.decode(plaintext)) as T;
+      },
+    });
+  }
+
+  public async cifraPayloadJson<T>(
+    richiesta: RichiestaCifraturaPayloadHsm<T>,
+  ): Promise<RisultatoCifraturaPayloadHsm> {
+    this.riavviaTimerInattivita();
+    const subtle = ottieniSubtleCrypto();
+    return eseguiOperazioneHsm({
+      messaggioErrore: 'Cifratura E2EE del contenuto fallita.',
+      azione: async () => {
+        const iv = new Uint8Array(AES_GCM_IV_BYTES);
+        globalThis.crypto.getRandomValues(iv);
+        const ciphertext = await subtle.encrypt(
+          { name: 'AES-GCM', iv },
+          richiesta.dekPratica,
+          textEncoder.encode(JSON.stringify(richiesta.payload)),
+        );
+        return {
+          payloadCifratoBase64: bytesToBase64(new Uint8Array(ciphertext)),
+          ivBase64: bytesToBase64(iv),
+          versioneAlgoritmo: VERSIONE_ALGORITMO_E2EE_PRATICA,
+        };
       },
     });
   }

@@ -37,6 +37,7 @@
   ("08/12/2026", "1.2", "Aggiornamento diagramma delle classi ristrutturato e tracciabilità MO_GCDF per presa in carico segnalazione (RF_GCDF_03)", "Gianmarco Raimondi, Alessia D'Amico"),
   ("10/12/2026", "1.3", "Aggiornamento del class diagram per servizi territoriali e rubrica di primo soccorso", "Carmine Saggese"),
   ("11/12/2026", "1.4", "Aggiornamento del class diagram per l'avanzamento dell'iter e le note del CDF", "Carmine Saggese"),
+  ("11/12/2026", "1.5", "Aggiornamento diagrammi (CD_02_01, CD_02_02, SD_02) e tracciabilità MO_GCDF per chiusura formale pratica (RF_GCDF_06)", "Gianmarco Raimondi, Francesco Imbriaco"),
 )
 
 #show: doc-template.with(

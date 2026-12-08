@@ -113,6 +113,12 @@
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/pratica-aggiorna-stato/index.ts"
+    },
+      "pratica-chiudi": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/pratica-chiudi/index.ts"
     }
   }
 }

@@ -192,7 +192,7 @@ package "Livello Applicativo" <<Applicativo>> {
       + riprovaDecifratura(idPratica: String): PraticaDecifrata
       + prendiInCarico(idPratica: String, statoAttuale?: StatoPraticaCodice): RispostaPresaInCaricoDTO
       + richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void
-      + chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void
+      + chiudiPratica(richiesta: RichiestaChiusuraPratica): RispostaChiusuraPraticaDTO
       + gestisciAssenza(idCdf: String, inizio: Date, fine: Date): PeriodoAssenza
     }
 
@@ -225,6 +225,7 @@ package "Livello Applicativo" <<Applicativo>> {
       + sbloccaConPassphrase(keystore: KeystoreCifratoCdf, passphrase: String): void
       + unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): CryptoKey
       + decifraPayloadJson(richiesta: RichiestaDecifraturaPayload): Object
+      + cifraPayloadJson(richiesta: RichiestaCifraturaPayload): RisultatoCifraturaPayload
       + blocca(): void
     }
 

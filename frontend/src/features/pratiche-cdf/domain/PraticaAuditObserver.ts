@@ -7,7 +7,7 @@ import type { StatoPraticaCodice } from '../types/pratica';
 export interface EventoOperativoPratica {
   idPratica?: string;
   codicePratica?: string;
-  azione: 'CONSULTAZIONE_ELENCO' | 'CONSULTAZIONE_PRATICA' | 'PRESA_IN_CARICO';
+  azione: 'CONSULTAZIONE_ELENCO' | 'CONSULTAZIONE_PRATICA' | 'PRESA_IN_CARICO' | 'CHIUSURA_PRATICA';
   statoCorrente?: StatoPraticaCodice;
   auditIdServer?: number;
   timestampIso: string;

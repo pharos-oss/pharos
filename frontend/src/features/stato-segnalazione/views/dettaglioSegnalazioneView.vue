@@ -9,6 +9,7 @@ import CronologiaStatiPratica from '../components/cronologiaStatiPratica.vue'
 import { formattaData } from '../domain/formattazione'
 import { isSolaLettura } from '../domain/statoPraticaUtente'
 import { etichettaTipologia } from '../domain/tipologia'
+import { etichettaEsitoPratica } from '../../pratiche-cdf/domain/esitoPratica'
 import { creaGestoreConsultazioneSupabase } from '../services/adattatoriConsultazioneSupabase'
 import InvioIntegrazioniForm from '../../invio-integrazioni/components/InvioIntegrazioniForm.vue'
 import {
@@ -196,6 +197,44 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', alCambioV
           Questa segnalazione è {{ dettaglio.statoCorrente === 'CHIUSA' ? 'chiusa' : 'archiviata' }}:
           puoi consultarla ma non modificarla.
         </Message>
+
+        <section
+          v-if="dettaglio.esitoPratica"
+          aria-labelledby="titolo-esito-utente"
+          class="mt-4 rounded-2xl border border-violet-200 bg-white p-5"
+          data-testid="esito-chiusura-utente"
+        >
+          <h2 id="titolo-esito-utente" class="text-lg font-bold text-slate-900">
+            Esito della chiusura
+          </h2>
+          <p class="mt-2 text-base font-semibold text-violet-900" data-testid="esito-utente-valore">
+            {{ etichettaEsitoPratica(dettaglio.esitoPratica.esito) }}
+          </p>
+          <p class="mt-1 text-xs text-slate-600">
+            Chiusa il {{ formattaData(dettaglio.esitoPratica.dataChiusura) }}
+          </p>
+          <p
+            v-if="dettaglio.esitoPratica.notaConclusiva"
+            class="mt-3 whitespace-pre-line rounded-xl bg-violet-50/70 p-3 text-sm text-slate-800"
+            data-testid="esito-utente-nota"
+          >
+            {{ dettaglio.esitoPratica.notaConclusiva }}
+          </p>
+          <p
+            v-else-if="dettaglio.esitoPratica.motivoNotaNonLeggibile === 'DIARIO_BLOCCATO'"
+            class="mt-3 text-sm text-slate-600"
+            data-testid="esito-utente-nota-bloccata"
+          >
+            Sblocca il diario cifrato per leggere la nota conclusiva del Consigliere di Fiducia.
+          </p>
+          <p
+            v-else-if="dettaglio.esitoPratica.motivoNotaNonLeggibile === 'DECIFRATURA_FALLITA'"
+            class="mt-3 text-sm text-slate-600"
+            data-testid="esito-utente-nota-errore"
+          >
+            Impossibile decifrare la nota conclusiva.
+          </p>
+        </section>
 
         <dl class="mt-4 grid grid-cols-3 gap-3">
           <div class="rounded-2xl border border-violet-100 bg-white p-4">

@@ -41,6 +41,7 @@ state Archiviata {
 state Chiusa {
   Chiusa : entry / creaEsitoPratica()
   Chiusa : entry / rendiSolaLettura()
+  Chiusa : entry / notificaUtente()
   Chiusa : any / ignora()
 }
 
@@ -51,6 +52,7 @@ Inviata --> PresaInCarico : prendiInCarico / impostaStato("Presa in carico")
 Inviata --> Archiviata : interrompiIter / archiviaPratica()
 
 PresaInCarico --> InLavorazione : avviaLavorazione / inserisciNotaCDF(), impostaStato("In lavorazione")
+PresaInCarico --> Chiusa : chiudiPratica [esito definito] / registraEsito()
 PresaInCarico --> Archiviata : interrompiIter / archiviaPratica()
 
 InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni / impostaStato("In attesa di integrazioni")
@@ -58,6 +60,7 @@ InLavorazione --> Archiviata : interrompiIter / archiviaPratica()
 InLavorazione --> Chiusa : chiudiPratica [esito definito] / registraEsito()
 
 InAttesaDiIntegrazioni --> InLavorazione : inviaIntegrazioni / allegaMateriale(), impostaStato("In lavorazione")
+InAttesaDiIntegrazioni --> Chiusa : chiudiPratica [esito definito] / registraEsito()
 InAttesaDiIntegrazioni --> Archiviata : passati 30 giorni [integrazioni mancanti] / archiviaPratica()
 
 Archiviata --> [*] : termineRetention / eliminaDati()

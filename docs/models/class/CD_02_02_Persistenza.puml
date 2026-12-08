@@ -207,7 +207,9 @@ package "Persistenza Dati" <<Persistenza>> {
     class EsitoPratica <<Entity>> {
       - id: String
       - esito: String
-      - notaConclusivaCifrata: Byte[]
+      - notaConclusivaCifrata: Base64
+      - iv: Base64
+      - versioneAlgoritmo: String
       - dataChiusura: DateTime
       + ottieniEsito(): String
     }
