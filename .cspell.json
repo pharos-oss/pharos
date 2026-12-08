@@ -210,13 +210,15 @@
     "hasnt",
     "wrappato",
     "unwrappata",
-    "unwrappata",
-    "inputtext",
-    "inputtext",
     "inputtext",
     "msdownload",
     "jcnlwd",
-    "Vncm"
+    "Vncm",
+    "msdownload",
+    "noopener",
+    "noreferrer",
+    "geolocalizzazione",
+    "navigazionale"
 
   ],
   "ignorePaths": [

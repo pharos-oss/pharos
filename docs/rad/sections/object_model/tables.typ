@@ -78,11 +78,11 @@ La tabella seguente elenca gli oggetti Entity, Boundary e Control individuati pe
       [Risultato del triage IA: gravità, tipologia di violenza, passi suggeriti.],
 
       [*ServizioTerritoriale*], [Entity],
-      [id, nome, indirizzo, \ telefono, email, \ tipologia],
+      [id, nome, indirizzo, \ telefono, email, \ tipologia, descrizione, \ ambito, url, attivo],
       [ottieniDettaglio(), \ ottieniContatti()],
       [---],
       [RF_GU_11],
-      [Struttura di assistenza territoriale (centri antiviolenza, sportelli, servizi legali) consultabile nella rubrica.],
+      [Struttura di assistenza territoriale (centri antiviolenza, sportelli, servizi legali) consultabile nella rubrica, anche offline; sono mostrati solo i servizi attivi e il sito web è sempre un indirizzo http(s).],
 
       // ── BOUNDARY ──
 
@@ -104,10 +104,17 @@ La tabella seguente elenca gli oggetti Entity, Boundary e Control individuati pe
 
       [*GestoreSegnalazione*], [Control],
       [—],
-      [inviaSegnalazione(), \ interrompiIter(), \ avviaTriageGuidato(), \ anonimizzaTesto(), \ recuperaServizi(), ottieniDettagli(), aggiornaSegnalazione()],
-      [InterfacciaUtente (1), \ Segnalazione (0..\*), \ Notifica (0..\*), \ ValutazioneIA (0..1), \ ServizioTerr. (0..\*)],
+      [inviaSegnalazione(), \ interrompiIter(), \ avviaTriageGuidato(), \ anonimizzaTesto(), \ ottieniDettagli(), aggiornaSegnalazione()],
+      [InterfacciaUtente (1), \ Segnalazione (0..\*), \ Notifica (0..\*), \ ValutazioneIA (0..1)],
       [RF_GU_04 – \ RF_GU_11],
-      [Coordina il ciclo di vita delle segnalazioni, l'interazione con l'IA e il recapito delle notifiche.]
+      [Coordina il ciclo di vita delle segnalazioni, l'interazione con l'IA e il recapito delle notifiche.],
+
+      [*GestoreRubrica*], [Control],
+      [—],
+      [carica(), \ filtraServizi()],
+      [InterfacciaUtente (1), \ ServizioTerr. (0..\*), \ ArchivioOfflineLocale (1)],
+      [RF_GU_11],
+      [Fornisce la rubrica dei servizi territoriali e di primo soccorso: elenco aggiornato con copia offline (che sostituisce la precedente), ricerca per testo e categoria; ripiega sui numeri di emergenza incorporati. Non invia dati dell'utente.]
     )
   ]
 ]

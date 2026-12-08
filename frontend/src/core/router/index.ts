@@ -38,6 +38,14 @@ export const routes: RouteRecordRaw[] = [
       titolo: 'Dettaglio segnalazione',
     },
   },
+  {
+    path: '/rubrica',
+    name: 'rubrica-servizi',
+    component: () => import('../../features/rubrica-servizi/views/rubricaServiziView.vue'),
+    meta: {
+      titolo: 'Servizi di supporto',
+    },
+  },
   /*
    * Area Consigliere di Fiducia (NP_02_CDF, MU_07 / MU_08).
    * L'autorizzazione effettiva è applicata lato server dalle Edge Functions

@@ -152,7 +152,6 @@ package "Livello Applicativo" <<Applicativo>> {
       + ottieniDettagli(idSegnalazione: String): Segnalazione
       + aggiornaSegnalazione(idSegnalazione: String, integrazioni: Byte[], allegati: List<Allegato>): void
       + interrompiIter(idSegnalazione: String): void
-      + recuperaServiziECounseling(filtri: Map): List<ServizioTerritoriale>
     }
 
     class GestoreConsultazioneSegnalazioni <<Control>> {
@@ -164,12 +163,24 @@ package "Livello Applicativo" <<Applicativo>> {
       + mostraStatiENote(voci: List<VoceCronologia>): void
     }
 
+    class GestoreRubrica <<Control>> {
+      + carica(): EsitoCaricamentoRubrica
+      + filtraServizi(testo: String, categoria: CategoriaServizio): List<ServizioTerritoriale>
+    }
+
+    note right of GestoreRubrica
+      Lettura diretta (RLS, solo servizi attivi)
+      di dati pubblici: nessun dato utente e
+      nessuna segnalazione generata.
+    end note
+
     class GestoreIntegrazioni <<Control>> {
       + inviaIntegrazione(idPratica: String, nota: String, eventi: List<EventoDiario>, allegati: List<Allegato>): RisultatoInvio
     }
 
     GestoreDiario -[hidden]down-> GestoreSegnalazione
     GestoreSegnalazione -[hidden]down-> GestoreIntegrazioni
+    GestoreIntegrazioni -[hidden]down-> GestoreRubrica
     GestoreSegnalazione -[hidden]down-> GestoreConsultazioneSegnalazioni
     GestoreConsultazioneSegnalazioni ..> CronologiaStatiPratica : fornisce cronologia e note >
   }
@@ -258,6 +269,8 @@ ServizioHSMKeystoreLocale ..|> IServizioHSM
 InterfacciaUtente --> GestoreCifraturaClient : cifra / decifra >
 InterfacciaUtente --> RedattoreOnDevice : depura testo >
 InterfacciaUtente --> ArchivioOfflineLocale : gestisce offline >
+InterfacciaUtente --> GestoreRubrica : consulta servizi >
+GestoreRubrica ..> ArchivioOfflineLocale : copia offline della rubrica >
 InterfacciaCDF --> ClientDecifraturaCDF : decifra E2EE >
 
 ' Relazioni Presentazione -> Gateway centrale (frecce lunghe per aprire il centro)

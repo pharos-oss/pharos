@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Button from 'primevue/button'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { useSessioneStore } from './core/stores/sessione'
+import { useSessioneStore } from './core/stores/sessione.ts'
 import LayoutAreaCdf from './features/pratiche-cdf/components/LayoutAreaCdf.vue'
 
 const router = useRouter()
@@ -60,6 +60,12 @@ function tornaAllaHome(): void {
             class="text-sm font-medium text-slate-700 hover:text-slate-900"
           >
             Stato pratiche
+          </RouterLink>
+          <RouterLink
+            to="/rubrica"
+            class="text-sm font-medium text-slate-700 hover:text-slate-900"
+          >
+            Servizi di supporto
           </RouterLink>
         </div>
 

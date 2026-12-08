@@ -129,6 +129,10 @@ export interface ServizioTerritorialeLocale {
   email: string
   tipologia: string
   aggiornatoIl: string
+  /** Campi opzionali aggiunti per la rubrica (RF_GU_11): le copie salvate in precedenza non li hanno. */
+  descrizione?: string
+  url?: string
+  ambito?: string
 }
 
 export type SyncHandler = (voce: VoceSyncQueue) => Promise<void>
@@ -407,8 +411,17 @@ export class ArchivioOfflineLocale {
 
   // --- Rubrica Servizi Territoriali offline (CD_02_01 / RNF_A_03) ---
 
+  /**
+   * Sostituisce l'intera copia locale: i servizi disattivati o cancellati lato server non devono
+   * restare sul dispositivo (un contatto obsoleto è pericoloso in un'emergenza). Svuotamento e
+   * scrittura avvengono nella stessa transazione, quindi un errore lascia intatta la copia
+   * precedente.
+   */
   async salvaRubricaOffline(servizi: ServizioTerritorialeLocale[]): Promise<void> {
-    await this.db.servizi_territoriali.bulkPut(servizi)
+    await this.db.transaction('rw', this.db.servizi_territoriali, async () => {
+      await this.db.servizi_territoriali.clear()
+      await this.db.servizi_territoriali.bulkPut(servizi)
+    })
   }
 
   async ottieniRubricaOffline(): Promise<ServizioTerritorialeLocale[]> {
