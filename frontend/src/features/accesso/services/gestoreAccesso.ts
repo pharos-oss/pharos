@@ -139,6 +139,8 @@ export function destinazioneConsentita(
 ): true | string {
   if (rotta.meta.pubblica) {
     if (!ruolo || rotta.path !== '/accesso') return true
+    // L'account di audit non ha pagine in quest'app: resta su /accesso (altrimenti rimbalza all'infinito).
+    if (ruolo === 'AUDIT_AUTORIZZATO') return true
     return ruolo === 'CDF' && !mfaCompletata ? PAGINA_MFA : paginaIniziale(ruolo)
   }
   if (!ruolo) return '/accesso'

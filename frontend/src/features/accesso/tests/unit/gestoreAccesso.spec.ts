@@ -135,6 +135,9 @@ describe('destinazioneConsentita', () => {
   it("l'account di audit non ha ancora pagine e resta fuori", () => {
     expect(destinazioneConsentita(privata, 'AUDIT_AUTORIZZATO', true)).toBe('/accesso')
   })
+  it("l'account di audit su /accesso non viene rimbalzato in un giro infinito", () => {
+    expect(destinazioneConsentita(accesso, 'AUDIT_AUTORIZZATO', true)).toBe(true)
+  })
 })
 
 describe('GestoreAccesso: secondo fattore (TOTP) del CDF', () => {

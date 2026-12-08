@@ -1,6 +1,8 @@
 -- ============================================================================
 -- Pharos MVP - Seed dati di sviluppo locale (ADR-002 / ADR-003)
 -- Password di tutti gli account di test locali: PharosTest2026!
+-- Utenti: Giulia Rossi (con diario gia' creato, password diario DiarioDemo2026!) e
+-- Marco Verdi (senza diario: serve per vedere la creazione del diario).
 -- ============================================================================
 
 DO $$
@@ -8,8 +10,10 @@ DECLARE
   v_utente_id  CONSTANT UUID := '10000000-0000-4000-8000-000000000001';
   v_cdf_acc_id CONSTANT UUID := '20000000-0000-4000-8000-000000000001';
   v_audit_id   CONSTANT UUID := '30000000-0000-4000-8000-000000000001';
+  v_utente2_id CONSTANT UUID := '10000000-0000-4000-8000-000000000002';
 
-  v_profilo_utente_id CONSTANT UUID := '11111111-1111-4111-8111-111111111111';
+  v_profilo_utente_id  CONSTANT UUID := '11111111-1111-4111-8111-111111111111';
+  v_profilo_utente2_id CONSTANT UUID := '11111111-1111-4111-8111-111111111112';
   v_profilo_cdf_id    CONSTANT UUID := '22222222-2222-4222-8222-222222222222';
 
   v_password_hash TEXT := extensions.crypt('PharosTest2026!', extensions.gen_salt('bf'));
@@ -30,6 +34,15 @@ BEGIN
       v_now,
       '{"provider":"email","providers":["email"],"ruolo":"UTENTE"}'::jsonb,
       '{"nome":"Giulia Rossi"}'::jsonb,
+      v_now, v_now, '', '', '', ''
+    ),
+    (
+      '00000000-0000-0000-0000-000000000000',
+      v_utente2_id, 'authenticated', 'authenticated',
+      'marco.verdi@studenti.unisa.it', v_password_hash,
+      v_now,
+      '{"provider":"email","providers":["email"],"ruolo":"UTENTE"}'::jsonb,
+      '{"nome":"Marco Verdi"}'::jsonb,
       v_now, v_now, '', '', '', ''
     ),
     (
@@ -62,6 +75,11 @@ BEGIN
       'email', v_now, v_now, v_now
     ),
     (
+      v_utente2_id, v_utente2_id, 'marco.verdi@studenti.unisa.it',
+      jsonb_build_object('sub', v_utente2_id::text, 'email', 'marco.verdi@studenti.unisa.it'),
+      'email', v_now, v_now, v_now
+    ),
+    (
       v_cdf_acc_id, v_cdf_acc_id, 'elena.bianchi@unisa.it',
       jsonb_build_object('sub', v_cdf_acc_id::text, 'email', 'elena.bianchi@unisa.it'),
       'email', v_now, v_now, v_now
@@ -77,7 +95,8 @@ BEGIN
   IF to_regclass('public.account_istituzionale') IS NOT NULL THEN
     INSERT INTO public.account_istituzionale (id, email_istituzionale, ruolo, opt_in_email)
     VALUES
-      (v_utente_id,  'giulia.rossi@studenti.unisa.it', 'UTENTE',            false),
+      (v_utente_id,  'giulia.rossi@studenti.unisa.it', 'UTENTE',            true),
+      (v_utente2_id, 'marco.verdi@studenti.unisa.it',  'UTENTE',            false),
       (v_cdf_acc_id, 'elena.bianchi@unisa.it',         'CDF',               true),
       (v_audit_id,   'dpo.audit@unisa.it',             'AUDIT_AUTORIZZATO', false)
     ON CONFLICT (id) DO NOTHING;
@@ -85,7 +104,9 @@ BEGIN
 
   IF to_regclass('public.utente') IS NOT NULL THEN
     INSERT INTO public.utente (id, account_id, componente_accademica)
-    VALUES (v_profilo_utente_id, v_utente_id, 'STUDENTE')
+    VALUES
+      (v_profilo_utente_id,  v_utente_id,  'STUDENTE'),
+      (v_profilo_utente2_id, v_utente2_id, 'STUDENTE')
     ON CONFLICT (id) DO NOTHING;
   END IF;
 
@@ -134,7 +155,7 @@ BEGIN
         'eeeeeeee-eeee-4eee-8eee-000000000001',
         'dddddddd-dddd-4ddd-8ddd-000000000001',
         v_utente_id,
-        'U0VFRF9FVkVOVE9fRElBUklPXzFfQ0lGUkFUTw==',
+        'iyGN9xlBbSZ2rZ0SuZReq8QyffvD99a37c0mNEelPy2Uz2p95UmT4v9oE+0CUKqH6FCRSRphGK0Zj7kXH7l4oTehl7rtqHMosPT2aoFEhk+/V6qqMKNzuLY18ToH2WEA0vIVzRukrT9ue+VaiMfn/5mG32Bwqp+p1n80hnnJyrAc2a+1+wZAqcSTzab5fsCPWzYM5Lvh8DeubQTQKh7n//eyoeukmnnTQ4HaHy9DqwWZYJUvaPkQXBKheRWb8l3DUUlSpdQdyrRZCuSmSG0saMPt2eNn',
         'MTIzNDU2Nzg5MDEy',
         'AES-256-GCM-v1',
         'REGISTRATO'
@@ -143,7 +164,7 @@ BEGIN
         'eeeeeeee-eeee-4eee-8eee-000000000002',
         'dddddddd-dddd-4ddd-8ddd-000000000001',
         v_utente_id,
-        'U0VFRF9FVkVOVE9fRElBUklPXzJfQ0lGUkFUTw==',
+        '3aE/oHsgjMpj3qfLqL3eFXFsOCU3Lkv6IqfPFjBGDsWABF/HfXAeSuzmr7Xo3TXxslVPV59DalC/OolEAXKQ5zwMBcqmS7nsAzug6OgNQcfB/N9PL6ZAqWNh2S6A2Vsz9e3dSg3UhyRsVM11HY1PRZdEh6CIBXuwj2J2zMPyzcp40LSy0yyAkqCeE34ow6/KfGaf8xvQb0J3KUVwOD1JqzkQit2iK7bx6R8ZH5MRnDSKCgCfg8XpaGqzHPeuM7lpCFAYSQKC9KPn',
         'MjM0NTY3ODkwMTIz',
         'AES-256-GCM-v1',
         'REGISTRATO'

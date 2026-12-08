@@ -14,6 +14,10 @@ const sessione = useSessioneStore()
 // Le rotte `/cdf/...` usano il layout dell'area Consigliere di Fiducia (MU_07 / MU_08).
 const isAreaCdf = computed(() => route.meta.area === 'cdf')
 
+// Sulle pagine di accesso e di verifica a due passaggi i link di navigazione rimbalzerebbero
+// tutti su /accesso: restano solo il logo e l'uscita rapida.
+const mostraNavigazione = computed(() => sessione.isAutenticato && !route.meta.mfa)
+
 function vaiAPratiche(): void {
   void router.push('/pratiche')
 }
@@ -48,32 +52,36 @@ async function esci(): Promise<void> {
       >
         <div class="flex items-center gap-6">
           <RouterLink
+            v-if="mostraNavigazione"
             to="/segnalazioni/nuova"
             class="text-xl font-bold tracking-tight text-[#7a68b8]"
           >
             Pharos
           </RouterLink>
-          <RouterLink
-            to="/segnalazioni/nuova"
-            class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]"
-          >
-            Nuova segnalazione
-          </RouterLink>
-          <RouterLink to="/diario" class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]">
-            Diario delle evidenze
-          </RouterLink>
-          <RouterLink
-            to="/pratiche"
-            class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]"
-          >
-            Stato pratiche
-          </RouterLink>
-          <RouterLink
-            to="/rubrica"
-            class="text-sm font-medium text-slate-700 hover:text-slate-900"
-          >
-            Servizi di supporto
-          </RouterLink>
+          <span v-else class="text-xl font-bold tracking-tight text-[#7a68b8]">Pharos</span>
+          <template v-if="mostraNavigazione">
+            <RouterLink
+              to="/segnalazioni/nuova"
+              class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]"
+            >
+              Nuova segnalazione
+            </RouterLink>
+            <RouterLink to="/diario" class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]">
+              Diario delle evidenze
+            </RouterLink>
+            <RouterLink
+              to="/pratiche"
+              class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]"
+            >
+              Stato pratiche
+            </RouterLink>
+            <RouterLink
+              to="/rubrica"
+              class="text-sm font-medium text-slate-700 hover:text-slate-900"
+            >
+              Servizi di supporto
+            </RouterLink>
+          </template>
         </div>
 
         <div class="flex items-center gap-2">
@@ -88,14 +96,14 @@ async function esci(): Promise<void> {
             data-testid="btn-esci"
             @click="esci"
           />
-        <Button
-          type="button"
-          label="Uscita rapida"
-          severity="danger"
-          size="small"
-          aria-label="Uscita rapida di emergenza (Panic Button)"
-          @click="sessione.attivaPanicButton()"
-        />
+          <Button
+            type="button"
+            label="Uscita rapida"
+            severity="danger"
+            size="small"
+            aria-label="Uscita rapida di emergenza (Panic Button)"
+            @click="sessione.attivaPanicButton()"
+          />
         </div>
       </nav>
     </header>
