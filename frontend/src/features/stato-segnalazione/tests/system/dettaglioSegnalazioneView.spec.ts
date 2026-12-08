@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { GestoreConsultazioneSegnalazioni } from '../../services/gestoreConsultazioneSegnalazioni'
-import type { DettaglioSegnalazione } from '../../types/statoSegnalazione'
+import type { GestoreIntegrazioni } from '../../../invio-integrazioni/services/gestoreIntegrazioni.ts'
+import type { GestoreConsultazioneSegnalazioni } from '../../services/gestoreConsultazioneSegnalazioni.ts'
+import type { DettaglioSegnalazione } from '../../types/statoSegnalazione.ts'
 import DettaglioSegnalazioneView from '../../views/dettaglioSegnalazioneView.vue'
 
 vi.mock('../../../../core/supabase/client', () => ({
@@ -69,7 +71,10 @@ function monta(ottieniDettaglio: GestoreConsultazioneSegnalazioni['ottieniDettag
 }
 
 describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
-  beforeEach(() => replace.mockClear())
+  beforeEach(() => {
+    replace.mockClear()
+    setActivePinia(createPinia())
+  })
 
   it('TC-UNIT-521.01 — mostra stato, codice, riepilogo e cronologia con le note del CDF', async () => {
     const ottieniDettaglio = vi.fn().mockResolvedValue(creaDettaglio())
@@ -145,5 +150,47 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     await flushPromises()
 
     expect(ottieniDettaglio).toHaveBeenCalledTimes(2)
+  })
+
+  it('TC-UNIT-588 — mostra il modulo di risposta solo mentre la pratica è in attesa di integrazioni', async () => {
+    const gestoreIntegrazioni = {
+      inviaIntegrazione: vi.fn(),
+    } as unknown as GestoreIntegrazioni
+    const richiesta = creaDettaglio({
+      statoCorrente: 'IN_ATTESA_INTEGRAZIONI',
+      cronologia: [
+        {
+          id: 's4',
+          stato: 'IN_ATTESA_INTEGRAZIONI',
+          data: '2026-11-15T08:45:00Z',
+          corrente: true,
+          note: [
+            {
+              id: 'n3',
+              testo: 'Invia la documentazione richiesta.',
+              dataInserimento: '2026-11-15T08:45:00Z',
+            },
+          ],
+        },
+      ],
+    })
+    const wrapper = mount(DettaglioSegnalazioneView, {
+      props: {
+        gestoreConsultazione: {
+          ottieniDettaglio: vi.fn().mockResolvedValue(richiesta),
+        } as unknown as GestoreConsultazioneSegnalazioni,
+        gestoreIntegrazioni,
+        idUtente: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        chiavePubblicaCDF: {} as CryptoKey,
+        keyVersionId: 'cdf-key-v1',
+        eventiDiario: [],
+      },
+      global: { plugins: [PrimeVue] },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Rispondi alla richiesta di integrazioni')
+    expect(wrapper.text()).toContain('Invia la documentazione richiesta.')
+    expect(wrapper.find('[data-testid="invio-integrazioni-form"]').exists()).toBe(true)
   })
 })

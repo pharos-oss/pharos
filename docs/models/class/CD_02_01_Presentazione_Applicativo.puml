@@ -164,7 +164,12 @@ package "Livello Applicativo" <<Applicativo>> {
       + mostraStatiENote(voci: List<VoceCronologia>): void
     }
 
+    class GestoreIntegrazioni <<Control>> {
+      + inviaIntegrazione(idPratica: String, nota: String, eventi: List<EventoDiario>, allegati: List<Allegato>): RisultatoInvio
+    }
+
     GestoreDiario -[hidden]down-> GestoreSegnalazione
+    GestoreSegnalazione -[hidden]down-> GestoreIntegrazioni
     GestoreSegnalazione -[hidden]down-> GestoreConsultazioneSegnalazioni
     GestoreConsultazioneSegnalazioni ..> CronologiaStatiPratica : fornisce cronologia e note >
   }
@@ -269,6 +274,8 @@ GestoreAccessiSicurezza ..> LoggerApplicativo : traccia >
 ' Relazioni Gateway centrale -> Moduli Applicativi (frecce lunghe per aprire il centro)
 GestoreAccessiSicurezza ---> GestoreDiario : instrada >
 GestoreAccessiSicurezza ---> GestoreSegnalazione : instrada >
+GestoreAccessiSicurezza ---> GestoreIntegrazioni : instrada >
+GestoreIntegrazioni ..> GestoreCifraturaClient : cifra E2EE per il CDF >
 GestoreAccessiSicurezza ---> GestoreConsultazioneSegnalazioni : instrada >
 GestoreConsultazioneSegnalazioni ..> GestoreCifraturaClient : decifra note E2EE >
 GestoreAccessiSicurezza ---> GestorePratiche : instrada >

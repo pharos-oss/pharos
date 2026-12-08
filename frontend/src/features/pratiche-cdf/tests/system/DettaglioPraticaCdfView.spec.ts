@@ -63,6 +63,7 @@ function creaPratica(overrides: Partial<PraticaDecifrata> = {}): PraticaDecifrat
         dimensioneByte: 2048,
       },
     ],
+    integrazioni: [],
     cronologiaStati: [],
     ...overrides,
   };
@@ -109,6 +110,35 @@ describe('DettaglioPraticaCdfView (MU_08 / RF_GCDF_01)', () => {
 
     const con = await montaDettaglio(creaPratica({ triageIa: 'Gravità media-alta' }));
     expect(con.text()).toContain('Gravità media-alta');
+  });
+
+  it('TC-UNIT-589 — mostra le integrazioni decifrate nella pratica', async () => {
+    const wrapper = await montaDettaglio(
+      creaPratica({
+        integrazioni: [
+          {
+            id: 'i-1',
+            dataInvio: '2026-12-09T10:00:00Z',
+            notaEsplicativa: 'Documento aggiuntivo richiesto.',
+            eventiDiario: [],
+            allegati: [
+              {
+                id: 'a-2',
+                eventoDiarioId: null,
+                nomeFile: 'documento.pdf',
+                formato: 'application/pdf',
+                dimensioneByte: 1200,
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(wrapper.get('[data-testid="integrazione-ricevuta"]').text()).toContain(
+      'Documento aggiuntivo richiesto.',
+    );
+    expect(wrapper.text()).toContain('documento.pdf');
   });
 
   it('segnala l\'assenza di eventi e allegati', async () => {

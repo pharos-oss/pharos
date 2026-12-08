@@ -398,6 +398,54 @@ onMounted(caricaDettaglio);
         </ul>
       </section>
 
+      <section
+        v-if="pratica.integrazioni.length > 0"
+        aria-labelledby="titolo-integrazioni-ricevute"
+        class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
+        <h2
+          id="titolo-integrazioni-ricevute"
+          class="border-b border-slate-200 pb-3 text-xl font-semibold text-[#232f54]"
+        >
+          Integrazioni ricevute
+        </h2>
+        <article
+          v-for="integrazione in pratica.integrazioni"
+          :key="integrazione.id"
+          class="mt-4 border-b border-slate-100 pb-4 last:border-0"
+          data-testid="integrazione-ricevuta"
+        >
+          <p class="text-sm text-slate-600">
+            <time :datetime="integrazione.dataInvio">
+              {{ formattaDataEstesa(integrazione.dataInvio) }}
+            </time>
+          </p>
+          <p v-if="integrazione.notaEsplicativa" class="mt-2 text-base text-slate-800">
+            {{ integrazione.notaEsplicativa }}
+          </p>
+          <ul v-if="integrazione.allegati.length > 0" class="mt-3 flex flex-wrap gap-3">
+            <li
+              v-for="allegato in integrazione.allegati"
+              :key="allegato.id"
+              class="rounded-lg border border-[#d9d2f0] bg-[#f3f0fb] px-4 py-2 text-sm text-[#4f3f94]"
+            >
+              {{ allegato.nomeFile }}
+            </li>
+          </ul>
+          <ul v-if="integrazione.eventiDiario.length > 0" class="mt-3 space-y-3">
+            <li v-for="evento in integrazione.eventiDiario" :key="evento.id">
+              <p class="font-semibold text-slate-900">
+                {{ evento.titolo ?? evento.luogo }}
+              </p>
+              <p class="text-sm text-slate-700">{{ evento.descrizione }}</p>
+              <time class="text-xs text-slate-600" :datetime="evento.dataEvento">
+                {{ formattaDataEstesa(evento.dataEvento) }}
+              </time>
+            </li>
+          </ul>
+        </article>
+      </section>
+
       <footer class="text-center text-sm text-slate-700">
         Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
         (ID #{{ pratica.auditId }}).

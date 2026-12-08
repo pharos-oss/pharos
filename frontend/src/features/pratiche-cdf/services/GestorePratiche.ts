@@ -123,6 +123,12 @@ interface PayloadSegnalazioneInChiaro {
   allegatiAggiuntivi?: AllegatoInChiaro[];
 }
 
+interface PayloadIntegrazioneInChiaro {
+  notaEsplicativa: string;
+  eventiDiario: EventoDiarioInChiaro[];
+  nuoviAllegati: AllegatoInChiaro[];
+}
+
 const clientEdgePredefinito: ClientEdgeCdf = {
   invocaGet: invocaEdgeFunctionGet,
   invocaPost: invocaEdgeFunctionPost,
@@ -336,6 +342,29 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       ...eventiAllegati.flatMap((e) => e.allegati),
       ...(contenuto.allegatiAggiuntivi ?? []).map((a) => mappaAllegato(a, null)),
     ];
+    const integrazioni = await Promise.all(
+      dto.integrazioni.map(async (integrazione) => {
+        const dekIntegrazione = await this.servizioHsm.unwrapDekPratica({
+          dekCifrataBase64: integrazione.dek_cifrata_cdf,
+          keyVersionId: integrazione.key_version_id,
+        });
+        const contenutoIntegrazione = await this.servizioHsm.decifraPayloadJson<PayloadIntegrazioneInChiaro>({
+          payloadCifratoBase64: integrazione.payload_cifrato,
+          ivBase64: integrazione.iv,
+          dekPratica: dekIntegrazione,
+        });
+        const eventi = (contenutoIntegrazione.eventiDiario ?? []).map(mappaEvento);
+        return {
+          id: integrazione.id,
+          dataInvio: integrazione.data_invio,
+          notaEsplicativa: contenutoIntegrazione.notaEsplicativa,
+          eventiDiario: ordinaCronologicamente(eventi),
+          allegati: (contenutoIntegrazione.nuoviAllegati ?? []).map((allegato) =>
+            mappaAllegato(allegato, null),
+          ),
+        };
+      }),
+    );
 
     return {
       auditId: dto.audit_id,
@@ -349,6 +378,7 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       triageIa: contenuto.triageIa ?? null,
       eventiAllegati,
       allegati,
+      integrazioni,
       cronologiaStati: dto.cronologia_stati.map((s) => ({
         id: s.id,
         stato: s.stato,

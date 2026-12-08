@@ -126,6 +126,7 @@ function creaDtoPraticaBase(overrides: Partial<PraticaCifrataDto> = {}): Pratica
       versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
       data_invio: '2026-11-16T10:00:00Z',
     },
+    integrazioni: [],
     cronologia_stati: [],
     ...overrides,
   };
@@ -363,6 +364,64 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     expect(pratica.descrizione).toBe('Testo riservato segnalazione');
     expect(pratica.eventiAllegati).toEqual([]);
     expect(pratica.allegati).toEqual([]);
+  });
+
+  it('TC-UNIT-590 — decifra e restituisce le integrazioni cifrate associate alla pratica', async () => {
+    const passphrase = FRASE_SBLOCCO_TEST_CDF;
+    const keyVersionId = 'cdf-key-v1';
+    const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
+    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId, {
+      descrizione: 'Segnalazione iniziale.',
+    });
+    const dekIntegrazione = await crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      true,
+      ['encrypt', 'decrypt'],
+    );
+    const wrappedDek = await crypto.subtle.wrapKey(
+      'raw',
+      dekIntegrazione,
+      publicKey,
+      { name: 'RSA-OAEP' },
+    );
+    const payload = await cifraJsonAesGcm(
+      {
+        notaEsplicativa: 'Documento aggiuntivo richiesto.',
+        eventiDiario: [],
+        nuoviAllegati: [
+          {
+            id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+            nomeFile: 'documento.pdf',
+            mimeType: 'application/pdf',
+            dimensioneBytes: 1200,
+          },
+        ],
+      },
+      dekIntegrazione,
+    );
+    dto.integrazioni = [
+      {
+        id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+        ...payload,
+        versione_algoritmo: VERSIONE_ALGORITMO_E2EE,
+        dek_cifrata_cdf: arrayBufferToBase64(wrappedDek),
+        key_version_id: keyVersionId,
+        data_invio: '2026-12-09T10:00:00Z',
+      },
+    ];
+
+    const hsm = new ServizioHSMKeystoreLocale();
+    await hsm.sbloccaConPassphrase(keystore, passphrase);
+    const gestore = new GestorePratiche(
+      creaEdgeClientMock({ invocaGet: vi.fn().mockResolvedValue(dto) }),
+      hsm,
+    );
+
+    const pratica = await gestore.ottieniDettPratica(dto.id);
+
+    expect(pratica.integrazioni).toHaveLength(1);
+    expect(pratica.integrazioni[0].notaEsplicativa).toBe('Documento aggiuntivo richiesto.');
+    expect(pratica.integrazioni[0].allegati[0].nomeFile).toBe('documento.pdf');
   });
 
   it('rifiuta la decifratura se la versione della chiave non è presente nel keystore sbloccato', async () => {

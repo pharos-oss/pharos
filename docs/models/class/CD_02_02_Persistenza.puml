@@ -182,6 +182,27 @@ package "Persistenza Dati" <<Persistenza>> {
       + ottieniContenuto(): Byte[]
     }
 
+    class Integrazione <<Entity>> {
+      - id: String
+      - payloadCifrato: Base64
+      - iv: Base64
+      - versioneAlgoritmo: String
+      - dekCifrataCdf: Base64
+      - keyVersionId: String
+      - eventiDiarioIds: List<UUID>
+      - dataInvio: DateTime
+      + ottieniPayloadCifrato(): Base64
+    }
+
+    class AllegatoIntegrazione <<Entity>> {
+      - id: String
+      - storagePathOpaco: String
+      - iv: Base64
+      - dekCifrataCdf: Base64
+      - keyVersionId: String
+      - dimensioneBytes: Long
+    }
+
     class EsitoPratica <<Entity>> {
       - id: String
       - esito: String
@@ -207,6 +228,8 @@ package "Persistenza Dati" <<Persistenza>> {
 
     Segnalazione -[hidden]down-> StoricoTransizione
     StoricoTransizione -[hidden]down-> NotaCDF
+    NotaCDF -[hidden]down-> Integrazione
+    Integrazione -[hidden]down-> AllegatoIntegrazione
 
     Pratica -[hidden]down-> StatoPratica
     StatoPratica -[hidden]down-> EsitoPratica
@@ -285,6 +308,8 @@ Pratica --> StatoPratica : stato corrente >
 Pratica "1" *-- "1..*" StoricoTransizione : storicizza >
 StoricoTransizione --> StatoPratica
 Pratica "1" *-- "0..*" NotaCDF
+Pratica "1" *-- "0..*" Integrazione
+Integrazione "1" *-- "0..*" AllegatoIntegrazione
 Pratica "1" *-- "0..1" EsitoPratica
 Pratica "1" -- "0..1" MetadatoStatistico : proietta >
 

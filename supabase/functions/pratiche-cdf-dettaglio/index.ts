@@ -19,6 +19,23 @@ export function creaHandlerDettaglioCdf(dipendenze: Partial<DipendenzeEndpointCd
         return rispostaErroreJson(400, 'ID_PRATICA_NON_VALIDO', 'Identificativo pratica non valido.');
       }
 
+      // Lettura senza effetti collaterali PRIMA della consultazione auditata: se fallisce non
+      // resta una voce di audit SUCCESSO per una risposta che l'utente non ha ricevuto.
+      const { data: integrazioni, error: erroreIntegrazioni } = await supabaseAdmin.rpc(
+        'rpc_cdf_consulta_integrazioni',
+        { p_cdf_id: userId, p_pratica_id: idPratica },
+      );
+      // P0002: pratica non ancora assegnata a questo CDF (es. appena inviata): non ha integrazioni
+      // e l'esito (consultazione o 404) è deciso dalla RPC auditata qui sotto.
+      if (erroreIntegrazioni && erroreIntegrazioni.code !== 'P0002') {
+        await registraEsito(500);
+        return rispostaErroreJson(
+          500,
+          'ERRORE_CONSULTAZIONE_INTEGRAZIONI',
+          'Impossibile recuperare le integrazioni cifrate della pratica.',
+        );
+      }
+
       const { data, error } = await supabaseAdmin.rpc('rpc_cdf_consulta_pratica', {
         p_cdf_id: userId,
         p_pratica_id: idPratica,
@@ -38,7 +55,10 @@ export function creaHandlerDettaglioCdf(dipendenze: Partial<DipendenzeEndpointCd
       }
 
       await registraEsito(200);
-      return rispostaOkJson(data);
+      return rispostaOkJson({
+        ...(data as Record<string, unknown>),
+        integrazioni: Array.isArray(integrazioni) ? integrazioni : [],
+      });
     },
     dipendenze,
   );
