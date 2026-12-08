@@ -16,9 +16,17 @@ export interface DettaglioPraticaUtenteRpc {
     versione_algoritmo: string;
     data_inserimento: string;
   }>;
+  esito_pratica?: {
+    id: string;
+    esito: string;
+    nota_conclusiva_cifrata: string | null;
+    iv: string | null;
+    versione_algoritmo: string;
+    data_chiusura: string;
+  } | null;
 }
 
-/** Mappa il JSON della RPC nel contratto camelCase; le note restano cifrate. */
+/** Mappa il JSON della RPC nel contratto camelCase; note ed esito restano cifrati. */
 export function creaRispostaDettaglioUtente(d: DettaglioPraticaUtenteRpc) {
   return {
     id: d.id,
@@ -42,5 +50,15 @@ export function creaRispostaDettaglioUtente(d: DettaglioPraticaUtenteRpc) {
       versioneAlgoritmo: n.versione_algoritmo,
       dataInserimento: n.data_inserimento,
     })),
+    esitoPratica: d.esito_pratica
+      ? {
+          id: d.esito_pratica.id,
+          esito: d.esito_pratica.esito,
+          notaConclusivaCifrata: d.esito_pratica.nota_conclusiva_cifrata,
+          iv: d.esito_pratica.iv,
+          versioneAlgoritmo: d.esito_pratica.versione_algoritmo,
+          dataChiusura: d.esito_pratica.data_chiusura,
+        }
+      : null,
   };
 }
