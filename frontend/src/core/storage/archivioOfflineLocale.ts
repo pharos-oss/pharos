@@ -129,6 +129,10 @@ export interface ServizioTerritorialeLocale {
   email: string
   tipologia: string
   aggiornatoIl: string
+  /** Campi opzionali aggiunti per la rubrica (RF_GU_11): le copie salvate in precedenza non li hanno. */
+  descrizione?: string
+  url?: string
+  ambito?: string
 }
 
 export type SyncHandler = (voce: VoceSyncQueue) => Promise<void>

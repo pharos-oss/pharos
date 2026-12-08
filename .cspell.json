@@ -209,15 +209,31 @@
     "deduplica",
     "hasnt",
     "wrappato",
+<<<<<<< HEAD
     "unwrappata",
     "unwrappata",
     "inputtext",
     "inputtext",
     "inputtext",
+<<<<<<< HEAD
     "msdownload",
     "jcnlwd",
     "Vncm"
 
+=======
+    "msdownload"
+=======
+<<<<<<< HEAD
+    "unwrappata"
+=======
+    "unwrappata",
+    "noopener",
+    "noreferrer"
+    
+
+>>>>>>> 801c718 (feat: Creazione rubrica e servizi territoriali)
+>>>>>>> 89c2c62 (feat: Creazione rubrica e servizi territoriali)
+>>>>>>> 3e116fa (feat: Creazione rubrica e servizi territoriali)
   ],
   "ignorePaths": [
     "docs/out/**",

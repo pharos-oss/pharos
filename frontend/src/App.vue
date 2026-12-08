@@ -1,16 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import Button from 'primevue/button'
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useSessioneStore } from './core/stores/sessione'
-import LayoutAreaCdf from './features/pratiche-cdf/components/LayoutAreaCdf.vue'
 
 const router = useRouter()
-const route = useRoute()
 const sessione = useSessioneStore()
-
-// Le rotte `/cdf/...` usano il layout dell'area Consigliere di Fiducia (MU_07 / MU_08).
-const isAreaCdf = computed(() => route.meta.area === 'cdf')
 
 function vaiAPratiche(): void {
   void router.push('/pratiche')
@@ -22,11 +16,7 @@ function tornaAllaHome(): void {
 </script>
 
 <template>
-  <LayoutAreaCdf v-if="isAreaCdf">
-    <RouterView />
-  </LayoutAreaCdf>
-
-  <div v-else class="min-h-screen bg-slate-50 text-slate-900">
+  <div class="min-h-screen bg-slate-50 text-slate-900">
     <a
       href="#contenuto-principale"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:font-semibold focus:text-slate-900 focus:shadow"
@@ -60,6 +50,12 @@ function tornaAllaHome(): void {
             class="text-sm font-medium text-slate-700 hover:text-slate-900"
           >
             Stato pratiche
+          </RouterLink>
+          <RouterLink
+            to="/rubrica"
+            class="text-sm font-medium text-slate-700 hover:text-slate-900"
+          >
+            Servizi di supporto
           </RouterLink>
         </div>
 

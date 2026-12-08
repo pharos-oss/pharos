@@ -175,8 +175,6 @@ package "Persistenza Dati" <<Persistenza>> {
     class NotaCDF <<Entity>> {
       - id: String
       - payloadCifrato: Byte[]
-      - iv: Byte[]
-      - versioneAlgoritmo: String
       - dataInserimento: DateTime
       - visibileUtente: Boolean
       + ottieniContenuto(): Byte[]
@@ -272,6 +270,10 @@ package "Persistenza Dati" <<Persistenza>> {
       - telefono: String
       - email: String
       - tipologia: String
+      - descrizione: String
+      - ambito: String
+      - url: String
+      - attivo: Boolean
       + ottieniContatti(): Map
     }
 
