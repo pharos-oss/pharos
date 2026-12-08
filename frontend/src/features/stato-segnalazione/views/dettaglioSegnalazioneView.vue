@@ -45,7 +45,7 @@ let composizioneIntegrazioni: ReturnType<typeof creaGestoreIntegrazioniSupabase>
 const gestoreIntegrazioni = shallowRef<GestoreIntegrazioni | null>(
   props.gestoreIntegrazioni ?? null,
 )
-const eventiDiario = ref<EventoDiarioCompleto[]>([])
+const eventiDiarioCaricati = ref<EventoDiarioCompleto[]>([])
 const chiavePubblicaCDF = ref<CryptoKey | null>(props.chiavePubblicaCDF ?? null)
 const keyVersionId = ref(props.keyVersionId ?? '')
 const erroreConfigurazioneIntegrazioni = ref<string | null>(null)
@@ -71,7 +71,7 @@ const richiestaIntegrazione = computed<RichiestaIntegrazioneCdf | null>(() => {
 })
 
 const eventiDiarioPerModulo = computed(() =>
-  props.eventiDiario ?? eventiDiario.value,
+  props.eventiDiario ?? eventiDiarioCaricati.value,
 )
 
 async function preparaModuloIntegrazioni(): Promise<void> {
@@ -89,7 +89,7 @@ async function preparaModuloIntegrazioni(): Promise<void> {
       gestoreIntegrazioni.value = composizioneIntegrazioni.gestore
     }
     if (composizioneIntegrazioni && !props.eventiDiario) {
-      eventiDiario.value = await composizioneIntegrazioni.lettoreDiario.ottieniTuttiEventi(idUtente.value)
+      eventiDiarioCaricati.value = await composizioneIntegrazioni.lettoreDiario.ottieniTuttiEventi(idUtente.value)
     }
 
     if (!chiavePubblicaCDF.value) {
