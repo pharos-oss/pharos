@@ -3,13 +3,13 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useSessioneStore } from '../../../core/stores/sessione.ts'
+import { useSessioneStore } from '../../../core/stores/sessione'
 import BadgeStatoPratica from '../components/badgeStatoPratica.vue'
 import { formattaData } from '../domain/formattazione'
-import { etichettaTipologia } from '../domain/tipologia.ts'
+import { etichettaTipologia } from '../domain/tipologia'
 import { creaGestoreConsultazioneSupabase } from '../services/adattatoriConsultazioneSupabase'
 import type { GestoreConsultazioneSegnalazioni } from '../services/gestoreConsultazioneSegnalazioni'
-import type { VoceElenco } from '../types/statoSegnalazione.ts'
+import type { VoceElenco } from '../types/statoSegnalazione'
 
 const props = defineProps<{
   gestoreConsultazione?: GestoreConsultazioneSegnalazioni

@@ -39,7 +39,6 @@ export interface NotaCdfCifrataDto {
   payloadCifrato: string
   iv: string
   versioneAlgoritmo: string
-  statoAssociato: StatoPraticaCodice | null
   dataInserimento: string
 }
 

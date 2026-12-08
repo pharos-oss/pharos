@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GestoreConsultazioneSegnalazioni } from '../../services/gestoreConsultazioneSegnalazioni'
-import type { DettaglioSegnalazione } from '../../types/statoSegnalazione.ts'
+import type { DettaglioSegnalazione } from '../../types/statoSegnalazione'
 import DettaglioSegnalazioneView from '../../views/dettaglioSegnalazioneView.vue'
 
 vi.mock('../../../../core/supabase/client', () => ({
@@ -71,7 +71,7 @@ function monta(ottieniDettaglio: GestoreConsultazioneSegnalazioni['ottieniDettag
 describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
   beforeEach(() => replace.mockClear())
 
-  it('mostra stato, codice, riepilogo e cronologia con le note del CDF', async () => {
+  it('TC-UNIT-521.01 — mostra stato, codice, riepilogo e cronologia con le note del CDF', async () => {
     const ottieniDettaglio = vi.fn().mockResolvedValue(creaDettaglio())
     const wrapper = monta(ottieniDettaglio)
     await flushPromises()
@@ -91,7 +91,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(voci[2].text()).toContain('Inviata')
   })
 
-  it('indica che la nota non è leggibile quando il diario è bloccato', async () => {
+  it('TC-UNIT-521.02 — indica che la nota non è leggibile quando il diario è bloccato', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
     await flushPromises()
 
@@ -99,13 +99,13 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(nonLeggibile.text()).toContain('Sblocca il diario')
   })
 
-  it('usa il singolare per un solo allegato', async () => {
+  it('TC-UNIT-521.03 — usa il singolare per un solo allegato', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio({ numeroAllegati: 1 })))
     await flushPromises()
     expect(wrapper.get('[data-testid="numero-allegati"]').text()).toBe('1 allegato')
   })
 
-  it('segnala la sola lettura per una segnalazione archiviata', async () => {
+  it('TC-UNIT-521.04 — segnala la sola lettura per una segnalazione archiviata', async () => {
     const wrapper = monta(
       vi.fn().mockResolvedValue(creaDettaglio({ statoCorrente: 'ARCHIVIATA', solaLettura: true }))
     )
@@ -114,20 +114,20 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(wrapper.get('[data-testid="avviso-sola-lettura"]').text()).toContain('archiviata')
   })
 
-  it('non mostra l’avviso di sola lettura per una pratica in lavorazione', async () => {
+  it('TC-UNIT-521.05 — non mostra l’avviso di sola lettura per una pratica in lavorazione', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
     await flushPromises()
     expect(wrapper.find('[data-testid="avviso-sola-lettura"]').exists()).toBe(false)
   })
 
-  it('reindirizza all’elenco con avviso se il dettaglio non si carica (UC_04 4.a2)', async () => {
+  it('TC-UNIT-521.06 — reindirizza all’elenco con avviso se il dettaglio non si carica (UC_04 4.a2)', async () => {
     monta(vi.fn().mockRejectedValue(new Error('rete')))
     await flushPromises()
 
     expect(replace).toHaveBeenCalledWith({ name: 'pratiche-utente', query: { errore: 'dettaglio' } })
   })
 
-  it('torna all’elenco con il pulsante indietro, senza errore', async () => {
+  it('TC-UNIT-521.07 — torna all’elenco con il pulsante indietro, senza errore', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
     await flushPromises()
 
@@ -136,7 +136,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(replace).toHaveBeenCalledWith({ name: 'pratiche-utente', query: undefined })
   })
 
-  it('ricarica i dati con il pulsante Aggiorna', async () => {
+  it('TC-UNIT-521.08 — ricarica i dati con il pulsante Aggiorna', async () => {
     const ottieniDettaglio = vi.fn().mockResolvedValue(creaDettaglio())
     const wrapper = monta(ottieniDettaglio)
     await flushPromises()

@@ -51,7 +51,6 @@ function dettaglio(overrides: Partial<DettaglioPraticaDto> = {}): DettaglioPrati
         payloadCifrato: 'Y2lmcmF0bw==',
         iv: 'AAAAAAAAAAAAAAAA',
         versioneAlgoritmo: 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
-        statoAssociato: 'PRESA_IN_CARICO',
         dataInserimento: '2026-11-08T13:31:00Z',
       },
     ],
@@ -86,7 +85,7 @@ function crea(opzioni: {
 }
 
 describe('GestoreConsultazioneSegnalazioni — elenco (RF_GU_06)', () => {
-  it('unisce pratiche e bozze ordinandole dalla più recente', async () => {
+  it('TC-UNIT-511.01 — unisce pratiche e bozze ordinandole dalla più recente', async () => {
     const { gestore } = crea({
       elenco: [
         pratica({ id: 'p-vecchia', dataInvio: '2026-11-01T10:00:00Z' }),
@@ -102,12 +101,12 @@ describe('GestoreConsultazioneSegnalazioni — elenco (RF_GU_06)', () => {
     expect(voci[0]).toMatchObject({ tipo: 'PRATICA', stato: 'IN_LAVORAZIONE', solaLettura: false })
   })
 
-  it('restituisce un elenco vuoto se non c’è nessuna segnalazione', async () => {
+  it('TC-UNIT-511.02 — restituisce un elenco vuoto se non c’è nessuna segnalazione', async () => {
     const { gestore } = crea({})
     expect(await gestore.ottieniElenco('u-1')).toEqual([])
   })
 
-  it('mostra comunque le pratiche se la lettura delle bozze locali fallisce', async () => {
+  it('TC-UNIT-511.03 — mostra comunque le pratiche se la lettura delle bozze locali fallisce', async () => {
     const { gestore } = crea({
       elenco: [pratica()],
       bozze: vi.fn().mockRejectedValue(new Error('IndexedDB non disponibile')),
@@ -117,7 +116,7 @@ describe('GestoreConsultazioneSegnalazioni — elenco (RF_GU_06)', () => {
     expect(voci[0].tipo).toBe('PRATICA')
   })
 
-  it('propaga l’errore del trasporto', async () => {
+  it('TC-UNIT-511.04 — propaga l’errore del trasporto', async () => {
     const { gestore, trasporto } = crea({})
     vi.mocked(trasporto.ottieniElenco).mockRejectedValue(new Error('rete'))
     await expect(gestore.ottieniElenco('u-1')).rejects.toThrow('rete')
@@ -125,7 +124,7 @@ describe('GestoreConsultazioneSegnalazioni — elenco (RF_GU_06)', () => {
 })
 
 describe('GestoreConsultazioneSegnalazioni — dettaglio (SC_U_05)', () => {
-  it('costruisce la cronologia con la nota del CDF decifrata sul client', async () => {
+  it('TC-UNIT-511.05 — costruisce la cronologia con la nota del CDF decifrata sul client', async () => {
     const { gestore, decifraNota } = crea({})
 
     const d = await gestore.ottieniDettaglio('p-1')
@@ -141,7 +140,7 @@ describe('GestoreConsultazioneSegnalazioni — dettaglio (SC_U_05)', () => {
     })
   })
 
-  it('segnala le note non leggibili se il diario è bloccato, senza tentare la decifratura', async () => {
+  it('TC-UNIT-511.06 — segnala le note non leggibili se il diario è bloccato, senza tentare la decifratura', async () => {
     const { gestore, decifraNota } = crea({ sbloccato: false })
 
     const d = await gestore.ottieniDettaglio('p-1')
@@ -153,13 +152,13 @@ describe('GestoreConsultazioneSegnalazioni — dettaglio (SC_U_05)', () => {
     expect(decifraNota).not.toHaveBeenCalled()
   })
 
-  it('segnala le note non leggibili se manca la copia utente della chiave', async () => {
+  it('TC-UNIT-511.07 — segnala le note non leggibili se manca la copia utente della chiave', async () => {
     const { gestore } = crea({ dettaglio: dettaglio({ dekCifrataUtente: null, ivDekUtente: null }) })
     const d = await gestore.ottieniDettaglio('p-1')
     expect(d.cronologia[0].note[0].motivoNonLeggibile).toBe('DIARIO_BLOCCATO')
   })
 
-  it('isola il fallimento di decifratura a singola nota', async () => {
+  it('TC-UNIT-511.08 — isola il fallimento di decifratura a singola nota', async () => {
     const { gestore } = crea({
       decifra: vi.fn().mockRejectedValue(new Error('manomessa')),
     })
@@ -171,7 +170,7 @@ describe('GestoreConsultazioneSegnalazioni — dettaglio (SC_U_05)', () => {
     expect(d.cronologia).toHaveLength(2)
   })
 
-  it('espone la pratica archiviata in sola lettura', async () => {
+  it('TC-UNIT-511.09 — espone la pratica archiviata in sola lettura', async () => {
     const { gestore } = crea({
       dettaglio: dettaglio({ statoCorrente: 'ARCHIVIATA', solaLettura: true }),
     })
@@ -180,7 +179,7 @@ describe('GestoreConsultazioneSegnalazioni — dettaglio (SC_U_05)', () => {
     expect(d.solaLettura).toBe(true)
   })
 
-  it('propaga l’errore se il dettaglio non è caricabile', async () => {
+  it('TC-UNIT-511.10 — propaga l’errore se il dettaglio non è caricabile', async () => {
     const { gestore, trasporto } = crea({})
     vi.mocked(trasporto.ottieniDettaglio).mockRejectedValue(new Error('404'))
     await expect(gestore.ottieniDettaglio('p-x')).rejects.toThrow('404')
@@ -188,22 +187,22 @@ describe('GestoreConsultazioneSegnalazioni — dettaglio (SC_U_05)', () => {
 })
 
 describe('estraiTestoNota', () => {
-  it('legge il campo testo dal JSON', () => {
+  it('TC-UNIT-511.11 — legge il campo testo dal JSON', () => {
     expect(estraiTestoNota('{"testo":"ciao"}')).toBe('ciao')
   })
 
-  it('restituisce il testo semplice se non è JSON', () => {
+  it('TC-UNIT-511.12 — restituisce il testo semplice se non è JSON', () => {
     expect(estraiTestoNota('Nota in chiaro')).toBe('Nota in chiaro')
   })
 
-  it('restituisce il contenuto originale se il JSON non ha un campo testo valido', () => {
+  it('TC-UNIT-511.13 — restituisce il contenuto originale se il JSON non ha un campo testo valido', () => {
     expect(estraiTestoNota('{"altro":1}')).toBe('{"altro":1}')
     expect(estraiTestoNota('{"testo":5}')).toBe('{"testo":5}')
   })
 })
 
 describe('mappaErroreFunzione', () => {
-  it('mappa gli status HTTP sui codici di dominio', () => {
+  it('TC-UNIT-511.14 — mappa gli status HTTP sui codici di dominio', () => {
     expect(mappaErroreFunzione({ context: { status: 404 } }).codice).toBe('NON_TROVATA')
     expect(mappaErroreFunzione({ context: { status: 401 } }).codice).toBe('NON_AUTORIZZATA')
     expect(mappaErroreFunzione({ context: { status: 403 } }).codice).toBe('NON_AUTORIZZATA')
