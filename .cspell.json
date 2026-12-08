@@ -212,22 +212,18 @@
     "unwrappata",
     "inputtext",
     "msdownload",
-<<<<<<< HEAD
     "jcnlwd",
     "Vncm",
     "msdownload",
     "noopener",
     "noreferrer",
     "geolocalizzazione",
-    "navigazionale"
-
-=======
+    "navigazionale",
     "dall’utente",
     "auditare",
     "deduplicata",
     "deduplicato",
     "sull’avviso"
->>>>>>> 990285f (feat: Creazione e stesura dei file relativi ad avanzamento iter e note)
   ],
   "ignorePaths": [
     "docs/out/**",
