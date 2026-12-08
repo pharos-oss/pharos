@@ -238,4 +238,11 @@ BEGIN
       WHERE pratica_id = '60000000-0000-4000-8000-000000000001'
     );
   END IF;
+
+  -- Consenso alle e-mail per l'utente di test: senza una riga le notifiche restano solo in-app.
+  IF to_regclass('public.preferenze_notifiche') IS NOT NULL THEN
+    INSERT INTO public.preferenze_notifiche (id_utente, email_attiva)
+    VALUES (v_utente_id, true)
+    ON CONFLICT (id_utente) DO UPDATE SET email_attiva = true;
+  END IF;
 END $$;
