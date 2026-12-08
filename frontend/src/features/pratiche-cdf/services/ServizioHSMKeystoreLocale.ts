@@ -177,6 +177,7 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
 
     this.riavviaTimerInattivita();
     const subtle = ottieniSubtleCrypto();
+    // La stessa DEK_Pratica serve anche a cifrare le note del CDF (RF_GCDF_04): resta non estraibile.
     return eseguiOperazioneHsm({
       messaggioErrore: 'Impossibile decifrare la chiave della pratica.',
       azione: () =>
@@ -187,7 +188,7 @@ export class ServizioHSMKeystoreLocale implements IServizioHSM {
           { name: 'RSA-OAEP' },
           { name: 'AES-GCM', length: 256 },
           false,
-          ['decrypt'],
+          ['decrypt', 'encrypt'],
         ),
     });
   }

@@ -179,6 +179,7 @@ package "Persistenza Dati" <<Persistenza>> {
       - versioneAlgoritmo: String
       - dataInserimento: DateTime
       - visibileUtente: Boolean
+      - idCdf: String
       + ottieniContenuto(): Byte[]
     }
 

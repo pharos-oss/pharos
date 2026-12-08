@@ -218,8 +218,12 @@
     "noopener",
     "noreferrer",
     "geolocalizzazione",
-    "navigazionale"
-
+    "navigazionale",
+    "dall’utente",
+    "auditare",
+    "deduplicata",
+    "deduplicato",
+    "sull’avviso"
   ],
   "ignorePaths": [
     "docs/out/**",

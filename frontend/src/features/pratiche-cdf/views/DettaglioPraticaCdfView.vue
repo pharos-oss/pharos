@@ -3,35 +3,43 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
-import { classiBadgeStato } from '../domain/stileStatoPratica';
-import { ottieniStatoPratica } from '../domain/StatoPraticaState';
+import { classiBadgeStato } from '../domain/stileStatoPratica.ts';
+import { ottieniStatoPratica } from '../domain/StatoPraticaState.ts';
 import {
   gestorePratichePredefinito,
   invocaEdgeFunctionGet,
   type GestorePratiche,
-} from '../services/GestorePratiche';
-import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche';
+} from '../services/GestorePratiche.ts';
+import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche.ts';
 import {
   ErroreCrittografiaHsm,
   servizioHsmPredefinito,
-} from '../services/ServizioHSMKeystoreLocale';
+} from '../services/ServizioHSMKeystoreLocale.ts';
 import DialogSbloccoKeystoreCdf from '../components/DialogSbloccoKeystoreCdf.vue';
+import PannelloAvanzamentoIterCdf from '../components/PannelloAvanzamentoIterCdf.vue';
+import {
+  gestoreAvanzamentoPredefinito,
+  type GestoreAvanzamentoIter,
+} from '../services/gestoreAvanzamentoIter.ts';
+import type { EsitoAggiornamento } from '../types/avanzamento.ts';
 import {
   ErrorePresaInCarico,
   type IServizioHSM,
   type KeystoreCifratoCdfDto,
   type PraticaDecifrata,
   type StatoPraticaCodice,
-} from '../types/pratica';
+} from '../types/pratica.ts';
 
 const props = withDefaults(
   defineProps<{
     gestorePratiche?: GestorePratiche;
+    gestoreAvanzamento?: GestoreAvanzamentoIter;
     servizioHsm?: IServizioHSM;
     recuperaKeystoreCdf?: (keyVersionId?: string) => Promise<KeystoreCifratoCdfDto>;
   }>(),
   {
     gestorePratiche: () => gestorePratichePredefinito,
+    gestoreAvanzamento: () => gestoreAvanzamentoPredefinito,
     servizioHsm: () => servizioHsmPredefinito,
     recuperaKeystoreCdf: (keyVersionId?: string) =>
       invocaEdgeFunctionGet<KeystoreCifratoCdfDto>(
@@ -168,6 +176,41 @@ async function gestisciPresaInCarico(): Promise<void> {
   } finally {
     presaInCaricoInCorso.value = false;
   }
+}
+
+/** Riflette nella pagina l'esito dell'aggiornamento senza riaprire (e ri-auditare) la pratica. */
+function applicaAggiornamento({ risposta, nota }: EsitoAggiornamento): void {
+  if (!pratica.value) return;
+  pratica.value.statoCorrente = risposta.statoCorrente;
+  if (risposta.idTransizione) {
+    pratica.value.cronologiaStati = [
+      ...pratica.value.cronologiaStati,
+      {
+        id: risposta.idTransizione,
+        stato: risposta.statoCorrente,
+        dataTransizione: risposta.dataAggiornamento,
+      },
+    ];
+  }
+  if (nota) {
+    pratica.value.noteCdf = [...(pratica.value.noteCdf ?? []), nota];
+  }
+}
+
+/** Rilegge lo stato reale dopo un conflitto, senza nascondere la pagina né il messaggio mostrato. */
+async function rileggiStato(): Promise<void> {
+  try {
+    pratica.value = await props.gestorePratiche.ottieniDettPratica(
+      pratica.value?.id ?? String(route.params.idPratica ?? ''),
+    );
+  } catch (err) {
+    gestisciErroreCaricamento(err);
+  }
+}
+
+function apriSbloccoKeystore(): void {
+  versioneChiaveRichiesta.value = pratica.value?.keyVersionId;
+  dialogSbloccoVisibile.value = true;
 }
 
 function formattaDataEstesa(iso: string, conOra = false): string {
@@ -445,6 +488,14 @@ onMounted(caricaDettaglio);
           </ul>
         </article>
       </section>
+
+      <PannelloAvanzamentoIterCdf
+        :pratica="pratica"
+        :gestore="gestoreAvanzamento"
+        @aggiornata="applicaAggiornamento"
+        @ricarica="rileggiStato"
+        @serve-sblocco="apriSbloccoKeystore"
+      />
 
       <footer class="text-center text-sm text-slate-700">
         Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log
