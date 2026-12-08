@@ -366,7 +366,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     expect(pratica.allegati).toEqual([]);
   });
 
-  it('decifra e restituisce le integrazioni cifrate associate alla pratica', async () => {
+  it('TC-UNIT-590 — decifra e restituisce le integrazioni cifrate associate alla pratica', async () => {
     const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const keyVersionId = 'cdf-key-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);

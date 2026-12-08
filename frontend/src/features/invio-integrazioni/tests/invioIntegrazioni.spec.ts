@@ -74,14 +74,14 @@ const richiestaBase: RichiestaIntegrazioneCdf = {
 };
 
 describe('domain/integrazioneValidator (RF_GU_08)', () => {
-  it('rifiuta un allegato con formato MIME non consentito', () => {
+  it('TC-UNIT-580 — rifiuta un allegato con formato MIME non consentito', () => {
     const exe = creaFile('malware.exe', 'application/x-msdownload');
     const esito = validaAllegato(exe);
     expect(esito.valido).toBe(false);
     expect(esito.errore).toContain('Formato non supportato');
   });
 
-  it('rifiuta un allegato vuoto', () => {
+  it('TC-UNIT-581 — rifiuta un allegato vuoto', () => {
     const vuoto = creaFile('vuoto.pdf', 'application/pdf', 0);
     expect(validaAllegato(vuoto)).toMatchObject({
       valido: false,
@@ -89,14 +89,14 @@ describe('domain/integrazioneValidator (RF_GU_08)', () => {
     });
   });
 
-  it('rifiuta un allegato che supera 50 MB', () => {
+  it('TC-UNIT-582 — rifiuta un allegato che supera 50 MB', () => {
     const grande = creaFile('video.mp4', 'video/mp4', DIMENSIONE_MAX_ALLEGATO_BYTES + 1);
     const esito = validaAllegato(grande);
     expect(esito.valido).toBe(false);
     expect(esito.errore).toContain('50 MB');
   });
 
-  it('rifiuta l’invio se la pratica non è più in attesa di integrazioni', () => {
+  it('TC-UNIT-583 — rifiuta l’invio se la pratica non è più in attesa di integrazioni', () => {
     const esito = validaIntegrazione('IN_LAVORAZIONE', {
       notaEsplicativa: 'Nota valida',
       eventiDiario: [],
@@ -106,7 +106,7 @@ describe('domain/integrazioneValidator (RF_GU_08)', () => {
     expect(esito.errore).toContain('non è più in attesa');
   });
 
-  it('accetta una integrazione valida su pratica in attesa', () => {
+  it('TC-UNIT-584 — accetta una integrazione valida su pratica in attesa', () => {
     const pdf = creaFile('email.pdf', 'application/pdf', 2048);
     const esito = validaIntegrazione('IN_ATTESA_INTEGRAZIONI', {
       notaEsplicativa: 'Allego la corrispondenza richiesta.',
@@ -118,7 +118,7 @@ describe('domain/integrazioneValidator (RF_GU_08)', () => {
 });
 
 describe('services/GestoreIntegrazioni (RF_GU_08, SC_U_03)', () => {
-  it('cifra e invia le integrazioni riportando la pratica in IN_LAVORAZIONE', async () => {
+  it('TC-UNIT-585 — cifra e invia le integrazioni riportando la pratica in IN_LAVORAZIONE', async () => {
     let bodyInviato: unknown
     const invokeMock = vi.fn(async (_nome: string, opzioni: { body: unknown }) => {
       bodyInviato = opzioni.body
@@ -230,6 +230,8 @@ describe('services/GestoreIntegrazioni (RF_GU_08, SC_U_03)', () => {
     expect(JSON.stringify(bodyInviato)).not.toContain('Dettagli riservati');
     expect(JSON.stringify(bodyInviato)).not.toContain('Chiarimento richiesto');
     expect(JSON.stringify(bodyInviato)).not.toContain('prova-riservata.pdf');
+    // Gli eventi selezionati restano solo nel payload cifrato.
+    expect(JSON.stringify(bodyInviato)).not.toContain('eventiDiarioIds');
     expect(caricatoreAllegati.cifraECaricaAllegato).toHaveBeenCalledOnce();
     expect(JSON.stringify(vi.mocked(cifratore.cifraE2EE).mock.calls[0]?.[0].dati)).toContain(
       'Dettagli riservati',
@@ -239,7 +241,7 @@ describe('services/GestoreIntegrazioni (RF_GU_08, SC_U_03)', () => {
     );
   });
 
-  it('blocca l’invio senza chiamare Supabase se la pratica non è in attesa', async () => {
+  it('TC-UNIT-586 — blocca l’invio senza chiamare Supabase se la pratica non è in attesa', async () => {
     const invokeMock = vi.fn();
     const supabaseMock = { functions: { invoke: invokeMock } } as unknown as SupabaseClient;
 
@@ -269,7 +271,7 @@ describe('services/GestoreIntegrazioni (RF_GU_08, SC_U_03)', () => {
 });
 
 describe('components/InvioIntegrazioniForm.vue (edge case invio fallito)', () => {
-  it('mostra errore e mantiene i dati inseriti se l’invio fallisce', async () => {
+  it('TC-UNIT-587 — mostra errore e mantiene i dati inseriti se l’invio fallisce', async () => {
     const gestoreMock = {
       inviaIntegrazione: vi.fn(async () => {
         throw new Error('Invio delle integrazioni non riuscito.');

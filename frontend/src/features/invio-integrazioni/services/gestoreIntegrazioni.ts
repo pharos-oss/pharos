@@ -84,7 +84,6 @@ interface ContenutoIntegrazioneCifrato {
 interface RichiestaEdgeIntegrazione {
   idPratica: string;
   payloadCifrato: PayloadCifratoE2EE;
-  eventiDiarioIds: string[];
   allegatiRiferimenti: AllegatoIntegrazioneBody[];
 }
 
@@ -146,7 +145,6 @@ export class GestoreIntegrazioni {
     return this.invocaInvioEdge({
       idPratica: input.idPratica,
       payloadCifrato,
-      eventiDiarioIds: eventi.map((evento) => evento.id),
       allegatiRiferimenti: allegati,
     });
   }
@@ -269,7 +267,6 @@ export class GestoreIntegrazioni {
         body: {
           idPratica: richiesta.idPratica,
           payloadCifrato: richiesta.payloadCifrato,
-          eventiDiarioIds: richiesta.eventiDiarioIds,
           allegatiRiferimenti: riferimentiOpachi,
         },
       },

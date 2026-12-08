@@ -2,9 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { GestoreIntegrazioni } from '../../../invio-integrazioni/services/gestoreIntegrazioni'
-import type { GestoreConsultazioneSegnalazioni } from '../../services/gestoreConsultazioneSegnalazioni'
-import type { DettaglioSegnalazione } from '../../types/statoSegnalazione'
+import type { GestoreIntegrazioni } from '../../../invio-integrazioni/services/gestoreIntegrazioni.ts'
+import type { GestoreConsultazioneSegnalazioni } from '../../services/gestoreConsultazioneSegnalazioni.ts'
+import type { DettaglioSegnalazione } from '../../types/statoSegnalazione.ts'
 import DettaglioSegnalazioneView from '../../views/dettaglioSegnalazioneView.vue'
 
 vi.mock('../../../../core/supabase/client', () => ({
@@ -152,7 +152,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(ottieniDettaglio).toHaveBeenCalledTimes(2)
   })
 
-  it('mostra il modulo di risposta solo mentre la pratica è in attesa di integrazioni', async () => {
+  it('TC-UNIT-588 — mostra il modulo di risposta solo mentre la pratica è in attesa di integrazioni', async () => {
     const gestoreIntegrazioni = {
       inviaIntegrazione: vi.fn(),
     } as unknown as GestoreIntegrazioni

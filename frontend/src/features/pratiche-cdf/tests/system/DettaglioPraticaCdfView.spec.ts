@@ -112,7 +112,7 @@ describe('DettaglioPraticaCdfView (MU_08 / RF_GCDF_01)', () => {
     expect(con.text()).toContain('Gravità media-alta');
   });
 
-  it('mostra le integrazioni decifrate nella pratica', async () => {
+  it('TC-UNIT-589 — mostra le integrazioni decifrate nella pratica', async () => {
     const wrapper = await montaDettaglio(
       creaPratica({
         integrazioni: [
