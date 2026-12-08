@@ -24,21 +24,12 @@ CREATE TABLE IF NOT EXISTS public.nota_cdf (
   iv TEXT NOT NULL,
   versione_algoritmo TEXT NOT NULL DEFAULT 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
   visibile_utente BOOLEAN NOT NULL DEFAULT false,
-  -- Stato della pratica al momento dell'inserimento: consente di mostrare la nota
-  -- sotto la voce corrispondente della cronologia (MU_06).
-  stato_associato TEXT,
   data_inserimento TIMESTAMPTZ NOT NULL DEFAULT now(),
 
   CONSTRAINT nota_cdf_payload_non_vuoto CHECK (length(trim(payload_cifrato)) > 0),
   CONSTRAINT nota_cdf_iv_96bit_b64 CHECK (length(iv) = 16),
   CONSTRAINT nota_cdf_algoritmo_valido CHECK (
     versione_algoritmo = 'E2EE-AES256GCM-RSAOAEP-SHA256-v1'
-  ),
-  CONSTRAINT nota_cdf_stato_valido CHECK (
-    stato_associato IS NULL OR stato_associato IN (
-      'INVIATA', 'PRESA_IN_CARICO', 'IN_LAVORAZIONE',
-      'IN_ATTESA_INTEGRAZIONI', 'CHIUSA', 'ARCHIVIATA'
-    )
   )
 );
 
@@ -186,7 +177,6 @@ BEGIN
         'payload_cifrato', n.payload_cifrato,
         'iv', n.iv,
         'versione_algoritmo', n.versione_algoritmo,
-        'stato_associato', n.stato_associato,
         'data_inserimento', n.data_inserimento
       )
       ORDER BY n.data_inserimento ASC

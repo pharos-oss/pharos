@@ -14,7 +14,6 @@ export interface DettaglioPraticaUtenteRpc {
     payload_cifrato: string;
     iv: string;
     versione_algoritmo: string;
-    stato_associato: string | null;
     data_inserimento: string;
   }>;
 }
@@ -41,7 +40,6 @@ export function creaRispostaDettaglioUtente(d: DettaglioPraticaUtenteRpc) {
       payloadCifrato: n.payload_cifrato,
       iv: n.iv,
       versioneAlgoritmo: n.versione_algoritmo,
-      statoAssociato: n.stato_associato,
       dataInserimento: n.data_inserimento,
     })),
   };

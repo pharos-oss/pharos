@@ -196,7 +196,6 @@ Deno.test('dettaglio: 200 con cronologia, note cifrate e DEK utente', async () =
             payload_cifrato: 'Y2lmcmF0bw==',
             iv: 'AAAAAAAAAAAAAAAA',
             versione_algoritmo: 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
-            stato_associato: 'IN_LAVORAZIONE',
             data_inserimento: '2026-11-12T09:45:00Z',
           },
         ],

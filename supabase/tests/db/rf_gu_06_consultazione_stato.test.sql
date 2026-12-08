@@ -40,14 +40,14 @@ VALUES
   ('e1000000-0000-4000-8000-000000000001', 'INVIATA', 'PRESA_IN_CARICO', '2026-11-08T14:30:00Z'),
   ('e1000000-0000-4000-8000-000000000001', 'PRESA_IN_CARICO', 'IN_LAVORAZIONE', '2026-11-12T09:45:00Z');
 
-INSERT INTO public.nota_cdf (id, pratica_id, payload_cifrato, iv, visibile_utente, stato_associato, data_inserimento)
+INSERT INTO public.nota_cdf (id, pratica_id, payload_cifrato, iv, visibile_utente, data_inserimento)
 VALUES
   ('f1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000001',
-   'bm90YTE=', 'CCCCCCCCCCCCCCCC', true, 'PRESA_IN_CARICO', '2026-11-08T14:30:00Z'),
+   'bm90YTE=', 'CCCCCCCCCCCCCCCC', true, '2026-11-08T14:30:00Z'),
   ('f1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001',
-   'bm90YTI=', 'CCCCCCCCCCCCCCCC', true, 'IN_LAVORAZIONE', '2026-11-12T09:45:00Z'),
+   'bm90YTI=', 'CCCCCCCCCCCCCCCC', true, '2026-11-12T09:45:00Z'),
   ('f1000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000001',
-   'cmlzZXJ2YXRh', 'CCCCCCCCCCCCCCCC', false, 'IN_LAVORAZIONE', '2026-11-13T09:45:00Z');
+   'cmlzZXJ2YXRh', 'CCCCCCCCCCCCCCCC', false, '2026-11-13T09:45:00Z');
 
 -- 1-2. Elenco: solo le pratiche dell'utente, dalla più recente.
 SELECT is(
@@ -87,9 +87,9 @@ SELECT is(
 
 SELECT is(
   public.rpc_utente_dettaglio_pratica(
-    'a1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000001') -> 'note_visibili' -> 0 ->> 'stato_associato',
-  'PRESA_IN_CARICO',
-  'dettaglio: la nota è associata allo stato in cui è stata inserita'
+    'a1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000001') -> 'note_visibili' -> 0 ->> 'id',
+  'f1000000-0000-4000-8000-000000000001',
+  'dettaglio: le note visibili sono in ordine cronologico crescente'
 );
 
 -- 7. Dettaglio: il payload cifrato della segnalazione e la DEK del CDF non vengono esposti.
