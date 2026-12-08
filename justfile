@@ -43,3 +43,22 @@ watch $doc:
     @mkdir -p docs/out
     @echo "Modalità watch avviata per '$doc' (Premi Ctrl+C per uscire)..."
     typst watch "docs/$doc/main.typ" "docs/out/$doc.pdf"
+
+# Avvia lo stack Docker completo (Supabase + Frontend) e stampa gli URL pronti
+docker-up:
+    @test -f .env.docker || (echo "File .env.docker mancante: esegui 'cp .env.docker.example .env.docker' e compila le chiavi." && exit 1)
+    docker compose --env-file .env.docker up -d --build --wait
+    @bash -c 'set -a && source .env.docker && set +a && \
+      echo "" && \
+      echo "============================================================" && \
+      echo "  Pharos Full-Stack Docker: BUILD E AVVIO COMPLETATI" && \
+      echo "============================================================" && \
+      echo "  Frontend PWA : http://localhost:$${FRONTEND_PORT:-8080}" && \
+      echo "  Supabase API : http://localhost:$${API_PORT:-54321}" && \
+      echo "  Mailpit SMTP : http://localhost:$${MAILPIT_UI_PORT:-54324}" && \
+      echo "  PostgreSQL   : 127.0.0.1:$${DB_PORT:-54322}" && \
+      echo "============================================================"'
+
+# Ferma lo stack Docker completo
+docker-down:
+    docker compose --env-file .env.docker down
