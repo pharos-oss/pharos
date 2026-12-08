@@ -83,6 +83,18 @@
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/notifica-invia-cieca/index.ts"
+    },
+    "segnalazioni-utente-lista": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/segnalazioni-utente-lista/index.ts"
+    },
+    "segnalazione-utente-dettaglio": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/segnalazione-utente-dettaglio/index.ts"
     }
   }
 }

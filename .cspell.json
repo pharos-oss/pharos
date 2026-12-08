@@ -207,7 +207,9 @@
     "relrowsecurity",
     "regclass",
     "deduplica",
-    "hasnt"
+    "hasnt",
+    "wrappato",
+    "unwrappata"
   ],
   "ignorePaths": [
     "docs/out/**",

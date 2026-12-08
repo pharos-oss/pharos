@@ -80,14 +80,11 @@ function verificaRuoloEMfaCdf(
   return null;
 }
 
-/**
- * Verifica JWT valido, ruolo `CDF` in `app_metadata` e livello MFA `aal2`.
- * `recuperaUtente` è iniettabile per poter testare la logica senza rete.
- */
-export async function verificaAuthCdfMfa(
+/** Autentica la richiesta (Bearer + utente valido) e ne restituisce il JWT. */
+async function autenticaRichiesta(
   req: Request,
-  recuperaUtente: RecuperaUtente = recuperaUtenteSupabase,
-): Promise<EsitoAuthCdf> {
+  recuperaUtente: RecuperaUtente,
+): Promise<{ jwt: string; utente: UtenteAutenticato } | EsitoAuthCdf> {
   const jwt = estraiTokenBearer(req);
   if (jwt === null) {
     return erroreAuth(401, 'TOKEN_MANCANTE', 'Autenticazione richiesta.');
@@ -98,10 +95,50 @@ export async function verificaAuthCdfMfa(
     return erroreAuth(401, 'SESSIONE_NON_VALIDA', 'Sessione scaduta o non valida.');
   }
 
-  const errorePermessi = verificaRuoloEMfaCdf(utente.app_metadata, jwt);
+  return { jwt, utente };
+}
+
+/**
+ * Verifica JWT valido, ruolo `CDF` in `app_metadata` e livello MFA `aal2`.
+ * `recuperaUtente` è iniettabile per poter testare la logica senza rete.
+ */
+export async function verificaAuthCdfMfa(
+  req: Request,
+  recuperaUtente: RecuperaUtente = recuperaUtenteSupabase,
+): Promise<EsitoAuthCdf> {
+  const autenticata = await autenticaRichiesta(req, recuperaUtente);
+  if ('ok' in autenticata) {
+    return autenticata;
+  }
+
+  const errorePermessi = verificaRuoloEMfaCdf(autenticata.utente.app_metadata, autenticata.jwt);
   if (errorePermessi) {
     return errorePermessi;
   }
 
-  return { ok: true, userId: utente.id };
+  return { ok: true, userId: autenticata.utente.id };
+}
+
+/**
+ * Verifica JWT valido e ruolo `UTENTE` in `app_metadata` (RF_GU_06).
+ * L'identità dell'utente è sempre quella del token: mai un identificativo del client.
+ */
+export async function verificaAuthUtente(
+  req: Request,
+  recuperaUtente: RecuperaUtente = recuperaUtenteSupabase,
+): Promise<EsitoAuthCdf> {
+  const autenticata = await autenticaRichiesta(req, recuperaUtente);
+  if ('ok' in autenticata) {
+    return autenticata;
+  }
+
+  if (autenticata.utente.app_metadata?.ruolo !== 'UTENTE') {
+    return erroreAuth(
+      403,
+      'RUOLO_NON_AUTORIZZATO',
+      'Accesso riservato agli utenti che hanno inviato segnalazioni.',
+    );
+  }
+
+  return { ok: true, userId: autenticata.utente.id };
 }

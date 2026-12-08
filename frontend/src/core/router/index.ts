@@ -16,12 +16,17 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/pratiche',
     name: 'pratiche-utente',
-    component: {
-      template:
-        '<section class="mx-auto max-w-3xl px-4 py-6"><h1 class="text-xl font-bold text-slate-900">Le mie segnalazioni</h1><p class="mt-2 text-sm text-slate-700">Area di monitoraggio stato pratiche in preparazione.</p></section>',
-    },
+    component: () => import('../../features/stato-segnalazione/views/elencoSegnalazioniView.vue'),
     meta: {
       titolo: 'Le mie segnalazioni',
+    },
+  },
+  {
+    path: '/pratiche/:idPratica',
+    name: 'dettaglio-segnalazione',
+    component: () => import('../../features/stato-segnalazione/views/dettaglioSegnalazioneView.vue'),
+    meta: {
+      titolo: 'Dettaglio segnalazione',
     },
   },
   /*
