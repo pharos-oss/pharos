@@ -9,8 +9,8 @@ import type { GestoreDiario } from '../services/gestoreDiario';
 import type { EventoDiarioInChiaro } from '../types/diario.types';
 
 const props = defineProps<{
+  idUtente: string;
   diarioId: string;
-  dekDiario: CryptoKey;
   gestoreDiario: GestoreDiario;
 }>();
 
@@ -82,8 +82,8 @@ function formattaErrore(err: unknown): string {
 
 async function eseguiSalvataggio(): Promise<void> {
   const salvato = await props.gestoreDiario.registraEvento({
+    idUtente: props.idUtente,
     diarioId: props.diarioId,
-    dekDiario: props.dekDiario,
     evento: costruisciEvento(),
     allegati: allegati.value,
   });
@@ -93,6 +93,8 @@ async function eseguiSalvataggio(): Promise<void> {
 }
 
 async function salvaEvento(): Promise<void> {
+  if (salvataggioInCorso.value) return;
+
   erroreGenerale.value = null;
 
   if (!campiObbligatoriCompilati()) {
@@ -112,7 +114,12 @@ async function salvaEvento(): Promise<void> {
 </script>
 
 <template>
-  <form class="flex flex-col gap-4 max-w-xl" @submit.prevent="salvaEvento" novalidate>
+  <form
+    class="flex flex-col gap-4 max-w-xl"
+    :aria-busy="salvataggioInCorso"
+    @submit.prevent="salvaEvento"
+    novalidate
+  >
     <Message v-if="erroreGenerale" severity="error" role="alert" aria-live="assertive">
       {{ erroreGenerale }}
     </Message>
@@ -190,6 +197,7 @@ async function salvaEvento(): Promise<void> {
       type="submit"
       label="Salva evento nel diario"
       :loading="salvataggioInCorso"
+      :disabled="salvataggioInCorso"
       class="self-start"
     />
   </form>

@@ -279,6 +279,25 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
     expect(coda[0].operation).toBe('delete')
   })
 
+  it('sincronizza solo i tipi di entità richiesti e lascia intatte le altre voci', async () => {
+    await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
+    await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'bozza', entityId: 'b1' })
+    const elaborate: string[] = []
+
+    const esito = await archivio.sincronizzaConServer({
+      idUtente: UTENTE,
+      tipiEntita: ['evento'],
+      handler: async (voce) => {
+        elaborate.push(voce.entityId)
+      },
+    })
+
+    expect(elaborate).toEqual(['e1'])
+    expect(esito).toEqual({ elaborate: 1, riuscite: 1, fallite: 0, rimanentiInCoda: 1 })
+    expect((await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })).map((v) => v.entityId))
+      .toEqual(['b1'])
+  })
+
   it('la coalescenza distingue tipo entità e utente', async () => {
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'x' })
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'allegato', entityId: 'x' })

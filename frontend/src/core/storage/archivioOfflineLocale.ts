@@ -47,6 +47,7 @@ export interface OpzioniSincronizzazione {
   idUtente: string
   handler: SyncHandler
   forzaRetryImmediato?: boolean
+  tipiEntita?: TipoEntitaSync[]
 }
 
 export interface AggiornamentoStatoSync {
@@ -207,6 +208,33 @@ export class ArchivioOfflineLocale {
     await this.salvaRecordConLww({ table: this.db.eventi_diario, record })
   }
 
+  async salvaEventoConAllegatiLocale(parametri: {
+    evento: RecordEventoDiarioCifrato
+    allegati: RecordAllegatoCifrato[]
+  }): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      [this.db.eventi_diario, this.db.allegati_diario, this.db.sync_queue],
+      async () => {
+        await this.salvaEventoLocale(parametri.evento)
+        await this.accodaSincronizzazione({
+          idUtente: parametri.evento.idUtente,
+          entityType: 'evento',
+          entityId: parametri.evento.id,
+        })
+
+        for (const allegato of parametri.allegati) {
+          await this.salvaAllegatoLocale(allegato)
+          await this.accodaSincronizzazione({
+            idUtente: allegato.idUtente,
+            entityType: 'allegato',
+            entityId: allegato.id,
+          })
+        }
+      }
+    )
+  }
+
   async ottieniEventoLocale(
     riferimento: RiferimentoRecord
   ): Promise<RecordEventoDiarioCifrato | undefined> {
@@ -334,8 +362,11 @@ export class ArchivioOfflineLocale {
 
     const coda = await this.ottieniCodaSincronizzazione({ idUtente: opzioni.idUtente })
     const now = Date.now()
+    const tipiEntita = opzioni.tipiEntita ? new Set(opzioni.tipiEntita) : null
     const vociPronte = coda.filter(
-      (voce) => opzioni.forzaRetryImmediato || voce.nextRetryAt <= now
+      (voce) =>
+        (!tipiEntita || tipiEntita.has(voce.entityType)) &&
+        (opzioni.forzaRetryImmediato || voce.nextRetryAt <= now)
     )
 
     let riuscite = 0

@@ -1,138 +1,298 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { validaAllegato } from '../domain/allegatoValidator';
-import type {
-  CryptoDiarioProvider,
-  EventoDiarioLocale,
-  RegistraEventoInput,
-} from '../types/diario.types';
+import {
+  gestoreCifraturaClient,
+  VERSIONE_ALGORITMO_DIARIO,
+  type GestoreCifraturaClient,
+} from '../../../core/crypto/gestoreCifraturaClient';
+import {
+  archivioOfflineLocale,
+  type ArchivioOfflineLocale,
+  type RecordAllegatoCifrato,
+  type RecordEventoDiarioCifrato,
+  type SyncHandler,
+} from '../../../core/storage/archivioOfflineLocale';
+import { getSupabaseClient } from '../../../core/supabase/client';
+import { MAX_ALLEGATO_BYTES, validaAllegato } from '../domain/allegatoValidator';
+import type { EventoDiarioInChiaro, RegistraEventoInput } from '../types/diario.types';
+
+const BUCKET_ALLEGATI_DIARIO = 'allegati-diario';
+const MAX_ALLEGATO_CIFRATO_BYTES = MAX_ALLEGATO_BYTES;
+
+export interface EventoDiarioVisualizzato extends EventoDiarioInChiaro {
+  id: string;
+  stato: RecordEventoDiarioCifrato['stato'];
+  syncStatus: RecordEventoDiarioCifrato['syncStatus'];
+}
+
+interface OpzioniGestoreDiario {
+  supabase?: SupabaseClient;
+  archivio?: ArchivioOfflineLocale;
+  cifratore?: GestoreCifraturaClient;
+}
+
+function generaUuid(): string {
+  if (typeof globalThis.crypto?.randomUUID !== 'function') {
+    throw new Error('Web Crypto randomUUID non disponibile.');
+  }
+  return globalThis.crypto.randomUUID();
+}
+
+function estraiContenutoEvento(json: string): Pick<EventoDiarioInChiaro, 'luogo' | 'descrizione'> {
+  const contenuto: unknown = JSON.parse(json);
+  if (
+    typeof contenuto !== 'object' ||
+    contenuto === null ||
+    !('luogo' in contenuto) ||
+    typeof contenuto.luogo !== 'string' ||
+    !('descrizione' in contenuto) ||
+    typeof contenuto.descrizione !== 'string'
+  ) {
+    throw new Error('Contenuto dell’evento del diario non valido.');
+  }
+  return { luogo: contenuto.luogo, descrizione: contenuto.descrizione };
+}
 
 export class GestoreDiario {
-  constructor(
-    private readonly supabase: SupabaseClient,
-    private readonly cryptoProvider: CryptoDiarioProvider
-  ) {}
+  private readonly archivio: ArchivioOfflineLocale;
+  private readonly cifratore: GestoreCifraturaClient;
+  private readonly clientProvider: () => SupabaseClient;
 
-  async registraEvento(input: RegistraEventoInput): Promise<EventoDiarioLocale> {
-    this.validaTuttiAllegati(input.allegati);
-
-    const recordEvento = await this.creaRecordEventoCifrato(input);
-    await this.inserisciEventoSuDb(recordEvento);
-    await this.caricaAllegati(recordEvento.id, input.allegati, input.dekDiario);
-
-    return recordEvento;
+  constructor(opzioni: OpzioniGestoreDiario = {}) {
+    this.archivio = opzioni.archivio ?? archivioOfflineLocale;
+    this.cifratore = opzioni.cifratore ?? gestoreCifraturaClient;
+    this.clientProvider = () => opzioni.supabase ?? getSupabaseClient();
   }
 
-  private validaTuttiAllegati(allegati: File[]): void {
+  async registraEvento(input: RegistraEventoInput): Promise<RecordEventoDiarioCifrato> {
+    this.validaAllegati(input.allegati);
+
+    const now = new Date().toISOString();
+    const evento = await this.creaRecordEvento(input, now);
+    const allegati: RecordAllegatoCifrato[] = [];
+
+    for (const file of input.allegati) {
+      allegati.push(await this.creaRecordAllegato(evento, input.idUtente, file, now));
+    }
+
+    await this.archivio.salvaEventoConAllegatiLocale({ evento, allegati });
+    await this.sincronizzaPendenti(input.idUtente, true);
+
+    const salvato = await this.archivio.ottieniEventoLocale({ id: evento.id });
+    if (!salvato) {
+      throw new Error('Evento non disponibile nell’archivio locale dopo il salvataggio.');
+    }
+    return salvato;
+  }
+
+  async ottieniEventi(idUtente: string): Promise<EventoDiarioVisualizzato[]> {
+    const record = await this.archivio.ottieniEventiLocale({ idUtente });
+    const eventi: EventoDiarioVisualizzato[] = [];
+
+    for (const evento of record) {
+      const json = await this.cifratore.decifraLocaleAES({
+        payload_cifrato: evento.payload_cifrato,
+        iv: evento.iv,
+        versione_algoritmo: evento.versione_algoritmo,
+      });
+      eventi.push({
+        ...estraiContenutoEvento(json),
+        id: evento.id,
+        data: evento.dataEvento,
+        ora: evento.oraEvento,
+        stato: evento.stato,
+        syncStatus: evento.syncStatus,
+      });
+    }
+
+    return eventi.sort(
+      (a, b) => b.data.localeCompare(a.data) || b.ora.localeCompare(a.ora)
+    );
+  }
+
+  async sincronizzaPendenti(idUtente: string, forzaRetryImmediato = false): Promise<void> {
+    await this.archivio.sincronizzaConServer({
+      idUtente,
+      handler: this.creaHandlerSincronizzazione(),
+      tipiEntita: ['evento', 'allegato'],
+      forzaRetryImmediato,
+    });
+  }
+
+  private validaAllegati(allegati: File[]): void {
     for (const file of allegati) {
-      const check = validaAllegato(file);
-      if (!check.valido) {
-        throw new Error(check.errore);
+      const esito = validaAllegato(file);
+      if (!esito.valido) {
+        throw new Error(esito.errore);
       }
     }
   }
 
-  private async creaRecordEventoCifrato(
-    input: RegistraEventoInput
-  ): Promise<EventoDiarioLocale> {
-    const payload = await this.cryptoProvider.cifraEvento(input.evento, input.dekDiario);
-
+  private async creaRecordEvento(
+    input: RegistraEventoInput,
+    now: string
+  ): Promise<RecordEventoDiarioCifrato> {
+    const payload = await this.cifratore.cifraLocaleAES(JSON.stringify(input.evento));
     return {
-      id: crypto.randomUUID(),
-      diario_id: input.diarioId,
-      stato: 'REGISTRATO',
+      id: generaUuid(),
+      idUtente: input.idUtente,
+      idDiario: input.diarioId,
+      dataEvento: input.evento.data,
+      oraEvento: input.evento.ora,
       payload_cifrato: payload.payload_cifrato,
       iv: payload.iv,
-      versione_algoritmo: payload.versione_algoritmo,
-      data_creazione: new Date().toISOString(),
-      sincronizzato: true,
+      versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
+      stato: 'REGISTRATO',
+      allegatiIds: [],
+      dataCreazione: now,
+      updatedAt: now,
+      syncStatus: 'pending',
     };
   }
 
-  private async inserisciEventoSuDb(record: EventoDiarioLocale): Promise<void> {
-    const { error } = await this.supabase.from('evento_diario').insert({
-      id: record.id,
-      diario_id: record.diario_id,
-      stato: record.stato,
-      payload_cifrato: record.payload_cifrato,
-      iv: record.iv,
-      versione_algoritmo: record.versione_algoritmo,
-      data_creazione: record.data_creazione,
-    });
+  private async creaRecordAllegato(
+    evento: RecordEventoDiarioCifrato,
+    idUtente: string,
+    file: File,
+    now: string
+  ): Promise<RecordAllegatoCifrato> {
+    const [contenuto, metadati] = await Promise.all([
+      this.cifratore.cifraAllegatoLocaleAES(await file.arrayBuffer()),
+      this.cifratore.cifraLocaleAES(JSON.stringify({ nomeFile: file.name, mimeType: file.type })),
+    ]);
+
+    if (contenuto.contenuto_cifrato.byteLength > MAX_ALLEGATO_CIFRATO_BYTES) {
+      throw new Error('L’allegato cifrato supera il limite massimo consentito di 50 MiB.');
+    }
+
+    const id = generaUuid();
+    evento.allegatiIds.push(id);
+    return {
+      id,
+      idUtente,
+      idEntita: evento.id,
+      tipoEntita: 'evento',
+      metadati_cifrati: metadati.payload_cifrato,
+      iv_metadati: metadati.iv,
+      contenuto_cifrato: contenuto.contenuto_cifrato,
+      iv_contenuto: contenuto.iv,
+      dimensioneBytes: file.size,
+      versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
+      dataCreazione: now,
+      updatedAt: now,
+      syncStatus: 'pending',
+    };
+  }
+
+  private creaHandlerSincronizzazione(): SyncHandler {
+    let client: SupabaseClient | undefined;
+    let idUtenteAutenticato: string | undefined;
+
+    return async (voce) => {
+      client ??= this.clientProvider();
+      if (!idUtenteAutenticato) {
+        const { data, error } = await client.auth.getUser();
+        if (error || !data.user) {
+          throw new Error('Sessione utente non disponibile per sincronizzare il diario.');
+        }
+        idUtenteAutenticato = data.user.id;
+      }
+
+      if (idUtenteAutenticato !== voce.idUtente) {
+        throw new Error('La sessione attiva non corrisponde al proprietario del diario.');
+      }
+
+      if (voce.entityType === 'evento') {
+        await this.sincronizzaEvento(client, voce.entityId, idUtenteAutenticato);
+        return;
+      }
+
+      if (voce.entityType === 'allegato') {
+        await this.sincronizzaAllegato(client, voce.entityId, idUtenteAutenticato);
+        return;
+      }
+
+      throw new Error('Tipo di record non supportato dalla sincronizzazione del diario.');
+    };
+  }
+
+  private async sincronizzaEvento(
+    client: SupabaseClient,
+    id: string,
+    idUtente: string
+  ): Promise<void> {
+    const evento = await this.archivio.ottieniEventoLocale({ id });
+    if (!evento || evento.idUtente !== idUtente) {
+      throw new Error('Evento locale non disponibile per la sincronizzazione.');
+    }
+
+    const { error } = await client.from('evento_diario').upsert(
+      {
+        id: evento.id,
+        diario_id: evento.idDiario,
+        owner_id: idUtente,
+        data_evento: evento.dataEvento,
+        ora_evento: evento.oraEvento,
+        stato: evento.stato,
+        payload_cifrato: evento.payload_cifrato,
+        iv: evento.iv,
+        versione_algoritmo: evento.versione_algoritmo,
+      },
+      { onConflict: 'id' }
+    );
 
     if (error) {
-      throw new Error('Errore durante il salvataggio dell’evento nel diario. Riprova.');
+      throw new Error('Errore durante la sincronizzazione dell’evento del diario.');
     }
   }
 
-  private async caricaAllegati(
-    eventoId: string,
-    allegati: File[],
-    dekDiario: CryptoKey
+  private async sincronizzaAllegato(
+    client: SupabaseClient,
+    id: string,
+    idUtente: string
   ): Promise<void> {
-    for (const file of allegati) {
-      await this.caricaSingoloAllegato(eventoId, file, dekDiario);
+    const allegato = await this.archivio.ottieniAllegatoLocale({ id });
+    if (!allegato || allegato.idUtente !== idUtente) {
+      throw new Error('Allegato locale non disponibile per la sincronizzazione.');
     }
-  }
 
-  private async caricaSingoloAllegato(
-    eventoId: string,
-    file: File,
-    dekDiario: CryptoKey
-  ): Promise<void> {
-    const enc = await this.cryptoProvider.cifraAllegato(file, dekDiario);
-    const storagePathUuid = crypto.randomUUID();
+    const evento = await this.archivio.ottieniEventoLocale({ id: allegato.idEntita });
+    if (!evento || evento.syncStatus !== 'synced') {
+      throw new Error('L’evento associato deve essere sincronizzato prima dell’allegato.');
+    }
 
-    const signedUrl = await this.richiediSignedUrl(storagePathUuid, file.size);
-    await this.eseguiUploadBinario(signedUrl, enc.blobCifrato);
-    await this.inserisciMetadatiAllegato(eventoId, storagePathUuid, file.size, enc.metadatiCifrati);
-  }
+    const storagePath = `${idUtente}/${allegato.id}.enc`;
+    const blobCifrato = new Blob([allegato.contenuto_cifrato], {
+      type: 'application/octet-stream',
+    });
+    if (blobCifrato.size > MAX_ALLEGATO_CIFRATO_BYTES) {
+      throw new Error('L’allegato cifrato supera il limite massimo consentito di 50 MiB.');
+    }
 
-  private async richiediSignedUrl(
-    storagePathUuid: string,
-    dimensioneBytes: number
-  ): Promise<string> {
-    const { data, error } = await this.supabase.functions.invoke('allegati-prepara-upload', {
-      body: {
-        storage_path_uuid: storagePathUuid,
-        dimensione_bytes: dimensioneBytes,
+    const { error: erroreUpload } = await client.storage
+      .from(BUCKET_ALLEGATI_DIARIO)
+      .upload(storagePath, blobCifrato, {
+        contentType: 'application/octet-stream',
+        upsert: true,
+      });
+    if (erroreUpload) {
+      throw new Error('Errore durante il caricamento dell’allegato cifrato.');
+    }
+
+    const { error } = await client.from('allegato_diario').upsert(
+      {
+        id: allegato.id,
+        owner_id: idUtente,
+        entita_id: allegato.idEntita,
+        tipo_entita: allegato.tipoEntita,
+        storage_path: storagePath,
+        metadati_cifrati: allegato.metadati_cifrati,
+        iv_metadati: allegato.iv_metadati,
+        iv_contenuto: allegato.iv_contenuto,
+        dimensione_bytes: allegato.dimensioneBytes,
+        versione_algoritmo: allegato.versione_algoritmo,
       },
-    });
-
-    if (error || !data?.signedUrl) {
-      throw new Error('Impossibile preparare il caricamento dell’allegato cifrato.');
-    }
-
-    return data.signedUrl as string;
-  }
-
-  private async eseguiUploadBinario(signedUrl: string, blobCifrato: Blob): Promise<void> {
-    const response = await fetch(signedUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: blobCifrato,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Upload allegato fallito (HTTP ${response.status}).`);
-    }
-  }
-
-  private async inserisciMetadatiAllegato(
-    eventoId: string,
-    storagePathUuid: string,
-    dimensioneBytes: number,
-    metadati: { payload_cifrato: string; iv: string; versione_algoritmo: string }
-  ): Promise<void> {
-    const { error } = await this.supabase.from('allegato').insert({
-      id: crypto.randomUUID(),
-      evento_diario_id: eventoId,
-      storage_path_uuid: storagePathUuid,
-      dimensione_bytes: dimensioneBytes,
-      metadati_cifrati: metadati.payload_cifrato,
-      iv: metadati.iv,
-      versione_algoritmo: metadati.versione_algoritmo,
-    });
-
+      { onConflict: 'id' }
+    );
     if (error) {
       throw new Error('Errore durante la registrazione dei metadati dell’allegato.');
     }
