@@ -66,6 +66,24 @@ export interface PraticaCifrataDto {
     stato: StatoPraticaCodice;
     data_transizione: string;
   }>;
+  /** Note del CDF (visibili e riservate) ancora cifrate (RF_GCDF_04). */
+  note_cdf?: NotaCdfCifrataDto[];
+}
+
+export interface NotaCdfCifrataDto {
+  id: string;
+  payload_cifrato: string;
+  iv: string;
+  visibile_utente: boolean;
+  data_inserimento: string;
+}
+
+export interface NotaCdfDecifrata {
+  id: string;
+  /** `null` se la nota non è leggibile (chiave non corrispondente o dati alterati). */
+  testo: string | null;
+  visibileUtente: boolean;
+  dataInserimento: string;
 }
 
 export interface AllegatoDecifrato {
@@ -111,6 +129,11 @@ export interface PraticaDecifrata {
     stato: StatoPraticaCodice;
     dataTransizione: string;
   }>;
+  /** Note del CDF decifrate, in ordine cronologico (RF_GCDF_04). */
+  noteCdf?: NotaCdfDecifrata[];
+  /** DEK_Pratica cifrata per il CDF e versione della chiave: servono a cifrare le nuove note. */
+  dekCifrataCdf?: string;
+  keyVersionId?: string;
 }
 
 export interface KeystoreCifratoCdfDto {

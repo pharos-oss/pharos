@@ -2,6 +2,7 @@ import { getSupabaseClient } from '../../../core/supabase/client';
 import { SubjectOperazioniPratica } from '../domain/PraticaAuditObserver';
 import { etichettaTipologia } from '../domain/etichetteTipologia';
 import { servizioHsmPredefinito } from './ServizioHSMKeystoreLocale';
+import { decifraNoteCdf } from './noteCdf';
 import { ErrorePresaInCarico } from '../types/pratica';
 import { ottieniStatoPratica } from '../domain/StatoPraticaState';
 import type {
@@ -384,6 +385,9 @@ export class GestorePratiche extends SubjectOperazioniPratica {
         stato: s.stato,
         dataTransizione: s.data_transizione,
       })),
+      noteCdf: await decifraNoteCdf(this.servizioHsm, dekPratica, dto.note_cdf ?? []),
+      dekCifrataCdf: dto.dek_cifrata_cdf,
+      keyVersionId: dto.key_version_id,
     };
   }
 

@@ -16,6 +16,12 @@ import {
   servizioHsmPredefinito,
 } from '../services/ServizioHSMKeystoreLocale';
 import DialogSbloccoKeystoreCdf from '../components/DialogSbloccoKeystoreCdf.vue';
+import PannelloAvanzamentoIterCdf from '../components/PannelloAvanzamentoIterCdf.vue';
+import {
+  gestoreAvanzamentoPredefinito,
+  type GestoreAvanzamentoIter,
+} from '../services/gestoreAvanzamentoIter';
+import type { EsitoAggiornamento } from '../types/avanzamento';
 import {
   ErrorePresaInCarico,
   type IServizioHSM,
@@ -27,11 +33,13 @@ import {
 const props = withDefaults(
   defineProps<{
     gestorePratiche?: GestorePratiche;
+    gestoreAvanzamento?: GestoreAvanzamentoIter;
     servizioHsm?: IServizioHSM;
     recuperaKeystoreCdf?: (keyVersionId?: string) => Promise<KeystoreCifratoCdfDto>;
   }>(),
   {
     gestorePratiche: () => gestorePratichePredefinito,
+    gestoreAvanzamento: () => gestoreAvanzamentoPredefinito,
     servizioHsm: () => servizioHsmPredefinito,
     recuperaKeystoreCdf: (keyVersionId?: string) =>
       invocaEdgeFunctionGet<KeystoreCifratoCdfDto>(
@@ -168,6 +176,41 @@ async function gestisciPresaInCarico(): Promise<void> {
   } finally {
     presaInCaricoInCorso.value = false;
   }
+}
+
+/** Riflette nella pagina l'esito dell'aggiornamento senza riaprire (e ri-auditare) la pratica. */
+function applicaAggiornamento({ risposta, nota }: EsitoAggiornamento): void {
+  if (!pratica.value) return;
+  pratica.value.statoCorrente = risposta.statoCorrente;
+  if (risposta.idTransizione) {
+    pratica.value.cronologiaStati = [
+      ...pratica.value.cronologiaStati,
+      {
+        id: risposta.idTransizione,
+        stato: risposta.statoCorrente,
+        dataTransizione: risposta.dataAggiornamento,
+      },
+    ];
+  }
+  if (nota) {
+    pratica.value.noteCdf = [...(pratica.value.noteCdf ?? []), nota];
+  }
+}
+
+/** Rilegge lo stato reale dopo un conflitto, senza nascondere la pagina né il messaggio mostrato. */
+async function rileggiStato(): Promise<void> {
+  try {
+    pratica.value = await props.gestorePratiche.ottieniDettPratica(
+      pratica.value?.id ?? String(route.params.idPratica ?? ''),
+    );
+  } catch (err) {
+    gestisciErroreCaricamento(err);
+  }
+}
+
+function apriSbloccoKeystore(): void {
+  versioneChiaveRichiesta.value = pratica.value?.keyVersionId;
+  dialogSbloccoVisibile.value = true;
 }
 
 function formattaDataEstesa(iso: string, conOra = false): string {
@@ -398,6 +441,7 @@ onMounted(caricaDettaglio);
         </ul>
       </section>
 
+<<<<<<< HEAD
       <section
         v-if="pratica.integrazioni.length > 0"
         aria-labelledby="titolo-integrazioni-ricevute"
@@ -445,6 +489,15 @@ onMounted(caricaDettaglio);
           </ul>
         </article>
       </section>
+=======
+      <PannelloAvanzamentoIterCdf
+        :pratica="pratica"
+        :gestore="gestoreAvanzamento"
+        @aggiornata="applicaAggiornamento"
+        @ricarica="rileggiStato"
+        @serve-sblocco="apriSbloccoKeystore"
+      />
+>>>>>>> 990285f (feat: Creazione e stesura dei file relativi ad avanzamento iter e note)
 
       <footer class="text-center text-sm text-slate-700">
         Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log

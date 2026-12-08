@@ -191,10 +191,13 @@ package "Livello Applicativo" <<Applicativo>> {
       + ottieniDettPratica(idPratica: String): PraticaDecifrata
       + riprovaDecifratura(idPratica: String): PraticaDecifrata
       + prendiInCarico(idPratica: String, statoAttuale?: StatoPraticaCodice): RispostaPresaInCaricoDTO
-      + aggiornaStato(idPratica: String, nuovoStato: StatoPratica, notaCifrata: Byte[]): void
       + richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void
       + chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void
       + gestisciAssenza(idCdf: String, inizio: Date, fine: Date): PeriodoAssenza
+    }
+
+    class GestoreAvanzamentoIter <<Control>> {
+      + aggiorna(pratica: PraticaDecifrata, richiesta: RichiestaAvanzamento): EsitoAggiornamento
     }
 
     class StatoPraticaState <<State>> {
@@ -230,6 +233,8 @@ package "Livello Applicativo" <<Applicativo>> {
     PraticaAuditObserver ..|> PraticaObserver
     SubjectOperazioniPratica "1" o-- "0..*" PraticaObserver : notifica >
     GestorePratiche ..> ServizioHSMKeystoreLocale : decifra DEK >
+    GestoreAvanzamentoIter ..> StatoPraticaState : stati ammessi >
+    GestoreAvanzamentoIter ..> ServizioHSMKeystoreLocale : cifra la nota con la DEK >
   }
 
   package "Reportistica CUG" {
