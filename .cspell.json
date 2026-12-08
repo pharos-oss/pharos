@@ -254,7 +254,8 @@
     "pipefail",
     "Hmac",
     "regprocedure",
-    "rolname"
+    "rolname",
+    "pwa"
   ],
   "ignorePaths": [
     "docs/out/**",

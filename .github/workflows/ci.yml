@@ -1,0 +1,404 @@
+# =============================================================================
+# .github/workflows/ci.yml
+# Author: Gianmarco Raimondi
+# Application CI pipeline: code quality checks, Docker validation, and parallel
+# test suites (Frontend, Backend, E2E) with automatic skip when absent.
+# =============================================================================
+
+name: Application CI
+
+on:
+  pull_request:
+    branches: ["dev", "main"]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: ["dev", "main"]
+  workflow_dispatch:
+
+# Principle of least privilege: grant no permissions at workflow level;
+# each job explicitly requests only `contents: read`.
+permissions: {}
+
+# Only one run per ref/PR at a time: subsequent pushes cancel the in-progress run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ===========================================================================
+  # Gate 0 — Code Quality, Build, Docker Validation & Test Discovery
+  # ===========================================================================
+  quality-checks:
+    name: Code Quality, Build & Test Discovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      has_frontend_unit: ${{ steps.detect.outputs.has_frontend_unit }}
+      has_frontend_integration: ${{ steps.detect.outputs.has_frontend_integration }}
+      has_frontend_system: ${{ steps.detect.outputs.has_frontend_system }}
+      has_frontend_tests: ${{ steps.detect.outputs.has_frontend_tests }}
+      has_backend_unit: ${{ steps.detect.outputs.has_backend_unit }}
+      has_backend_integration: ${{ steps.detect.outputs.has_backend_integration }}
+      has_backend_tests: ${{ steps.detect.outputs.has_backend_tests }}
+      has_e2e_tests: ${{ steps.detect.outputs.has_e2e_tests }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Just
+        uses: extractions/setup-just@dd310ad5a97d8e7b41793f8ef055398d51ad4de6 # v2.0.0
+        with:
+          just-version: 1.59.0
+
+      - name: Install prek
+        run: |
+          set -euo pipefail
+          pipx install prek==0.5.11
+
+      - name: Cache prek environment
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/prek
+          key: ${{ runner.os }}-prek-${{ hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-prek-
+
+      - name: Run quality checks (Gitleaks, CSpell, file rules)
+        run: |
+          set -euo pipefail
+          export PATH="$PATH:$HOME/.local/bin"
+          just lint
+
+      - name: Check Conventional Commits (Commitizen)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          pipx run --spec commitizen==4.19.3 cz check --rev-range "origin/$BASE_REF"..HEAD
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend type-check and production build
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@909cc5acb0fdd60627fb858598759246509fa755 # v2.0.2
+        with:
+          deno-version: "2.1.4"
+
+      - name: Backend Deno type-check (Edge Functions)
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          entry_files=(supabase/functions/*/index.ts)
+          if [ "${#entry_files[@]}" -gt 0 ]; then
+            deno check --config supabase/functions/deno.json "${entry_files[@]}"
+          else
+            echo "Nessuna Edge Function trovata da verificare."
+          fi
+
+      - name: Validate Docker Compose and build Frontend image
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env.docker.example config --quiet
+          docker build -f frontend/Dockerfile -t pharos-frontend:ci frontend
+
+      - name: Detect available test suites (auto-skip empty or missing suites)
+        id: detect
+        run: |
+          set -euo pipefail
+
+          has_non_empty() {
+            local dir="$1"
+            shift
+            if [ ! -d "$dir" ]; then
+              echo "false"
+              return
+            fi
+            if find "$dir" -type f "$@" -size +0c | grep -q .; then
+              echo "true"
+            else
+              echo "false"
+            fi
+          }
+
+          fe_unit=$(has_non_empty "frontend/src" -path "*/tests/unit/*.spec.ts")
+          fe_int=$(has_non_empty "frontend/src" -path "*/tests/integration/*.spec.ts")
+          fe_sys=$(has_non_empty "frontend/src" -path "*/tests/system/*.spec.ts")
+          if [ "$fe_unit" = "true" ] || [ "$fe_int" = "true" ] || [ "$fe_sys" = "true" ]; then
+            fe_any="true"
+          else
+            fe_any="false"
+          fi
+
+          be_unit=$(has_non_empty "supabase/tests/functions" -name "*.test.ts")
+          be_int=$(has_non_empty "supabase/tests/db" \( -name "*.test.sql" -o -name "*_test.sql" \))
+          if [ "$be_unit" = "true" ] || [ "$be_int" = "true" ]; then
+            be_any="true"
+          else
+            be_any="false"
+          fi
+
+          e2e_any="false"
+          if [ -d "e2e" ]; then
+            while IFS= read -r spec_file; do
+              if grep -Eq '\b(test|it)\s*\(' "$spec_file"; then
+                e2e_any="true"
+                break
+              fi
+            done < <(find e2e -type f \( -name "*.spec.ts" -o -name "*.test.ts" \) -size +0c)
+          fi
+
+          {
+            echo "has_frontend_unit=$fe_unit"
+            echo "has_frontend_integration=$fe_int"
+            echo "has_frontend_system=$fe_sys"
+            echo "has_frontend_tests=$fe_any"
+            echo "has_backend_unit=$be_unit"
+            echo "has_backend_integration=$be_int"
+            echo "has_backend_tests=$be_any"
+            echo "has_e2e_tests=$e2e_any"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Rilevamento batterie di test:"
+          echo "  Frontend    -> unit=$fe_unit integration=$fe_int system=$fe_sys (run=$fe_any)"
+          echo "  Backend     -> unit=$be_unit integration=$be_int (run=$be_any)"
+          echo "  E2E         -> e2e=$e2e_any"
+
+  # ===========================================================================
+  # Macroarea 1 (parallel) — Frontend Tests (Unit / Integration / System)
+  # ===========================================================================
+  test-frontend:
+    name: Test Frontend (Unit / Integration / System)
+    needs: [quality-checks]
+    if: needs.quality-checks.outputs.has_frontend_tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          npm ci
+
+      - name: Frontend — Unit tests (Vitest)
+        if: needs.quality-checks.outputs.has_frontend_unit == 'true'
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          npx vitest run tests/unit/
+
+      - name: Frontend — Integration tests (Vitest)
+        if: needs.quality-checks.outputs.has_frontend_integration == 'true'
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          npx vitest run tests/integration/
+
+      - name: Frontend — System tests (Vitest)
+        if: needs.quality-checks.outputs.has_frontend_system == 'true'
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          npx vitest run tests/system/
+
+  # ===========================================================================
+  # Macroarea 2 (parallel) — Backend Tests (Unit Deno / Integration pgTAP)
+  # ===========================================================================
+  test-backend:
+    name: Test Backend (Unit Deno / Integration pgTAP)
+    needs: [quality-checks]
+    if: needs.quality-checks.outputs.has_backend_tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        if: needs.quality-checks.outputs.has_backend_unit == 'true'
+        uses: denoland/setup-deno@909cc5acb0fdd60627fb858598759246509fa755 # v2.0.2
+        with:
+          deno-version: "2.1.4"
+
+      - name: Backend — Unit tests (Deno Edge Functions)
+        if: needs.quality-checks.outputs.has_backend_unit == 'true'
+        run: |
+          set -euo pipefail
+          deno test --allow-env --config supabase/functions/deno.json supabase/tests/functions/
+
+      - name: Setup Supabase CLI
+        if: needs.quality-checks.outputs.has_backend_integration == 'true'
+        uses: supabase/setup-cli@ebf970dfe2c313311dadace5bfb07522b45ed4f4 # v1.1.0
+        with:
+          version: "3.5.0"
+
+      - name: Start local Supabase stack (low-RAM profile)
+        if: needs.quality-checks.outputs.has_backend_integration == 'true'
+        run: |
+          set -euo pipefail
+          supabase start --exclude studio,logflare,vector
+
+      - name: Backend — Integration tests (pgTAP DB / RLS / Triggers / RPC)
+        if: needs.quality-checks.outputs.has_backend_integration == 'true'
+        run: |
+          set -euo pipefail
+          supabase test db
+
+      - name: Stop local Supabase stack
+        if: always() && needs.quality-checks.outputs.has_backend_integration == 'true'
+        run: supabase stop --no-backup || true
+
+  # ===========================================================================
+  # Macroarea 3 (parallel) — E2E & Accessibility Tests (Playwright + axe-core)
+  # ===========================================================================
+  test-e2e:
+    name: Test E2E & Accessibility (Playwright)
+    needs: [quality-checks]
+    if: needs.quality-checks.outputs.has_e2e_tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@ebf970dfe2c313311dadace5bfb07522b45ed4f4 # v1.1.0
+        with:
+          version: "3.5.0"
+
+      - name: Start local Supabase stack
+        id: supabase-up
+        run: |
+          set -euo pipefail
+          supabase start --exclude studio,logflare,vector
+          supabase status -o env > /tmp/supabase-ci.env
+
+      - name: Install Playwright and frontend dependencies
+        run: |
+          set -euo pipefail
+          npm ci
+          npm --prefix frontend ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E and WCAG 2.1 AA tests
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source /tmp/supabase-ci.env
+          export VITE_SUPABASE_URL="${API_URL:-http://127.0.0.1:54321}"
+          export VITE_SUPABASE_ANON_KEY="${ANON_KEY:-}"
+          npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true
+
+  # ===========================================================================
+  # Final Gate — CI Summary (single required status check for branch protection)
+  # ===========================================================================
+  ci-summary:
+    name: CI Summary
+    needs: [quality-checks, test-frontend, test-backend, test-e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      RES_QUALITY: ${{ needs.quality-checks.result }}
+      RES_FRONTEND: ${{ needs.test-frontend.result }}
+      RES_BACKEND: ${{ needs.test-backend.result }}
+      RES_E2E: ${{ needs.test-e2e.result }}
+      FE_UNIT: ${{ needs.quality-checks.outputs.has_frontend_unit }}
+      FE_INT: ${{ needs.quality-checks.outputs.has_frontend_integration }}
+      FE_SYS: ${{ needs.quality-checks.outputs.has_frontend_system }}
+      BE_UNIT: ${{ needs.quality-checks.outputs.has_backend_unit }}
+      BE_INT: ${{ needs.quality-checks.outputs.has_backend_integration }}
+      E2E_RUN: ${{ needs.quality-checks.outputs.has_e2e_tests }}
+    steps:
+      - name: Evaluate CI gate and publish summary
+        run: |
+          set -euo pipefail
+
+          {
+            echo "### Riepilogo Pipeline CI"
+            echo ""
+            echo "| Job / Macroarea | Esito | Sottoaree rilevate |"
+            echo "| :--- | :--- | :--- |"
+            echo "| \`quality-checks\` | \`$RES_QUALITY\` | lint, Commitizen, vue-tsc/build, deno check, Docker |"
+            echo "| \`test-frontend\` | \`$RES_FRONTEND\` | unit=\`$FE_UNIT\`, integration=\`$FE_INT\`, system=\`$FE_SYS\` |"
+            echo "| \`test-backend\` | \`$RES_BACKEND\` | unit(Deno)=\`$BE_UNIT\`, integration(pgTAP)=\`$BE_INT\` |"
+            echo "| \`test-e2e\` | \`$RES_E2E\` | e2e(Playwright)=\`$E2E_RUN\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$RES_QUALITY" != "success" ]; then
+            echo "::error::quality-checks fallito ($RES_QUALITY)."
+            exit 1
+          fi
+
+          for result in "$RES_FRONTEND" "$RES_BACKEND" "$RES_E2E"; do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "::error::Una o più batterie di test sono fallite o cancellate ($result)."
+              exit 1
+            fi
+          done
+
+          echo "Tutti i controlli applicabili sono passati (i job senza test sono stati skippati)."
