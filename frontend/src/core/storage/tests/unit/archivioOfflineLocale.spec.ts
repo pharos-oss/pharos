@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ArchivioOfflineLocale,
@@ -43,8 +44,6 @@ function evento(dati: InputEventoTest): RecordEventoDiarioCifrato {
   return {
     idUtente: UTENTE,
     idDiario: 'diario-1',
-    dataEvento: '2026-11-01',
-    oraEvento: '10:00',
     payload_cifrato: 'Q0lGUkFUTw==',
     iv: IV_FINTO,
     versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
@@ -152,12 +151,32 @@ describe('ArchivioOfflineLocale — eventi', () => {
     expect((await archivio.ottieniEventoLocale({ id: 'e1' }))?.payload_cifrato).toBe('Q0lGUkFUTw==')
   })
 
-  it('elenca solo gli eventi dell’utente, dal più recente', async () => {
-    await archivio.salvaEventoLocale(evento({ id: 'e1', dataEvento: '2026-10-01' }))
-    await archivio.salvaEventoLocale(evento({ id: 'e2', dataEvento: '2026-11-01' }))
+  it('elenca solo gli eventi dell’utente senza ordinare sui campi cifrati', async () => {
+    await archivio.salvaEventoLocale(evento({ id: 'e1' }))
+    await archivio.salvaEventoLocale(evento({ id: 'e2' }))
     await archivio.salvaEventoLocale(evento({ id: 'e3', idUtente: ALTRO_UTENTE }))
     const lista = await archivio.ottieniEventiLocale({ idUtente: UTENTE })
-    expect(lista.map((e) => e.id)).toEqual(['e2', 'e1'])
+    expect(lista.map((e) => e.id)).toEqual(['e1', 'e2'])
+  })
+
+  it('rimuove data e ora in chiaro dai record locali esistenti durante la migrazione', async () => {
+    const dbName = `pharos_legacy_test_${contatoreDb}`
+    const dbLegacy = new Dexie(dbName)
+    dbLegacy.version(1).stores({
+      eventi_diario: 'id, idUtente, idDiario, dataEvento, stato, syncStatus, updatedAt',
+    })
+    await dbLegacy.table('eventi_diario').put({
+      ...evento({ id: 'legacy' }),
+      dataEvento: '2026-11-01',
+      oraEvento: '10:00',
+    })
+    dbLegacy.close()
+
+    const archivioAggiornato = new ArchivioOfflineLocale({ dbName })
+    const migrato = await archivioAggiornato.ottieniEventoLocale({ id: 'legacy' })
+
+    expect(migrato).not.toHaveProperty('dataEvento')
+    expect(migrato).not.toHaveProperty('oraEvento')
   })
 
   it('LWW: una versione più vecchia non sovrascrive quella più recente', async () => {
@@ -277,6 +296,25 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
     const coda = await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })
     expect(coda).toHaveLength(1)
     expect(coda[0].operation).toBe('delete')
+  })
+
+  it('sincronizza solo i tipi di entità richiesti e lascia intatte le altre voci', async () => {
+    await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
+    await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'bozza', entityId: 'b1' })
+    const elaborate: string[] = []
+
+    const esito = await archivio.sincronizzaConServer({
+      idUtente: UTENTE,
+      tipiEntita: ['evento'],
+      handler: async (voce) => {
+        elaborate.push(voce.entityId)
+      },
+    })
+
+    expect(elaborate).toEqual(['e1'])
+    expect(esito).toEqual({ elaborate: 1, riuscite: 1, fallite: 0, rimanentiInCoda: 1 })
+    expect((await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })).map((v) => v.entityId))
+      .toEqual(['b1'])
   })
 
   it('la coalescenza distingue tipo entità e utente', async () => {

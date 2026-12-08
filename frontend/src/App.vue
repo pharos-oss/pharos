@@ -15,6 +15,10 @@ const isAreaCdf = computed(() => route.meta.area === 'cdf')
 function vaiAPratiche(): void {
   void router.push('/pratiche')
 }
+
+function tornaAllaHome(): void {
+  void router.push('/')
+}
 </script>
 
 <template>
@@ -48,6 +52,9 @@ function vaiAPratiche(): void {
           >
             Nuova segnalazione
           </RouterLink>
+          <RouterLink to="/diario" class="text-sm font-medium text-slate-700 hover:text-slate-900">
+            Diario delle evidenze
+          </RouterLink>
           <RouterLink
             to="/pratiche"
             class="text-sm font-medium text-slate-700 hover:text-slate-900"
@@ -69,7 +76,11 @@ function vaiAPratiche(): void {
 
     <div id="contenuto-principale">
       <RouterView v-slot="{ Component }">
-        <component :is="Component" @vai-a-pratiche="vaiAPratiche" />
+        <component
+          :is="Component"
+          @vai-a-pratiche="vaiAPratiche"
+          @torna-home="tornaAllaHome"
+        />
       </RouterView>
     </div>
   </div>

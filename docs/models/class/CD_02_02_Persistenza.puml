@@ -112,8 +112,6 @@ package "Persistenza Dati" <<Persistenza>> {
 
     class EventoDiario <<Entity>> {
       - id: String
-      - dataEvento: Date
-      - oraEvento: Time
       - payloadCifrato: Base64
       - iv: Base64
       - versioneAlgoritmo: String

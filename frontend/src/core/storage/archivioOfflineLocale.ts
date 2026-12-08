@@ -47,6 +47,7 @@ export interface OpzioniSincronizzazione {
   idUtente: string
   handler: SyncHandler
   forzaRetryImmediato?: boolean
+  tipiEntita?: TipoEntitaSync[]
 }
 
 export interface AggiornamentoStatoSync {
@@ -66,8 +67,6 @@ export interface RecordEventoDiarioCifrato {
   id: string // UUIDv4
   idUtente: string
   idDiario: string
-  dataEvento: string // YYYY-MM-DD
-  oraEvento: string // HH:mm
   payload_cifrato: string // Base64 AES-256-GCM
   iv: string // Base64 96 bit
   versione_algoritmo: typeof VERSIONE_ALGORITMO_DIARIO
@@ -179,6 +178,24 @@ class PharosOfflineDB extends Dexie {
       sync_queue: '++queueId, idUtente, entityType, entityId, nextRetryAt',
       servizi_territoriali: 'id, tipologia, nome',
     })
+    this.version(2)
+      .stores({
+        diario_key_bundle: 'idUtente, syncStatus, updatedAt',
+        eventi_diario: 'id, idUtente, idDiario, stato, syncStatus, updatedAt',
+        allegati_diario: 'id, idUtente, idEntita, tipoEntita, syncStatus, updatedAt',
+        bozze_segnalazione: 'id, idUtente, syncStatus, updatedAt',
+        sync_queue: '++queueId, idUtente, entityType, entityId, nextRetryAt',
+        servizi_territoriali: 'id, tipologia, nome',
+      })
+      .upgrade((transaction) =>
+        transaction
+          .table('eventi_diario')
+          .toCollection()
+          .modify((record) => {
+            Reflect.deleteProperty(record, 'dataEvento')
+            Reflect.deleteProperty(record, 'oraEvento')
+          })
+      )
   }
 }
 
@@ -207,6 +224,33 @@ export class ArchivioOfflineLocale {
     await this.salvaRecordConLww({ table: this.db.eventi_diario, record })
   }
 
+  async salvaEventoConAllegatiLocale(parametri: {
+    evento: RecordEventoDiarioCifrato
+    allegati: RecordAllegatoCifrato[]
+  }): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      [this.db.eventi_diario, this.db.allegati_diario, this.db.sync_queue],
+      async () => {
+        await this.salvaEventoLocale(parametri.evento)
+        await this.accodaSincronizzazione({
+          idUtente: parametri.evento.idUtente,
+          entityType: 'evento',
+          entityId: parametri.evento.id,
+        })
+
+        for (const allegato of parametri.allegati) {
+          await this.salvaAllegatoLocale(allegato)
+          await this.accodaSincronizzazione({
+            idUtente: allegato.idUtente,
+            entityType: 'allegato',
+            entityId: allegato.id,
+          })
+        }
+      }
+    )
+  }
+
   async ottieniEventoLocale(
     riferimento: RiferimentoRecord
   ): Promise<RecordEventoDiarioCifrato | undefined> {
@@ -217,8 +261,7 @@ export class ArchivioOfflineLocale {
     return this.db.eventi_diario
       .where('idUtente')
       .equals(filtro.idUtente)
-      .reverse()
-      .sortBy('dataEvento')
+      .toArray()
   }
 
   async rimuoviEventoLocale(riferimento: RiferimentoRecord): Promise<void> {
@@ -334,8 +377,11 @@ export class ArchivioOfflineLocale {
 
     const coda = await this.ottieniCodaSincronizzazione({ idUtente: opzioni.idUtente })
     const now = Date.now()
+    const tipiEntita = opzioni.tipiEntita ? new Set(opzioni.tipiEntita) : null
     const vociPronte = coda.filter(
-      (voce) => opzioni.forzaRetryImmediato || voce.nextRetryAt <= now
+      (voce) =>
+        (!tipiEntita || tipiEntita.has(voce.entityType)) &&
+        (opzioni.forzaRetryImmediato || voce.nextRetryAt <= now)
     )
 
     let riuscite = 0
