@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS public.servizio_territoriale (
   ),
   CONSTRAINT servizio_territoriale_nome_non_vuoto CHECK (length(trim(nome)) > 0),
   CONSTRAINT servizio_territoriale_ambito_non_vuoto CHECK (length(trim(ambito)) > 0),
+  -- Il sito è mostrato come link: solo indirizzi http(s) (niente `javascript:` o `data:`).
+  CONSTRAINT servizio_territoriale_url_http CHECK (url IS NULL OR url ~* '^https?://'),
   -- Un servizio senza alcun modo per essere contattato non serve all'utente.
   CONSTRAINT servizio_territoriale_contatto_presente CHECK (
     telefono IS NOT NULL OR email IS NOT NULL OR url IS NOT NULL
@@ -46,13 +48,17 @@ CREATE INDEX IF NOT EXISTS idx_servizio_territoriale_categoria
 ALTER TABLE public.servizio_territoriale ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.servizio_territoriale FORCE ROW LEVEL SECURITY;
 
--- Lettura: ogni utente autenticato vede solo i servizi attivi. Nessuna scrittura dal client:
--- l'elenco si aggiorna con migrazioni o dal pannello di amministrazione del database.
+-- Lettura: sono dati pubblici e servono anche a chi non ha (ancora) effettuato l'accesso, ad
+-- esempio per cercare aiuto prima di segnalare: la vedono tutti, ma solo i servizi attivi.
+-- Nessuna scrittura dal client: l'elenco si aggiorna con migrazioni o dal pannello di
+-- amministrazione del database.
 DROP POLICY IF EXISTS servizio_territoriale_select_attivi ON public.servizio_territoriale;
 CREATE POLICY servizio_territoriale_select_attivi ON public.servizio_territoriale
   FOR SELECT
-  TO authenticated
+  TO anon, authenticated
   USING (attivo = true);
+
+GRANT SELECT ON public.servizio_territoriale TO anon, authenticated;
 
 REVOKE INSERT, UPDATE, DELETE ON public.servizio_territoriale FROM anon, authenticated;
 

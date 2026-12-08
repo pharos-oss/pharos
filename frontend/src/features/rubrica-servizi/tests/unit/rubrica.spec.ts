@@ -7,6 +7,7 @@ import {
   ordinaServizi,
   SERVIZI_EMERGENZA_INCORPORATI,
   serviziNazionali,
+  urlHttpSicuro,
 } from '../../domain/rubrica'
 import type { ServizioTerritoriale } from '../../types/rubrica'
 
@@ -61,5 +62,17 @@ describe('dominio rubrica servizi', () => {
   it('TC-UNIT-535 i numeri di emergenza incorporati sono nazionali e hanno un telefono', () => {
     expect(SERVIZI_EMERGENZA_INCORPORATI.map((s) => s.telefono)).toEqual(['1522', '112'])
     expect(SERVIZI_EMERGENZA_INCORPORATI.every((s) => s.ambito === 'NAZIONALE')).toBe(true)
+  })
+})
+
+describe('urlHttpSicuro', () => {
+  it('TC-UNIT-604 accetta solo indirizzi http e https', () => {
+    expect(urlHttpSicuro('https://www.1522.eu')).toBe('https://www.1522.eu')
+    expect(urlHttpSicuro('http://example.org')).toBe('http://example.org')
+    expect(urlHttpSicuro('javascript:alert(1)')).toBeNull()
+    expect(urlHttpSicuro('data:text/html,x')).toBeNull()
+    expect(urlHttpSicuro('www.senza-schema.it')).toBeNull()
+    expect(urlHttpSicuro('')).toBeNull()
+    expect(urlHttpSicuro(null)).toBeNull()
   })
 })

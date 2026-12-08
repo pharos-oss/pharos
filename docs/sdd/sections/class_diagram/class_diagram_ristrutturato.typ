@@ -48,8 +48,8 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [RNF\_IF\_01, RNF\_A\_01, RNF\_S\_01],
 
       [Gestione Utente (MO\_GU)],
-      [GestoreDiario, GestoreSegnalazione],
-      [Sincronizzazione cifrata di `Diario`/`EventoDiario`, validazione `Allegato`, bozze (`StatoSegnalazione`) e inoltro `Segnalazione`, integrazioni, interruzione iter e consultazione `ServizioTerritoriale`; attiva `GestoreNotifiche` sugli eventi di segnalazione.],
+      [GestoreDiario, GestoreSegnalazione, GestoreRubrica],
+      [Sincronizzazione cifrata di `Diario`/`EventoDiario`, validazione `Allegato`, bozze (`StatoSegnalazione`) e inoltro `Segnalazione`, integrazioni, interruzione iter e consultazione di `ServizioTerritoriale` tramite `GestoreRubrica` (rubrica di primo soccorso: lettura diretta con RLS dei soli servizi attivi, dati pubblici, copia offline che sostituisce la precedente; ricerca testuale per area e link alla mappa aperto solo su richiesta, senza geolocalizzazione); attiva `GestoreNotifiche` sugli eventi di segnalazione.],
       [RF\_GU\_01–06, RF\_GU\_08, RF\_GU\_09, RF\_GU\_11, RNF\_A\_01],
 
       [Gestione CDF (MO\_GCDF)],

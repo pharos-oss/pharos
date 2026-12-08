@@ -10,6 +10,7 @@ import {
   hrefTelefono,
   PRESENTAZIONE_CATEGORIE,
   serviziNazionali,
+  urlHttpSicuro,
 } from '../domain/rubrica'
 import { creaGestoreRubricaSupabase } from '../services/adattatoriRubrica'
 import type { GestoreRubrica } from '../services/gestoreRubrica'
@@ -78,7 +79,7 @@ onBeforeUnmount(() => window.removeEventListener('online', allaRiconnessione))
         class="mt-4"
         data-testid="avviso-offline"
       >
-        Sei senza connessione: stai vedendo l’ultimo elenco salvato su questo dispositivo.
+        Non è stato possibile aggiornare l’elenco (connessione assente o servizio non raggiungibile): stai vedendo l’ultimo elenco salvato su questo dispositivo.
       </Message>
       <Message
         v-else-if="fonte === 'EMERGENZA'"
@@ -124,6 +125,14 @@ onBeforeUnmount(() => window.removeEventListener('online', allaRiconnessione))
             {{ PRESENTAZIONE_CATEGORIE[c].etichetta }}
           </button>
         </div>
+
+        <p class="sr-only" role="status" aria-live="polite" data-testid="annuncio-risultati">
+          {{
+            risultati.length === 0
+              ? 'Nessun servizio trovato.'
+              : `${risultati.length} ${risultati.length === 1 ? 'servizio trovato' : 'servizi trovati'}.`
+          }}
+        </p>
 
         <div
           v-if="risultati.length === 0"
@@ -183,14 +192,14 @@ onBeforeUnmount(() => window.removeEventListener('online', allaRiconnessione))
                 Scrivi
               </a>
               <a
-                v-if="s.url"
-                :href="s.url"
+                v-if="urlHttpSicuro(s.url)"
+                :href="urlHttpSicuro(s.url) ?? undefined"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="rounded-full border border-violet-300 px-4 py-2 text-sm font-semibold text-slate-900"
                 data-testid="azione-sito"
               >
-                Sito web
+                Sito web<span class="sr-only"> (si apre in una nuova scheda)</span>
               </a>
               <a
                 v-if="s.indirizzo && fonte === 'RETE'"
@@ -200,7 +209,7 @@ onBeforeUnmount(() => window.removeEventListener('online', allaRiconnessione))
                 class="rounded-full border border-violet-300 px-4 py-2 text-sm font-semibold text-slate-900"
                 data-testid="azione-mappa"
               >
-                Mostra sulla mappa
+                Mostra sulla mappa<span class="sr-only"> (si apre in una nuova scheda)</span>
               </a>
             </div>
           </li>

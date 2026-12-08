@@ -3,6 +3,7 @@ import type {
   ArchivioRubricaPort,
   EsitoCaricamentoRubrica,
   ServiziRemotiPort,
+  ServizioTerritoriale,
 } from '../types/rubrica'
 
 export interface DipendenzeGestoreRubrica {
@@ -26,17 +27,21 @@ export class GestoreRubrica {
   }
 
   async carica(): Promise<EsitoCaricamentoRubrica> {
+    let servizi: ServizioTerritoriale[]
     try {
-      const servizi = await this.remoto.elenca()
-      if (servizi.length > 0) {
-        await this.salvaPerUsoOffline(servizi)
-        return { servizi, fonte: 'RETE' }
-      }
+      servizi = await this.remoto.elenca()
     } catch {
       // Rete assente o servizio non disponibile: si ripiega sulla copia locale.
+      return this.daCopiaLocaleOEmergenza()
     }
 
-    return this.daCopiaLocaleOEmergenza()
+    // Risposta valida: la copia locale viene allineata, anche quando l'elenco è vuoto, così i
+    // servizi disattivati non restano sul dispositivo.
+    await this.salvaPerUsoOffline(servizi)
+    if (servizi.length === 0) {
+      return { servizi: [...SERVIZI_EMERGENZA_INCORPORATI], fonte: 'EMERGENZA' }
+    }
+    return { servizi, fonte: 'RETE' }
   }
 
   /** Il salvataggio locale è un di più: un suo errore non deve nascondere l'elenco scaricato. */

@@ -1,6 +1,6 @@
 -- RF_GU_11: tabella servizio_territoriale (RLS, vincoli e dati nazionali di emergenza).
 BEGIN;
-SELECT plan(11);
+SELECT plan(14);
 
 SELECT has_table('public', 'servizio_territoriale', 'la tabella servizio_territoriale esiste');
 
@@ -30,6 +30,12 @@ SELECT throws_ok(
   $$INSERT INTO public.servizio_territoriale (nome, categoria, telefono) VALUES ('Categoria errata', 'INVENTATA', '1')$$,
   '23514', NULL,
   'una categoria non prevista è rifiutata'
+);
+
+SELECT throws_ok(
+  $$INSERT INTO public.servizio_territoriale (nome, categoria, url) VALUES ('Sito pericoloso', 'FORZE_ORDINE', 'javascript:alert(1)')$$,
+  '23514', NULL,
+  'un sito web che non è un indirizzo http(s) è rifiutato'
 );
 
 INSERT INTO auth.users (
@@ -82,5 +88,23 @@ SELECT throws_ok(
   'un utente non può cancellare servizi'
 );
 
+-- Utente non autenticato: legge l'elenco pubblico (solo servizi attivi) ma non scrive.
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.servizio_territoriale WHERE nome = 'Centro attivo'),
+  1,
+  'un visitatore non autenticato legge i servizi attivi'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.servizio_territoriale WHERE nome = 'Centro sospeso'),
+  0,
+  'un visitatore non autenticato non vede i servizi disattivati'
+);
+
+RESET ROLE;
 SELECT * FROM finish();
 ROLLBACK;

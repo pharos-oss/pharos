@@ -130,3 +130,17 @@ export function hrefTelefono(telefono: string): string {
 export function hrefMappa(indirizzo: string): string {
   return `https://www.openstreetmap.org/search?query=${encodeURIComponent(indirizzo)}`
 }
+
+/**
+ * Un sito web è mostrato come link solo se è un indirizzo http(s): schemi come `javascript:` o
+ * `data:` vengono scartati, anche se arrivassero dal server o da una copia locale alterata.
+ */
+export function urlHttpSicuro(url: string | null | undefined): string | null {
+  if (!url) return null
+  try {
+    const { protocol } = new URL(url)
+    return protocol === 'https:' || protocol === 'http:' ? url : null
+  } catch {
+    return null
+  }
+}

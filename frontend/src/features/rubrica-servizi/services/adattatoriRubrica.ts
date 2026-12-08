@@ -5,6 +5,7 @@ import {
   type ServizioTerritorialeLocale,
 } from '../../../core/storage/archivioOfflineLocale'
 import { getSupabaseClient } from '../../../core/supabase/client'
+import { urlHttpSicuro } from '../domain/rubrica'
 import { GestoreRubrica } from './gestoreRubrica'
 import {
   AMBITO_NAZIONALE,
@@ -46,7 +47,7 @@ export function mappaRigaServizio(riga: RigaServizio): ServizioTerritoriale | nu
     ambito: riga.ambito ?? AMBITO_NAZIONALE,
     telefono: riga.telefono,
     email: riga.email,
-    url: riga.url,
+    url: urlHttpSicuro(riga.url),
     aggiornatoIl: riga.aggiornato_il,
   }
 }
@@ -120,7 +121,7 @@ export class ArchivioRubricaLocale implements ArchivioRubricaPort {
               ambito: r.ambito ?? AMBITO_NAZIONALE,
               telefono: vuotoComeNull(r.telefono),
               email: vuotoComeNull(r.email),
-              url: vuotoComeNull(r.url),
+              url: urlHttpSicuro(r.url),
               aggiornatoIl: r.aggiornatoIl,
             },
           ]

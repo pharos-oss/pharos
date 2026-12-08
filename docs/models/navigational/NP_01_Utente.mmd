@@ -9,6 +9,7 @@ flowchart TD
     Home["Home Utente<br/>(MU_01)"]:::home
 
     Diario["Diario delle Evidenze"]:::screen
+    Rubrica["Servizi di Supporto<br/>(Rubrica)"]:::screen
     MU02["Triage IA<br/>(MU_02)"]:::screen
     MU04["Nuova Segnalazione<br/>(MU_04)"]:::screen
     MU06["Dettaglio Segnalazione<br/>(MU_06)"]:::screen
@@ -25,6 +26,8 @@ flowchart TD
     MU04 ~~~ MU03
     Home --> MU02
     Home --> Diario
+    Home --> Rubrica
+    MU03 --> Rubrica
 
     %% --- PROGRESSIONE DEI FLUSSI ---
     MU02 --> MU03
@@ -38,3 +41,4 @@ flowchart TD
     MU04 -.-> Panic
     MU05 -.-> Panic
     MU06 -.-> Panic
+    Rubrica -.-> Panic

@@ -216,7 +216,8 @@
     "Vncm",
     "msdownload",
     "noopener",
-    "noreferrer"
+    "noreferrer",
+    "geolocalizzazione"
 
   ],
   "ignorePaths": [

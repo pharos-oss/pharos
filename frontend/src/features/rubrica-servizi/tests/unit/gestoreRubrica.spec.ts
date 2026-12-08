@@ -52,9 +52,18 @@ describe('GestoreRubrica', () => {
     })
   })
 
-  it('TC-UNIT-540 un elenco remoto vuoto ripiega sulla copia locale', async () => {
+  it('TC-UNIT-540 un elenco remoto vuoto azzera la copia locale e mostra i numeri di emergenza', async () => {
     const { gestore, salva } = crea({ remoto: async () => [], copia: [uno] })
-    expect((await gestore.carica()).fonte).toBe('OFFLINE')
-    expect(salva).not.toHaveBeenCalled()
+    expect(await gestore.carica()).toEqual({
+      servizi: [...SERVIZI_EMERGENZA_INCORPORATI],
+      fonte: 'EMERGENZA',
+    })
+    expect(salva).toHaveBeenCalledWith([])
+  })
+
+  it('TC-UNIT-600 con la rete il salvataggio sostituisce la copia anche se contiene meno servizi', async () => {
+    const { gestore, salva } = crea({ remoto: async () => [uno], copia: [uno, { ...uno, id: '2' }] })
+    await gestore.carica()
+    expect(salva).toHaveBeenCalledWith([uno])
   })
 })

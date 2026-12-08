@@ -36,6 +36,12 @@ describe('adattatori rubrica', () => {
     expect(mappaRigaServizio({ ...riga, categoria: 'ALTRO' })).toBeNull()
   })
 
+  it('TC-UNIT-605 scarta un sito web con schema non http(s) ma mantiene il servizio', () => {
+    const servizio = mappaRigaServizio({ ...riga, url: 'javascript:alert(1)' })
+    expect(servizio?.url).toBeNull()
+    expect(servizio?.nome).toBe('Centro')
+  })
+
   it('TC-UNIT-542 legge solo i servizi attivi dalla tabella servizio_territoriale', async () => {
     const { client, from, eq } = clientConRisposta({ data: [riga, { ...riga, id: '2', categoria: 'ALTRO' }], error: null })
     const elenco = await new ServiziRemotiSupabase({ client }).elenca()

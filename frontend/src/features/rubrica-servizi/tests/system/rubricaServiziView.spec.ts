@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import { describe, expect, it, vi } from 'vitest'
-import { GestoreRubrica } from '../../services/gestoreRubrica'
+import { GestoreRubrica } from '../../services/gestoreRubrica.ts'
 import RubricaServiziView from '../../views/rubricaServiziView.vue'
-import type { ServizioTerritoriale } from '../../types/rubrica'
+import type { ServizioTerritoriale } from '../../types/rubrica.ts'
 
 vi.mock('../../../../core/supabase/client', () => ({ getSupabaseClient: vi.fn() }))
 
@@ -74,5 +74,19 @@ describe('rubricaServiziView', () => {
     expect(w.find('[data-testid="avviso-emergenza"]').exists()).toBe(true)
     expect(w.text()).toContain('1522')
     expect(w.text()).toContain('112')
+  })
+
+  it('TC-UNIT-606 annuncia agli screen reader il numero di risultati della ricerca', async () => {
+    const w = monta(async () => [nazionale, padova])
+    await flushPromises()
+    expect(w.find('[data-testid="annuncio-risultati"]').text()).toBe('2 servizi trovati.')
+    await w.find('[data-testid="ricerca-servizi"]').setValue('inesistente')
+    expect(w.find('[data-testid="annuncio-risultati"]').text()).toBe('Nessun servizio trovato.')
+  })
+
+  it('TC-UNIT-607 il sito web con schema non http(s) non diventa un link', async () => {
+    const w = monta(async () => [{ ...padova, url: 'javascript:alert(1)' }])
+    await flushPromises()
+    expect(w.find('[data-testid="azione-sito"]').exists()).toBe(false)
   })
 })
