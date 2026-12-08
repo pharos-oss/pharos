@@ -217,7 +217,8 @@
     "msdownload",
     "noopener",
     "noreferrer",
-    "geolocalizzazione"
+    "geolocalizzazione",
+    "navigazionale"
 
   ],
   "ignorePaths": [

@@ -35,6 +35,7 @@
   ("01/12/2026", "1.0", "Revisione finale e aggiornamento diagrammi", "Mario Senatore"),
   ("07/12/2026", "1.1", "Aggiornamento del class diagram ristrutturato per le notifiche di stato (PreferenzeNotifiche, opt-in e-mail)", "Francesco Imbriaco"),
   ("08/12/2026", "1.2", "Aggiornamento diagramma delle classi ristrutturato e tracciabilità MO_GCDF per presa in carico segnalazione (RF_GCDF_03)", "Gianmarco Raimondi, Alessia D'Amico"),
+  ("10/12/2026", "1.3", "Aggiornamento del class diagram per servizi territoriali e rubrica di primo soccorso", "Carmine Saggese"),
 )
 
 #show: doc-template.with(
