@@ -16,6 +16,29 @@ export const STATI_PRATICA = [
 
 export type StatoPraticaCodice = (typeof STATI_PRATICA)[number]
 
+export type EsitoPraticaCodice =
+  | 'RISOLTA_PROCEDURA_INFORMALE'
+  | 'AVVIATA_PROCEDURA_FORMALE'
+  | 'NON_PROCEDIBILE'
+
+export interface EsitoPraticaCifratoDto {
+  id: string
+  esito: EsitoPraticaCodice
+  notaConclusivaCifrata: string | null
+  iv: string | null
+  versioneAlgoritmo: string
+  dataChiusura: string
+}
+
+export interface EsitoPraticaUtente {
+  id: string
+  esito: EsitoPraticaCodice
+  /** `null` se assente oppure non decifrabile (diario bloccato / errore decifratura). */
+  notaConclusiva: string | null
+  motivoNotaNonLeggibile?: 'DIARIO_BLOCCATO' | 'DECIFRATURA_FALLITA'
+  dataChiusura: string
+}
+
 /** Riga dell'elenco restituita da `segnalazioni-utente-lista`: solo metadati non riservati. */
 export interface PraticaElencoDto {
   id: string
@@ -55,6 +78,7 @@ export interface DettaglioPraticaDto {
   ivDekUtente: string | null
   cronologiaStati: TransizioneStatoDto[]
   noteVisibili: NotaCdfCifrataDto[]
+  esitoPratica?: EsitoPraticaCifratoDto | null
 }
 
 /** Bozza locale (cifrata sul dispositivo, mai visibile al CDF). */
@@ -111,6 +135,7 @@ export interface DettaglioSegnalazione {
   numeroAllegati: number
   /** Dal più recente al più vecchio, come in MU_06. */
   cronologia: VoceCronologia[]
+  esitoPratica?: EsitoPraticaUtente | null
 }
 
 export interface TrasportoConsultazionePort {

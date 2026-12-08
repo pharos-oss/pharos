@@ -6,6 +6,27 @@ export type StatoPraticaCodice =
   | 'CHIUSA'
   | 'ARCHIVIATA';
 
+export type EsitoPraticaCodice =
+  | 'RISOLTA_PROCEDURA_INFORMALE'
+  | 'AVVIATA_PROCEDURA_FORMALE'
+  | 'NON_PROCEDIBILE';
+
+export interface EsitoPraticaCifratoDto {
+  id: string;
+  esito: EsitoPraticaCodice;
+  nota_conclusiva_cifrata: string | null;
+  iv: string | null;
+  versione_algoritmo: string;
+  data_chiusura: string;
+}
+
+export interface EsitoPraticaDecifrato {
+  id: string;
+  esito: EsitoPraticaCodice;
+  notaConclusiva: string | null;
+  dataChiusura: string;
+}
+
 /**
  * Metadati non sensibili mostrati nella Dashboard CDF (MU_07)
  * prima dell'apertura della pratica (RF_GCDF_01).
@@ -43,6 +64,7 @@ export interface PraticaCifrataDto {
   tipologia: string;
   data_ricezione: string;
   stato_corrente: StatoPraticaCodice;
+  sola_lettura?: boolean;
   dek_cifrata_cdf: string;
   key_version_id: string;
   segnalazione: {
@@ -84,6 +106,7 @@ export interface NotaCdfDecifrata {
   testo: string | null;
   visibileUtente: boolean;
   dataInserimento: string;
+  esito_pratica?: EsitoPraticaCifratoDto | null;
 }
 
 export interface AllegatoDecifrato {
@@ -112,6 +135,7 @@ export interface PraticaDecifrata {
   dataRicezione: string;
   dataInvio: string;
   statoCorrente: StatoPraticaCodice;
+  solaLettura?: boolean;
   descrizione: string;
   /** Esito della triage IA (MU_08), mostrato solo se disponibile nel payload. */
   triageIa?: string | null;
@@ -134,6 +158,7 @@ export interface PraticaDecifrata {
   /** DEK_Pratica cifrata per il CDF e versione della chiave: servono a cifrare le nuove note. */
   dekCifrataCdf?: string;
   keyVersionId?: string;
+  esitoPratica?: EsitoPraticaDecifrato | null;
 }
 
 export interface KeystoreCifratoCdfDto {
@@ -155,6 +180,17 @@ export interface RichiestaDecifraturaPayloadHsm {
   dekPratica: CryptoKey;
 }
 
+export interface RichiestaCifraturaPayloadHsm<T = unknown> {
+  payload: T;
+  dekPratica: CryptoKey;
+}
+
+export interface RisultatoCifraturaPayloadHsm {
+  payloadCifratoBase64: string;
+  ivBase64: string;
+  versioneAlgoritmo: string;
+}
+
 /**
  * Interfaccia verso il modulo crittografico CDF (ADR-002 §5.2):
  * nell'MVP implementata da `ServizioHSMKeystoreLocale`, sostituibile a regime con KMS/HSM.
@@ -165,6 +201,7 @@ export interface IServizioHSM {
   sbloccaConPassphrase(keystore: KeystoreCifratoCdfDto, passphrase: string): Promise<void>;
   unwrapDekPratica(richiesta: RichiestaUnwrapDekPratica): Promise<CryptoKey>;
   decifraPayloadJson<T>(richiesta: RichiestaDecifraturaPayloadHsm): Promise<T>;
+  cifraPayloadJson<T>(richiesta: RichiestaCifraturaPayloadHsm<T>): Promise<RisultatoCifraturaPayloadHsm>;
 }
 
 export interface RispostaPresaInCaricoDTO {
@@ -205,6 +242,64 @@ export class ErrorePresaInCarico extends Error {
   }) {
     super(parametri.messaggio, { cause: parametri.cause });
     this.name = 'ErrorePresaInCarico';
+    this.codice = parametri.codice;
+    this.status = parametri.status;
+  }
+}
+
+export interface RichiestaChiusuraPratica {
+  idPratica: string;
+  esito: EsitoPraticaCodice | null;
+  notaConclusiva?: string;
+  statoAttuale?: StatoPraticaCodice;
+}
+
+export interface RispostaChiusuraPraticaDTO {
+  idPratica: string;
+  codicePratica: string;
+  statoPrecedente: StatoPraticaCodice;
+  statoCorrente: 'CHIUSA';
+  solaLettura: true;
+  idEsito: string;
+  esitoPratica: EsitoPraticaCodice;
+  dataChiusura: string;
+  idTransizione: string;
+  auditId: number;
+  notificaInviata: boolean;
+}
+
+export type CodiceErroreChiusuraPratica =
+  | 'ESITO_NON_SELEZIONATO'
+  | 'ESITO_NON_VALIDO'
+  | 'NOTA_OBBLIGATORIA_NON_PROCEDIBILE'
+  | 'PAYLOAD_NOTA_NON_VALIDO'
+  | 'PRATICA_SOLA_LETTURA'
+  | 'PRATICA_NON_PRESA_IN_CARICO'
+  | 'PRATICA_ASSEGNATA_ALTRO_CDF'
+  | 'CHIAVE_PRATICA_NON_DISPONIBILE'
+  | 'PAYLOAD_NON_VALIDO'
+  | 'ID_PRATICA_NON_VALIDO'
+  | 'TOKEN_MANCANTE'
+  | 'SESSIONE_NON_VALIDA'
+  | 'RUOLO_NON_AUTORIZZATO'
+  | 'MFA_RICHIESTA'
+  | 'PRATICA_NON_TROVATA'
+  | 'METODO_NON_CONSENTITO'
+  | 'ERRORE_AUDIT_O_PERSISTENZA'
+  | 'ERRORE_INTERNO';
+
+export class ErroreChiusuraPratica extends Error {
+  public readonly codice: CodiceErroreChiusuraPratica;
+  public readonly status?: number;
+
+  constructor(parametri: {
+    codice: CodiceErroreChiusuraPratica;
+    messaggio: string;
+    status?: number;
+    cause?: unknown;
+  }) {
+    super(parametri.messaggio, { cause: parametri.cause });
+    this.name = 'ErroreChiusuraPratica';
     this.codice = parametri.codice;
     this.status = parametri.status;
   }

@@ -4,15 +4,21 @@ import { etichettaTipologia } from '../domain/etichetteTipologia';
 import { servizioHsmPredefinito } from './ServizioHSMKeystoreLocale';
 import { decifraNoteCdf } from './noteCdf';
 import { ErrorePresaInCarico } from '../types/pratica';
+import { ErroreChiusuraPratica, ErrorePresaInCarico } from '../types/pratica';
 import { ottieniStatoPratica } from '../domain/StatoPraticaState';
+import { richiedeNotaConclusivaObbligatoria } from '../domain/esitoPratica';
 import type {
   AllegatoDecifrato,
+  CodiceErroreChiusuraPratica,
   CodiceErrorePresaInCarico,
   ElencoSegnalazioniCdfRisposta,
+  EsitoPraticaDecifrato,
   EventoDiarioDecifrato,
   IServizioHSM,
   PraticaCifrataDto,
   PraticaDecifrata,
+  RichiestaChiusuraPratica,
+  RispostaChiusuraPraticaDTO,
   RispostaPresaInCaricoDTO,
   StatoPraticaCodice,
 } from '../types/pratica';
@@ -59,6 +65,34 @@ function isCodiceErroreNoto(valore: string | undefined): valore is CodiceErroreP
   return typeof valore === 'string' && CODICI_ERRORE_SERVER_NOTI.has(valore as CodiceErrorePresaInCarico);
 }
 
+const CODICI_ERRORE_CHIUSURA_NOTI: ReadonlySet<CodiceErroreChiusuraPratica> = new Set([
+  'ESITO_NON_SELEZIONATO',
+  'ESITO_NON_VALIDO',
+  'NOTA_OBBLIGATORIA_NON_PROCEDIBILE',
+  'PAYLOAD_NOTA_NON_VALIDO',
+  'PRATICA_SOLA_LETTURA',
+  'PRATICA_NON_PRESA_IN_CARICO',
+  'PRATICA_ASSEGNATA_ALTRO_CDF',
+  'CHIAVE_PRATICA_NON_DISPONIBILE',
+  'PAYLOAD_NON_VALIDO',
+  'ID_PRATICA_NON_VALIDO',
+  'TOKEN_MANCANTE',
+  'SESSIONE_NON_VALIDA',
+  'RUOLO_NON_AUTORIZZATO',
+  'MFA_RICHIESTA',
+  'PRATICA_NON_TROVATA',
+  'METODO_NON_CONSENTITO',
+  'ERRORE_AUDIT_O_PERSISTENZA',
+  'ERRORE_INTERNO',
+]);
+
+function isCodiceErroreChiusuraNoto(valore: string | undefined): valore is CodiceErroreChiusuraPratica {
+  return (
+    typeof valore === 'string' &&
+    CODICI_ERRORE_CHIUSURA_NOTI.has(valore as CodiceErroreChiusuraPratica)
+  );
+}
+
 export async function invocaEdgeFunctionPost<T>(
   nomeFunzione: string,
   body: unknown,
@@ -77,6 +111,17 @@ export async function invocaEdgeFunctionPost<T>(
       } | null;
 
       if (payload && (payload.codice || payload.messaggio)) {
+        if (nomeFunzione === 'pratica-chiudi') {
+          const codice: CodiceErroreChiusuraPratica = isCodiceErroreChiusuraNoto(payload.codice)
+            ? payload.codice
+            : 'ERRORE_INTERNO';
+          throw new ErroreChiusuraPratica({
+            codice,
+            messaggio: payload.messaggio ?? 'Impossibile completare la chiusura della pratica.',
+            status: risposta.status,
+            cause: error,
+          });
+        }
         const codice: CodiceErrorePresaInCarico = isCodiceErroreNoto(payload.codice)
           ? payload.codice
           : 'ERRORE_INTERNO';
@@ -179,6 +224,12 @@ export class GestorePratiche extends SubjectOperazioniPratica {
    * sblocchi la chiave: evita una seconda consultazione auditata alla stessa apertura.
    */
   private readonly fascicoliInAttesaDiSblocco = new Map<string, PraticaCifrataDto>();
+  /**
+   * Metadati di wrapping della DEK_Pratica già cifrati per le pratiche aperte:
+   * consente di decifrare on-demand la DEK tramite IServizioHSM per cifrare la nota conclusiva
+   * senza mai trattenere chiavi simmetriche in chiaro fuori dal modulo HSM.
+   */
+  private readonly chiaviPratiche = new Map<string, { dekCifrataBase64: string; keyVersionId: string }>();
 
   constructor(
     private readonly edgeClient: ClientEdgeCdf = clientEdgePredefinito,
@@ -230,6 +281,98 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       await this.notificaOsservatori({
         idPratica,
         azione: 'PRESA_IN_CARICO',
+        statoCorrente: statoAttuale,
+        timestampIso: new Date().toISOString(),
+        esito: 'ERRORE',
+      });
+      throw errore;
+    }
+  }
+
+  public async chiudiPratica(
+    richiesta: RichiestaChiusuraPratica,
+  ): Promise<RispostaChiusuraPraticaDTO> {
+    const { idPratica, esito, statoAttuale } = richiesta;
+    if (!idPratica) {
+      throw new ErroreChiusuraPratica({
+        codice: 'ID_PRATICA_NON_VALIDO',
+        messaggio: 'Identificativo della pratica mancante.',
+      });
+    }
+
+    if (statoAttuale && !ottieniStatoPratica(statoAttuale).puoTransitareVerso('CHIUSA')) {
+      const solaLettura = ottieniStatoPratica(statoAttuale).isSolaLettura;
+      throw new ErroreChiusuraPratica({
+        codice: solaLettura ? 'PRATICA_SOLA_LETTURA' : 'PRATICA_NON_PRESA_IN_CARICO',
+        messaggio: solaLettura
+          ? 'Operazione non consentita: la pratica è già chiusa o archiviata (sola lettura).'
+          : 'Operazione non consentita: la pratica deve essere presa in carico prima della chiusura.',
+      });
+    }
+
+    if (!esito) {
+      throw new ErroreChiusuraPratica({
+        codice: 'ESITO_NON_SELEZIONATO',
+        messaggio: 'Selezionare un esito finale prima di chiudere la pratica.',
+      });
+    }
+
+    const notaPulita = richiesta.notaConclusiva?.trim() ?? '';
+    if (richiedeNotaConclusivaObbligatoria(esito) && !notaPulita) {
+      throw new ErroreChiusuraPratica({
+        codice: 'NOTA_OBBLIGATORIA_NON_PROCEDIBILE',
+        messaggio: 'Per l’esito "Non procedibile" è obbligatorio inserire una nota conclusiva motivata.',
+      });
+    }
+
+    let notaConclusivaCifrata: string | null = null;
+    let iv: string | null = null;
+    let versioneAlgoritmo: string | undefined;
+
+    if (notaPulita.length > 0) {
+      const chiavePratica = this.chiaviPratiche.get(idPratica);
+      if (!chiavePratica) {
+        throw new ErroreChiusuraPratica({
+          codice: 'CHIAVE_PRATICA_NON_DISPONIBILE',
+          messaggio: 'Chiave crittografica della pratica non disponibile: ricarica il fascicolo e riprova.',
+        });
+      }
+
+      const dekPratica = await this.servizioHsm.unwrapDekPratica(chiavePratica);
+      const cifrata = await this.servizioHsm.cifraPayloadJson({
+        payload: { testo: notaPulita },
+        dekPratica,
+      });
+      notaConclusivaCifrata = cifrata.payloadCifratoBase64;
+      iv = cifrata.ivBase64;
+      versioneAlgoritmo = cifrata.versioneAlgoritmo;
+    }
+
+    try {
+      const risposta = await this.edgeClient.invocaPost<RispostaChiusuraPraticaDTO>(
+        'pratica-chiudi',
+        {
+          idPratica,
+          esito,
+          ...(notaConclusivaCifrata !== null ? { notaConclusivaCifrata, iv, versioneAlgoritmo } : {}),
+        },
+      );
+
+      await this.notificaOsservatori({
+        idPratica: risposta.idPratica,
+        codicePratica: risposta.codicePratica,
+        azione: 'CHIUSURA_PRATICA',
+        statoCorrente: risposta.statoCorrente,
+        auditIdServer: risposta.auditId,
+        timestampIso: risposta.dataChiusura,
+        esito: 'SUCCESSO',
+      });
+
+      return risposta;
+    } catch (errore) {
+      await this.notificaOsservatori({
+        idPratica,
+        azione: 'CHIUSURA_PRATICA',
         statoCorrente: statoAttuale,
         timestampIso: new Date().toISOString(),
         esito: 'ERRORE',
@@ -332,11 +475,35 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       keyVersionId: dto.key_version_id,
     });
 
+    this.chiaviPratiche.set(dto.id, {
+      dekCifrataBase64: dto.dek_cifrata_cdf,
+      keyVersionId: dto.key_version_id,
+    });
+
     const contenuto = await this.servizioHsm.decifraPayloadJson<PayloadSegnalazioneInChiaro>({
       payloadCifratoBase64: dto.segnalazione.payload_cifrato,
       ivBase64: dto.segnalazione.iv,
       dekPratica,
     });
+
+    let esitoPratica: EsitoPraticaDecifrato | null = null;
+    if (dto.esito_pratica) {
+      let notaConclusiva: string | null = null;
+      if (dto.esito_pratica.nota_conclusiva_cifrata && dto.esito_pratica.iv) {
+        const notaDecifrata = await this.servizioHsm.decifraPayloadJson<{ testo?: string }>({
+          payloadCifratoBase64: dto.esito_pratica.nota_conclusiva_cifrata,
+          ivBase64: dto.esito_pratica.iv,
+          dekPratica,
+        });
+        notaConclusiva = typeof notaDecifrata.testo === 'string' ? notaDecifrata.testo : null;
+      }
+      esitoPratica = {
+        id: dto.esito_pratica.id,
+        esito: dto.esito_pratica.esito,
+        notaConclusiva,
+        dataChiusura: dto.esito_pratica.data_chiusura,
+      };
+    }
 
     const eventiAllegati = ordinaCronologicamente((contenuto.eventiDiario ?? []).map(mappaEvento));
     const allegati: AllegatoDecifrato[] = [
@@ -375,6 +542,7 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       dataRicezione: dto.data_ricezione,
       dataInvio: dto.segnalazione.data_invio,
       statoCorrente: dto.stato_corrente,
+      solaLettura: dto.sola_lettura ?? ottieniStatoPratica(dto.stato_corrente).isSolaLettura,
       descrizione: contenuto.descrizione,
       triageIa: contenuto.triageIa ?? null,
       eventiAllegati,
@@ -388,6 +556,7 @@ export class GestorePratiche extends SubjectOperazioniPratica {
       noteCdf: await decifraNoteCdf(this.servizioHsm, dekPratica, dto.note_cdf ?? []),
       dekCifrataCdf: dto.dek_cifrata_cdf,
       keyVersionId: dto.key_version_id,
+      esitoPratica,
     };
   }
 

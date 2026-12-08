@@ -5,6 +5,7 @@ import Button from 'primevue/button';
 import Message from 'primevue/message';
 import { classiBadgeStato } from '../domain/stileStatoPratica.ts';
 import { ottieniStatoPratica } from '../domain/StatoPraticaState.ts';
+import { etichettaEsitoPratica } from '../domain/esitoPratica';
 import {
   gestorePratichePredefinito,
   invocaEdgeFunctionGet,
@@ -15,6 +16,7 @@ import {
   ErroreCrittografiaHsm,
   servizioHsmPredefinito,
 } from '../services/ServizioHSMKeystoreLocale.ts';
+import DialogChiusuraPraticaCdf from '../components/DialogChiusuraPraticaCdf.vue';
 import DialogSbloccoKeystoreCdf from '../components/DialogSbloccoKeystoreCdf.vue';
 import PannelloAvanzamentoIterCdf from '../components/PannelloAvanzamentoIterCdf.vue';
 import {
@@ -23,7 +25,9 @@ import {
 } from '../services/gestoreAvanzamentoIter.ts';
 import type { EsitoAggiornamento } from '../types/avanzamento.ts';
 import {
+  ErroreChiusuraPratica,
   ErrorePresaInCarico,
+  type EsitoPraticaCodice,
   type IServizioHSM,
   type KeystoreCifratoCdfDto,
   type PraticaDecifrata,
@@ -59,6 +63,9 @@ const dialogSbloccoVisibile = ref(false);
 const erroreSblocco = ref<string | null>(null);
 const sbloccoInCorso = ref(false);
 const presaInCaricoInCorso = ref(false);
+const dialogChiusuraVisibile = ref(false);
+const chiusuraInCorso = ref(false);
+const erroreChiusura = ref<string | null>(null);
 const messaggioConferma = ref<string | null>(null);
 const avvisoConflitto = ref<string | null>(null);
 const errorePresaInCarico = ref<string | null>(null);
@@ -68,6 +75,12 @@ const versioneChiaveRichiesta = ref<string | undefined>(undefined);
 const CODICI_CONFLITTO_PRESA_IN_CARICO = new Set([
   'PRATICA_GIA_PRESA_IN_CARICO',
   'PRATICA_SOLA_LETTURA',
+]);
+
+const CODICI_CONFLITTO_CHIUSURA = new Set([
+  'PRATICA_SOLA_LETTURA',
+  'PRATICA_NON_PRESA_IN_CARICO',
+  'PRATICA_ASSEGNATA_ALTRO_CDF',
 ]);
 
 const CODICI_SBLOCCO_KEYSTORE = new Set([
@@ -183,11 +196,51 @@ function applicaAggiornamento({ risposta, nota }: EsitoAggiornamento): void {
   if (!pratica.value) return;
   pratica.value.statoCorrente = risposta.statoCorrente;
   if (risposta.idTransizione) {
-    pratica.value.cronologiaStati = [
-      ...pratica.value.cronologiaStati,
-      {
-        id: risposta.idTransizione,
-        stato: risposta.statoCorrente,
+        pratica.value.cronologiaStati = [
+          ...pratica.value.cronologiaStati,
+        {
+          id: risposta.idTransizione,
+          stato: risposta.statoCorrente,
+          dataTransizione: risposta.dataAggiornamento,
+        },
+    ];
+function apriDialogChiusura(): void {
+  erroreChiusura.value = null;
+  messaggioConferma.value = null;
+  avvisoConflitto.value = null;
+  errorePresaInCarico.value = null;
+  dialogChiusuraVisibile.value = true;
+}
+
+async function gestisciConfermaChiusura(payload: {
+  esito: EsitoPraticaCodice;
+  notaConclusiva: string;
+}): Promise<void> {
+  if (!pratica.value || chiusuraInCorso.value) return;
+
+  chiusuraInCorso.value = true;
+  erroreChiusura.value = null;
+  messaggioConferma.value = null;
+  avvisoConflitto.value = null;
+
+  try {
+    const risposta = await props.gestorePratiche.chiudiPratica({
+      idPratica: pratica.value.id,
+      esito: payload.esito,
+      notaConclusiva: payload.notaConclusiva,
+      statoAttuale: pratica.value.statoCorrente,
+    });
+
+    pratica.value.statoCorrente = risposta.statoCorrente;
+    pratica.value.solaLettura = risposta.solaLettura;
+    pratica.value.auditId = risposta.auditId;
+    pratica.value.esitoPratica = {
+      id: risposta.idEsito,
+      esito: risposta.esitoPratica,
+      notaConclusiva: payload.notaConclusiva.trim() || null,
+      dataChiusura: risposta.dataChiusura,
+    };
+
         dataTransizione: risposta.dataAggiornamento,
       },
     ];
@@ -211,6 +264,34 @@ async function rileggiStato(): Promise<void> {
 function apriSbloccoKeystore(): void {
   versioneChiaveRichiesta.value = pratica.value?.keyVersionId;
   dialogSbloccoVisibile.value = true;
+}
+
+
+
+    dialogChiusuraVisibile.value = false;
+    messaggioConferma.value = risposta.notificaInviata
+      ? 'Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.'
+      : 'Pratica chiusa formalmente in sola lettura. L’invio della notifica all’utente non è al momento disponibile.';
+  } catch (err) {
+    if (err instanceof ErroreCrittografiaHsm && CODICI_SBLOCCO_KEYSTORE.has(err.codice)) {
+      dialogChiusuraVisibile.value = false;
+      versioneChiaveRichiesta.value = err.keyVersionId;
+      dialogSbloccoVisibile.value = true;
+      return;
+    }
+
+    if (err instanceof ErroreChiusuraPratica && CODICI_CONFLITTO_CHIUSURA.has(err.codice)) {
+      dialogChiusuraVisibile.value = false;
+      avvisoConflitto.value = err.message;
+      await caricaDettaglio();
+      return;
+    }
+
+    erroreChiusura.value =
+      err instanceof Error ? err.message : 'Impossibile completare la chiusura della pratica.';
+  } finally {
+    chiusuraInCorso.value = false;
+  }
 }
 
 function formattaDataEstesa(iso: string, conOra = false): string {
@@ -259,6 +340,14 @@ onMounted(caricaDettaglio);
       :errore="erroreSblocco"
       :in-corso="sbloccoInCorso"
       @conferma-sblocco="gestisciSbloccoKeystore"
+    />
+
+    <DialogChiusuraPraticaCdf
+      v-model:visibile="dialogChiusuraVisibile"
+      :codice-pratica="pratica?.codicePratica ?? ''"
+      :errore="erroreChiusura"
+      :in-corso="chiusuraInCorso"
+      @conferma-chiusura="gestisciConfermaChiusura"
     />
 
     <Message v-if="errore" severity="error" :closable="false" data-testid="errore-dettaglio-pratica">
@@ -333,8 +422,65 @@ onMounted(caricaDettaglio);
             data-testid="btn-prendi-in-carico"
             @click="gestisciPresaInCarico"
           />
+          <Button
+            v-if="ottieniStatoPratica(pratica.statoCorrente).puoTransitareVerso('CHIUSA')"
+            label="Chiudi pratica"
+            icon="pi pi-lock"
+            severity="contrast"
+            :disabled="chiusuraInCorso"
+            data-testid="btn-chiudi-pratica"
+            @click="apriDialogChiusura"
+          />
         </div>
       </header>
+
+      <Message
+        v-if="ottieniStatoPratica(pratica.statoCorrente).isSolaLettura"
+        severity="info"
+        :closable="false"
+        data-testid="avviso-sola-lettura-cdf"
+      >
+        Questa pratica è {{ pratica.statoCorrente === 'CHIUSA' ? 'chiusa' : 'archiviata' }} e
+        consultabile esclusivamente in sola lettura.
+      </Message>
+
+      <section
+        v-if="pratica.esitoPratica"
+        aria-labelledby="titolo-esito-pratica"
+        class="rounded-2xl border border-[#d9d2f0] bg-white p-6 shadow-sm"
+        data-testid="sezione-esito-pratica"
+      >
+        <h2 id="titolo-esito-pratica" class="border-b border-slate-200 pb-3 text-xl font-semibold text-[#232f54]">
+          Esito della chiusura
+        </h2>
+        <dl class="mt-4 grid gap-6 sm:grid-cols-2">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-600">Esito finale</dt>
+            <dd class="mt-1 text-base font-semibold text-[#232f54]" data-testid="esito-pratica-valore">
+              {{ etichettaEsitoPratica(pratica.esitoPratica.esito) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-widest text-slate-600">Data chiusura</dt>
+            <dd class="mt-1 text-base text-slate-900" data-testid="esito-pratica-data">
+              {{ formattaDataEstesa(pratica.esitoPratica.dataChiusura, true) }}
+            </dd>
+          </div>
+        </dl>
+        <div class="mt-4">
+          <p class="text-xs font-semibold uppercase tracking-widest text-slate-600">Nota conclusiva</p>
+          <p
+            v-if="pratica.esitoPratica.notaConclusiva"
+            class="mt-2 whitespace-pre-line rounded-xl border border-slate-200 bg-[#f8f7fd] p-4 text-base text-slate-800"
+            data-testid="esito-pratica-nota"
+          >
+            {{ pratica.esitoPratica.notaConclusiva }}
+          </p>
+          <p v-else class="mt-2 text-sm text-slate-600" data-testid="esito-pratica-nota-assente">
+            Nessuna nota conclusiva inserita.
+          </p>
+        </div>
+      </section>
 
       <section aria-labelledby="titolo-info-generali" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="titolo-info-generali" class="border-b border-slate-200 pb-3 text-xl font-semibold text-[#232f54]">

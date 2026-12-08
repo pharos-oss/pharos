@@ -5,6 +5,8 @@ import {
   type DecifratoreNotePort,
   type DettaglioPraticaDto,
   type DettaglioSegnalazione,
+  type EsitoPraticaCifratoDto,
+  type EsitoPraticaUtente,
   type NotaCdfCifrataDto,
   type NotaCdfVisibile,
   type TrasportoConsultazionePort,
@@ -84,6 +86,7 @@ export class GestoreConsultazioneSegnalazioni {
   async ottieniDettaglio(idPratica: string): Promise<DettaglioSegnalazione> {
     const dto = await this.trasporto.ottieniDettaglio(idPratica)
     const note = await Promise.all(dto.noteVisibili.map((n) => this.preparaNota(dto, n)))
+    const esitoPratica = dto.esitoPratica ? await this.preparaEsito(dto, dto.esitoPratica) : null
 
     return {
       id: dto.id,
@@ -94,6 +97,42 @@ export class GestoreConsultazioneSegnalazioni {
       dataInvio: dto.dataInvio,
       numeroAllegati: dto.numeroAllegati,
       cronologia: costruisciCronologia(dto, note),
+      esitoPratica,
+    }
+  }
+
+  private async preparaEsito(
+    dettaglio: DettaglioPraticaDto,
+    esito: EsitoPraticaCifratoDto
+  ): Promise<EsitoPraticaUtente> {
+    const base = {
+      id: esito.id,
+      esito: esito.esito,
+      dataChiusura: esito.dataChiusura,
+    }
+
+    if (!esito.notaConclusivaCifrata || !esito.iv) {
+      return { ...base, notaConclusiva: null }
+    }
+
+    if (
+      !this.decifratore.isSbloccato() ||
+      !dettaglio.dekCifrataUtente ||
+      !dettaglio.ivDekUtente
+    ) {
+      return { ...base, notaConclusiva: null, motivoNotaNonLeggibile: 'DIARIO_BLOCCATO' }
+    }
+
+    try {
+      const contenuto = await this.decifratore.decifraNota({
+        payloadCifrato: esito.notaConclusivaCifrata,
+        iv: esito.iv,
+        dekCifrataUtente: dettaglio.dekCifrataUtente,
+        ivDekUtente: dettaglio.ivDekUtente,
+      })
+      return { ...base, notaConclusiva: estraiTestoNota(contenuto) }
+    } catch {
+      return { ...base, notaConclusiva: null, motivoNotaNonLeggibile: 'DECIFRATURA_FALLITA' }
     }
   }
 
