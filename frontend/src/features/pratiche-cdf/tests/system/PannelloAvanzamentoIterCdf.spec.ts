@@ -2,9 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils';
 import PrimeVue from 'primevue/config';
 import { describe, expect, it, vi } from 'vitest';
 import PannelloAvanzamentoIterCdf from '../../components/PannelloAvanzamentoIterCdf.vue';
-import type { GestoreAvanzamentoIter } from '../../services/gestoreAvanzamentoIter';
-import { ErroreAvanzamentoIter, type EsitoAggiornamento } from '../../types/avanzamento';
-import type { PraticaDecifrata, StatoPraticaCodice } from '../../types/pratica';
+import type { GestoreAvanzamentoIter } from '../../services/gestoreAvanzamentoIter.ts';
+import { ErroreAvanzamentoIter, type EsitoAggiornamento } from '../../types/avanzamento.ts';
+import type { PraticaDecifrata, StatoPraticaCodice } from '../../types/pratica.ts';
 
 function pratica(stato: StatoPraticaCodice, override: Partial<PraticaDecifrata> = {}): PraticaDecifrata {
   return {
@@ -18,6 +18,7 @@ function pratica(stato: StatoPraticaCodice, override: Partial<PraticaDecifrata> 
     descrizione: 'Descrizione',
     eventiAllegati: [],
     allegati: [],
+    integrazioni: [],
     cronologiaStati: [],
     noteCdf: [],
     dekCifrataCdf: 'ZGVr',

@@ -3,32 +3,32 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
-import { classiBadgeStato } from '../domain/stileStatoPratica';
-import { ottieniStatoPratica } from '../domain/StatoPraticaState';
+import { classiBadgeStato } from '../domain/stileStatoPratica.ts';
+import { ottieniStatoPratica } from '../domain/StatoPraticaState.ts';
 import {
   gestorePratichePredefinito,
   invocaEdgeFunctionGet,
   type GestorePratiche,
-} from '../services/GestorePratiche';
-import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche';
+} from '../services/GestorePratiche.ts';
+import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche.ts';
 import {
   ErroreCrittografiaHsm,
   servizioHsmPredefinito,
-} from '../services/ServizioHSMKeystoreLocale';
+} from '../services/ServizioHSMKeystoreLocale.ts';
 import DialogSbloccoKeystoreCdf from '../components/DialogSbloccoKeystoreCdf.vue';
 import PannelloAvanzamentoIterCdf from '../components/PannelloAvanzamentoIterCdf.vue';
 import {
   gestoreAvanzamentoPredefinito,
   type GestoreAvanzamentoIter,
-} from '../services/gestoreAvanzamentoIter';
-import type { EsitoAggiornamento } from '../types/avanzamento';
+} from '../services/gestoreAvanzamentoIter.ts';
+import type { EsitoAggiornamento } from '../types/avanzamento.ts';
 import {
   ErrorePresaInCarico,
   type IServizioHSM,
   type KeystoreCifratoCdfDto,
   type PraticaDecifrata,
   type StatoPraticaCodice,
-} from '../types/pratica';
+} from '../types/pratica.ts';
 
 const props = withDefaults(
   defineProps<{
@@ -441,7 +441,6 @@ onMounted(caricaDettaglio);
         </ul>
       </section>
 
-<<<<<<< HEAD
       <section
         v-if="pratica.integrazioni.length > 0"
         aria-labelledby="titolo-integrazioni-ricevute"
@@ -489,7 +488,7 @@ onMounted(caricaDettaglio);
           </ul>
         </article>
       </section>
-=======
+
       <PannelloAvanzamentoIterCdf
         :pratica="pratica"
         :gestore="gestoreAvanzamento"
@@ -497,7 +496,6 @@ onMounted(caricaDettaglio);
         @ricarica="rileggiStato"
         @serve-sblocco="apriSbloccoKeystore"
       />
->>>>>>> 990285f (feat: Creazione e stesura dei file relativi ad avanzamento iter e note)
 
       <footer class="text-center text-sm text-slate-700">
         Pannello Consigliere di Fiducia · Accesso registrato nell'Audit Log

@@ -53,8 +53,8 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [RF\_GU\_01–06, RF\_GU\_08, RF\_GU\_09, RF\_GU\_11, RNF\_A\_01],
 
       [Gestione CDF (MO\_GCDF)],
-      [GestorePratiche, StatoPraticaState, PraticaAuditObserver],
-      [Elenco non sensibile, consultazione decifrata e presa in carico (`pratica-prendi-in-carico` con transizione atomica `INVIATA` → `PRESA_IN_CARICO`, lock concorrente e audit `SUCCESSO`/`NEGATO`), gestione del ciclo di vita di `Pratica` (`StatoPratica`), `NotaCDF`, richiesta integrazioni, chiusura con `EsitoPratica` e gestione `PeriodoAssenza`; attiva `GestoreNotifiche` in modo disaccoppiato e registra in modo sincrono le operazioni su `GestoreAuditLog`.],
+      [GestorePratiche, GestoreAvanzamentoIter, StatoPraticaState, PraticaAuditObserver],
+      [Elenco non sensibile, consultazione decifrata e presa in carico (`pratica-prendi-in-carico` con transizione atomica `INVIATA` → `PRESA_IN_CARICO`, lock concorrente e audit `SUCCESSO`/`NEGATO`), avanzamento dello stato con note cifrate E2EE (`pratica-aggiorna-stato`), gestione del ciclo di vita di `Pratica` (`StatoPratica`), `NotaCDF`, richiesta integrazioni, chiusura con `EsitoPratica` e gestione `PeriodoAssenza`; attiva `GestoreNotifiche` in modo disaccoppiato e registra in modo sincrono le operazioni su `GestoreAuditLog`.],
       [RF\_GCDF\_01–07, RNF\_A\_02, RNF\_L\_02],
 
       [Triage Guidato],

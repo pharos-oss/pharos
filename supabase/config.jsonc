@@ -102,19 +102,17 @@
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/pratica-prendi-in-carico/index.ts"
     },
-<<<<<<< HEAD
     "segnalazione-integra": {
       "enabled": true,
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/segnalazione-integra/index.ts"
-=======
+    },
     "pratica-aggiorna-stato": {
       "enabled": true,
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/pratica-aggiorna-stato/index.ts"
->>>>>>> 990285f (feat: Creazione e stesura dei file relativi ad avanzamento iter e note)
     }
   }
 }

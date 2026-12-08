@@ -1,10 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import PrimeVue from 'primevue/config';
 import { describe, expect, it, vi } from 'vitest';
-import type { GestoreAvanzamentoIter } from '../../services/gestoreAvanzamentoIter';
-import type { GestorePratiche } from '../../services/GestorePratiche';
-import type { EsitoAggiornamento } from '../../types/avanzamento';
-import type { IServizioHSM, PraticaDecifrata } from '../../types/pratica';
+import type { GestoreAvanzamentoIter } from '../../services/gestoreAvanzamentoIter.ts';
+import type { GestorePratiche } from '../../services/GestorePratiche.ts';
+import type { EsitoAggiornamento } from '../../types/avanzamento.ts';
+import type { IServizioHSM, PraticaDecifrata } from '../../types/pratica.ts';
 import DettaglioPraticaCdfView from '../../views/DettaglioPraticaCdfView.vue';
 
 // happy-dom non espone WebSocket: si isola il client Supabase reale nei test.
@@ -25,6 +25,7 @@ const pratica: PraticaDecifrata = {
   descrizione: 'Descrizione riservata.',
   eventiAllegati: [],
   allegati: [],
+  integrazioni: [],
   cronologiaStati: [{ id: 's-1', stato: 'PRESA_IN_CARICO', dataTransizione: '2026-11-17T09:00:00Z' }],
   noteCdf: [],
   dekCifrataCdf: 'ZGVr',
@@ -76,7 +77,7 @@ describe('DettaglioPraticaCdfView con avanzamento iter (RF_GCDF_04)', () => {
       .fn()
       .mockResolvedValueOnce(structuredClone(pratica))
       .mockResolvedValueOnce(archiviata);
-    const { ErroreAvanzamentoIter } = await import('../../types/avanzamento');
+    const { ErroreAvanzamentoIter } = await import('../../types/avanzamento.ts');
     const aggiorna = vi.fn().mockRejectedValue(
       new ErroreAvanzamentoIter({ codice: 'PRATICA_SOLA_LETTURA', messaggio: 'Pratica archiviata dall’utente.' }),
     );
