@@ -6,6 +6,7 @@ import { useSessioneStore } from './core/stores/sessione.ts'
 import { gestoreAccesso } from './core/composizione'
 import CampanellaNotifiche from './features/notifiche/components/CampanellaNotifiche.vue'
 import LayoutAreaCdf from './features/pratiche-cdf/components/LayoutAreaCdf.vue'
+import logoPharos from './assets/logo-pharos.png'
 
 const router = useRouter()
 const route = useRoute()
@@ -54,11 +55,15 @@ async function esci(): Promise<void> {
           <RouterLink
             v-if="mostraNavigazione"
             to="/segnalazioni/nuova"
-            class="text-xl font-bold tracking-tight text-[#7a68b8]"
+            class="flex items-center gap-2 text-xl font-bold tracking-tight text-[#7a68b8]"
           >
+            <img :src="logoPharos" alt="" class="h-9 w-auto" data-testid="logo-pharos" />
             Pharos
           </RouterLink>
-          <span v-else class="text-xl font-bold tracking-tight text-[#7a68b8]">Pharos</span>
+          <span v-else class="flex items-center gap-2 text-xl font-bold tracking-tight text-[#7a68b8]">
+            <img :src="logoPharos" alt="" class="h-9 w-auto" data-testid="logo-pharos" />
+            Pharos
+          </span>
           <template v-if="mostraNavigazione">
             <RouterLink
               to="/segnalazioni/nuova"
