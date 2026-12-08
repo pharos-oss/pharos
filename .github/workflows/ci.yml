@@ -94,7 +94,7 @@ jobs:
         working-directory: frontend
         run: |
           set -euo pipefail
-          npm ci
+          npm ci --ignore-scripts
           npm run build
 
       - name: Setup Deno
@@ -210,28 +210,28 @@ jobs:
         working-directory: frontend
         run: |
           set -euo pipefail
-          npm ci
+          npm ci --ignore-scripts
 
       - name: Frontend — Unit tests (Vitest)
         if: needs.quality-checks.outputs.has_frontend_unit == 'true'
         working-directory: frontend
         run: |
           set -euo pipefail
-          npx vitest run tests/unit/
+          ./node_modules/.bin/vitest run tests/unit/
 
       - name: Frontend — Integration tests (Vitest)
         if: needs.quality-checks.outputs.has_frontend_integration == 'true'
         working-directory: frontend
         run: |
           set -euo pipefail
-          npx vitest run tests/integration/
+          ./node_modules/.bin/vitest run tests/integration/
 
       - name: Frontend — System tests (Vitest)
         if: needs.quality-checks.outputs.has_frontend_system == 'true'
         working-directory: frontend
         run: |
           set -euo pipefail
-          npx vitest run tests/system/
+          ./node_modules/.bin/vitest run tests/system/
 
   # ===========================================================================
   # Macroarea 2 (parallel) — Backend Tests (Unit Deno / Integration pgTAP)
@@ -325,9 +325,9 @@ jobs:
       - name: Install Playwright and frontend dependencies
         run: |
           set -euo pipefail
-          npm ci
-          npm --prefix frontend ci
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts
+          npm --prefix frontend ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Run Playwright E2E and WCAG 2.1 AA tests
         run: |

@@ -12,7 +12,7 @@ WORKDIR /app
 
 # Reproducible dependency install from package-lock.json
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 COPY . .
 
