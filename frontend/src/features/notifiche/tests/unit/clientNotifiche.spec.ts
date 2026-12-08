@@ -52,6 +52,34 @@ describe('ClientNotifiche', () => {
     expect(c.elenco.map((x) => x.id)).toEqual(['nuova', '1'])
   })
 
+  it('dopo una riconnessione del canale riallinea l’elenco', async () => {
+    let riconnetti: () => void = () => {}
+    let storico = [n('1')]
+    const t: TrasportoNotifiche = {
+      sottoscrivi: (_cb, onRiconnesso) => { riconnetti = onRiconnesso ?? (() => {}); return () => {} },
+      elenca: async () => storico,
+      segnaLetta: async () => {},
+    }
+    const c = new ClientNotifiche(t)
+    await c.avvia()
+    storico = [n('2'), n('1')]
+    riconnetti()
+    await new Promise((r) => setTimeout(r))
+    expect(c.elenco.map((x) => x.id)).toEqual(['2', '1'])
+  })
+
+  it('non segna come letta in locale se il trasporto fallisce', async () => {
+    const t: TrasportoNotifiche = {
+      sottoscrivi: () => () => {},
+      elenca: async () => [n('1')],
+      segnaLetta: async () => { throw new Error('no') },
+    }
+    const c = new ClientNotifiche(t)
+    await c.avvia()
+    await expect(c.segnaLetta('1')).rejects.toThrow('no')
+    expect(c.nonLette).toBe(1)
+  })
+
   it('segna come letta', async () => {
     const c = new ClientNotifiche(finto([n('1')]).t)
     await c.avvia()

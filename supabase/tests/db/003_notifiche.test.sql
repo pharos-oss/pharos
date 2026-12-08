@@ -1,7 +1,7 @@
 -- Ricezione notifiche (#94, RF_GU_07): estensione di `notifica` ed errori di consegna.
 -- `supabase test db` (Supabase acceso).
 begin;
-select plan(17);
+select plan(18);
 
 select has_table('public', 'notifica', 'la tabella notifica esiste');
 select has_table('public', 'errore_notifica', 'la tabella errore_notifica esiste');
@@ -46,6 +46,15 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.notifica), 0, 'B non vede le notifiche di A');
 -- B prova a modificare le notifiche di A: la RLS le rende invisibili, quindi non cambia nulla.
 update public.notifica set letta = false;
+do $$
+declare n int;
+begin
+  update public.notifica set letta = false where destinatario_id = '00000000-0000-0000-0000-0000000000a1';
+  get diagnostics n = row_count;
+  perform set_config('test.righe_aggiornate_da_b', n::text, true);
+end $$;
+select is(current_setting('test.righe_aggiornate_da_b')::int, 0,
+  'B non può segnare come letta la notifica di A (nessuna riga aggiornata)');
 
 -- A ritrova la propria notifica come l'aveva lasciata.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);

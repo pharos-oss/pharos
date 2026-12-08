@@ -33,4 +33,12 @@ create policy notifica_update_letta on public.notifica
 revoke update on public.notifica from authenticated;
 grant update (letta) on public.notifica to authenticated;
 
-alter publication supabase_realtime add table public.notifica;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'notifica'
+  ) then
+    alter publication supabase_realtime add table public.notifica;
+  end if;
+end $$;

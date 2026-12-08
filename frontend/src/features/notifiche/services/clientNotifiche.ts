@@ -19,7 +19,7 @@ export interface NotificaClient {
 
 export interface TrasportoNotifiche {
   /** Ritorna la funzione per annullare la sottoscrizione. */
-  sottoscrivi(onNuova: (n: NotificaClient) => void): () => void
+  sottoscrivi(onNuova: (n: NotificaClient) => void, onRiconnesso?: () => void): () => void
   elenca(): Promise<NotificaClient[]>
   segnaLetta(id: string): Promise<void>
 }
@@ -39,10 +39,17 @@ export class ClientNotifiche {
     this.ferma() // un secondo avvia() non deve lasciare aperto il canale precedente
     this.#notifiche = []
     // Prima la sottoscrizione, poi l'elenco: una notifica inserita nell'intervallo non va persa.
-    this.#annulla = this.#trasporto.sottoscrivi((n) => {
-      if (!this.#notifiche.some((x) => x.id === n.id)) this.#notifiche = [n, ...this.#notifiche]
-      this.#notifica()
-    })
+    this.#annulla = this.#trasporto.sottoscrivi(
+      (n) => {
+        if (!this.#notifiche.some((x) => x.id === n.id)) this.#notifiche = [n, ...this.#notifiche]
+        this.#notifica()
+      },
+      () => { void this.#ricarica() }, // dopo una riconnessione del canale si riallinea con il database
+    )
+    await this.#ricarica()
+  }
+
+  async #ricarica(): Promise<void> {
     const storico = await this.#trasporto.elenca()
     const arrivate = this.#notifiche.filter((n) => !storico.some((x) => x.id === n.id))
     this.#notifiche = [...arrivate, ...storico]
