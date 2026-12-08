@@ -1,0 +1,304 @@
+# =============================================================================
+# docker-compose.yml
+# Author: Gianmarco Raimondi
+# Pharos Full-Stack Docker Compose (Self-hosted Supabase + Hardened Frontend PWA)
+# References: ADR-002 (§4.4, §4.5, §4.7), RNF_PK_01
+#
+# Local usage:
+#   cp .env.docker.example .env.docker
+#   # fill in secrets and keys in .env.docker
+#   docker compose --env-file .env.docker up --build
+# =============================================================================
+
+name: pharos
+
+services:
+  # 1. PostgreSQL 15 (official Supabase image with pgcrypto, pgjwt, auth/storage schemas)
+  db:
+    image: public.ecr.aws/supabase/postgres:15.20.0.006
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DB_PORT:-54322}:5432"
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Impostare POSTGRES_PASSWORD in .env.docker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Impostare POSTGRES_PASSWORD in .env.docker}
+      PGDATABASE: ${POSTGRES_DB:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      JWT_SECRET: ${JWT_SECRET:?Impostare JWT_SECRET in .env.docker}
+      JWT_EXP: ${JWT_EXPIRY:-3600}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1 -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - pharos-net
+
+  # 2. Synchronize internal Supabase role passwords with POSTGRES_PASSWORD
+  db-init-roles:
+    image: public.ecr.aws/supabase/postgres:15.20.0.006
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: supabase_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+      PGDATABASE: ${POSTGRES_DB:-postgres}
+    volumes:
+      - ./docker/init-roles.sh:/usr/local/bin/init-roles.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/init-roles.sh"]
+    networks:
+      - pharos-net
+
+  # 3. Idempotent SQL migration runner (runs after Auth & Storage schemas exist)
+  db-migrate:
+    image: public.ecr.aws/supabase/postgres:15.20.0.006
+    restart: "no"
+    depends_on:
+      db-init-roles:
+        condition: service_completed_successfully
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_started
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: supabase_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+      PGDATABASE: ${POSTGRES_DB:-postgres}
+      APPLY_SEED: ${APPLY_SEED:-false}
+    volumes:
+      - ./docker/apply-migrations.sh:/usr/local/bin/apply-migrations.sh:ro
+      - ./supabase/migrations:/migrations:ro
+      - ./supabase/seed.sql:/seed.sql:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/apply-migrations.sh"]
+    networks:
+      - pharos-net
+
+  # 3. Mailpit (local SMTP server for neutral opt-in email tests — ADR-002 §4.7)
+  mailpit:
+    image: public.ecr.aws/supabase/mailpit:v1.31.3
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-54324}:8025"
+    networks:
+      - pharos-net
+
+  # 4. Supabase Auth (GoTrue — Email + Password + mandatory MFA TOTP for CDF)
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.199.0
+    restart: unless-stopped
+    depends_on:
+      db-init-roles:
+        condition: service_completed_successfully
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL:-http://localhost:54321}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      GOTRUE_SITE_URL: ${SITE_URL:-http://localhost:8080}
+      GOTRUE_URI_ALLOW_LIST: ${SITE_URL:-http://localhost:8080},http://localhost:5173
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY:-3600}
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-mailpit}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-1025}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-noreply@servizi.unisa.it}
+      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-Servizi Digitali di Ateneo}
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pharos-net
+
+  # 5. PostgREST (REST API protected by default-deny RLS)
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v16.6
+    restart: unless-stopped
+    depends_on:
+      db-init-roles:
+        condition: service_completed_successfully
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      PGRST_DB_SCHEMAS: public,storage,graphql_public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY:-3600}
+    networks:
+      - pharos-net
+
+  # 6. Supabase Realtime (primary channel for in-app notifications — ADR-002 §4.7)
+  realtime:
+    image: public.ecr.aws/supabase/realtime:v2.181.0
+    restart: unless-stopped
+    depends_on:
+      db-init-roles:
+        condition: service_completed_successfully
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB:-postgres}
+      DB_AFTER_CONNECT_QUERY: "SET search_path TO _realtime"
+      DB_ENC_KEY: supabaserealtime
+      API_JWT_SECRET: ${JWT_SECRET}
+      METRICS_JWT_SECRET: ${JWT_SECRET}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Set SECRET_KEY_BASE in .env.docker}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      DNS_NODES: "''"
+      RLIMIT_NOFILE: "10000"
+      APP_NAME: realtime
+      SEED_SELF_HOST: "true"
+    networks:
+      - pharos-net
+
+  # 7. Supabase Storage (private buckets for E2EE attachments, 51 MiB = 50 MiB + 16 B GCM tag)
+  storage:
+    image: public.ecr.aws/supabase/storage-api:v1.103.0
+    restart: unless-stopped
+    depends_on:
+      db-init-roles:
+        condition: service_completed_successfully
+      rest:
+        condition: service_started
+    environment:
+      ANON_KEY: ${ANON_KEY:?Impostare ANON_KEY in .env.docker}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY:?Impostare SERVICE_ROLE_KEY in .env.docker}
+      POSTGREST_URL: http://rest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      FILE_SIZE_LIMIT: 53477376
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: eu-central-1
+      GLOBAL_S3_BUCKET: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+    networks:
+      - pharos-net
+
+  # 8. Supabase Edge Runtime (Deno — serves Edge Functions from supabase/functions/)
+  functions:
+    image: public.ecr.aws/supabase/edge-runtime:v1.80.0
+    restart: unless-stopped
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      auth:
+        condition: service_healthy
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      SUPABASE_SECRET_KEY: ${SERVICE_ROLE_KEY}
+      SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-postgres}
+      FRONTEND_ORIGIN: ${SITE_URL:-http://localhost:8080}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      VERIFY_JWT: "false"
+    volumes:
+      - ./supabase/functions:/home/deno/functions:ro
+      - ./docker/edge-main:/home/deno/main:ro
+    command: ["start", "--main-service", "/home/deno/main"]
+    networks:
+      - pharos-net
+
+  # 9. Kong API Gateway (single entry point for the Supabase backend)
+  kong:
+    image: public.ecr.aws/supabase/kong:2.8.1
+    restart: unless-stopped
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_started
+      realtime:
+        condition: service_started
+      storage:
+        condition: service_started
+      functions:
+        condition: service_started
+    ports:
+      - "${API_PORT:-54321}:8000"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+    volumes:
+      - ./docker/kong.yml:/home/kong/temp.yml:ro
+    entrypoint:
+      - bash
+      - -c
+      - |
+        sed -e "s|\$$SUPABASE_ANON_KEY|$${SUPABASE_ANON_KEY}|g" \
+            -e "s|\$$SUPABASE_SERVICE_KEY|$${SUPABASE_SERVICE_KEY}|g" \
+            /home/kong/temp.yml > /home/kong/kong.yml && \
+        exec /docker-entrypoint.sh kong docker-start
+    networks:
+      - pharos-net
+
+  # 10. Frontend PWA Vue 3 + Hardened Nginx (ADR-002 §4.7)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-http://localhost:54321}
+        VITE_SUPABASE_ANON_KEY: ${ANON_KEY}
+        VITE_ALLOWED_EMAIL_DOMAINS: ${VITE_ALLOWED_EMAIL_DOMAINS:-studenti.unisa.it,unisa.it}
+        VITE_PANIC_EXIT_URL: ${VITE_PANIC_EXIT_URL:-https://www.google.it}
+    restart: unless-stopped
+    environment:
+      FRONTEND_PORT: ${FRONTEND_PORT:-8080}
+    depends_on:
+      kong:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    networks:
+      - pharos-net
+
+volumes:
+  db-data:
+  storage-data:
+
+networks:
+  pharos-net:
+    driver: bridge
