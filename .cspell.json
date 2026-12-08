@@ -210,6 +210,7 @@
     "hasnt",
     "wrappato",
 <<<<<<< HEAD
+<<<<<<< HEAD
     "unwrappata",
     "unwrappata",
     "inputtext",
@@ -226,14 +227,22 @@
 <<<<<<< HEAD
     "unwrappata"
 =======
+=======
+>>>>>>> 09a9e5d (fix: Risolto conflitto cspell)
     "unwrappata",
     "noopener",
     "noreferrer"
     
 
+<<<<<<< HEAD
 >>>>>>> 801c718 (feat: Creazione rubrica e servizi territoriali)
 >>>>>>> 89c2c62 (feat: Creazione rubrica e servizi territoriali)
+<<<<<<< HEAD
 >>>>>>> 3e116fa (feat: Creazione rubrica e servizi territoriali)
+=======
+=======
+>>>>>>> 09a9e5d (fix: Risolto conflitto cspell)
+>>>>>>> 84ced5e (fix: Risolto conflitto cspell)
   ],
   "ignorePaths": [
     "docs/out/**",
