@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Button from 'primevue/button'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useSessioneStore } from './core/stores/sessione.ts'
+import { gestoreAccesso } from './core/composizione'
 import LayoutAreaCdf from './features/pratiche-cdf/components/LayoutAreaCdf.vue'
 
 const router = useRouter()
@@ -18,6 +19,11 @@ function vaiAPratiche(): void {
 
 function tornaAllaHome(): void {
   void router.push('/')
+}
+
+async function esci(): Promise<void> {
+  await gestoreAccesso.esci()
+  await router.push('/accesso')
 }
 </script>
 
@@ -69,6 +75,17 @@ function tornaAllaHome(): void {
           </RouterLink>
         </div>
 
+        <div class="flex items-center gap-2">
+          <Button
+            v-if="sessione.isAutenticato"
+            type="button"
+            label="Esci"
+            severity="secondary"
+            size="small"
+            outlined
+            data-testid="btn-esci"
+            @click="esci"
+          />
         <Button
           type="button"
           label="Uscita rapida"
@@ -77,6 +94,7 @@ function tornaAllaHome(): void {
           aria-label="Uscita rapida di emergenza (Panic Button)"
           @click="sessione.attivaPanicButton()"
         />
+        </div>
       </nav>
     </header>
 

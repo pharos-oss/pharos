@@ -6,6 +6,12 @@ export const routes: RouteRecordRaw[] = [
     redirect: '/segnalazioni/nuova',
   },
   {
+    path: '/accesso',
+    name: 'accesso',
+    component: () => import('../../features/accesso/views/AccessoView.vue'),
+    meta: { titolo: 'Accesso', pubblica: true },
+  },
+  {
     path: '/diario',
     name: 'diario-eventi',
     component: () =>
