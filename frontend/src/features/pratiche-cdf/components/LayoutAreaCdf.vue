@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import logoPharos from '../../../assets/logo-pharos-chiaro.png';
-import { RouterLink, useRoute } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { gestoreAccesso } from '../../../core/composizione';
 import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche';
 
 const route = useRoute();
+const router = useRouter();
+
+/** Esce, svuota le chiavi in memoria e torna alla pagina di accesso. */
+async function esci(): Promise<void> {
+  await gestoreAccesso.esci();
+  await router.push('/accesso');
+}
 
 const voci = [
   {
@@ -85,6 +93,16 @@ function isAttiva(nomeRoute: string | null, etichetta: string): boolean {
             <p class="text-xs text-slate-300">Accesso riservato</p>
           </div>
         </div>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded border border-white/40 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          data-testid="btn-esci"
+          @click="esci"
+        >
+          <i class="pi pi-sign-out" aria-hidden="true" />
+          Esci
+        </button>
       </div>
     </header>
 
