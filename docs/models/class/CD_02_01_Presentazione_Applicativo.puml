@@ -84,6 +84,10 @@ package "Livello Presentazione" <<Presentazione>> {
       + sincronizzaConServer(): Boolean
     }
 
+    class GestoreRubrica <<Control>> {
+      + carica(): EsitoCaricamentoRubrica
+    }
+
     InterfacciaUtente -[hidden]down-> RedattoreOnDevice
     GestoreCifraturaClient -[hidden]down-> ArchivioOfflineLocale
   }
@@ -258,6 +262,9 @@ ServizioHSMKeystoreLocale ..|> IServizioHSM
 InterfacciaUtente --> GestoreCifraturaClient : cifra / decifra >
 InterfacciaUtente --> RedattoreOnDevice : depura testo >
 InterfacciaUtente --> ArchivioOfflineLocale : gestisce offline >
+InterfacciaUtente --> GestoreRubrica : consulta servizi >
+GestoreRubrica ..> ArchivioOfflineLocale : copia offline della rubrica >
+GestoreRubrica ---> GestoreAccessiSicurezza : legge servizi attivi >
 InterfacciaCDF --> ClientDecifraturaCDF : decifra E2EE >
 
 ' Relazioni Presentazione -> Gateway centrale (frecce lunghe per aprire il centro)
