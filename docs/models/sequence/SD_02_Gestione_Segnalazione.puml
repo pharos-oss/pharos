@@ -158,8 +158,57 @@ deactivate GP
 
     IU --> CDF : Mostra errore:\npratica archiviata
 
+end
+
+||40||
+
+== Fase 3: Chiusura formale della pratica (SC_CDF_03, UC_CDF_02, RF_GCDF_06) ==
+
+CDF -> IU : Richiede chiusura, seleziona esito\ne inserisce nota conclusiva
+IU -> GP : chiudiPratica(idPratica, esito, nota)
+activate GP
+
+note right of GP
+  Se presente, la nota conclusiva è cifrata E2EE
+  (AES-256-GCM con DEK_Pratica via IServizioHSM).
+  Per "Non procedibile" la nota motivata è obbligatoria.
+end note
+
+alt Pratica attiva presa in carico (Flusso principale)
+    GP -> P : chiudi(esito, notaCifrata, iv)
+    activate P
+    P -> SP : create("Chiusa", dataChiusura)
+    activate SP
+    SP --> P : Istanza stato creata
+    deactivate SP
+    P --> GP : Stato CHIUSA + solaLettura=true + EsitoPratica
+    deactivate P
+
+    GP -> AL : registraVoceAudit("CHIUSURA_PRATICA", SUCCESSO, esito)
+    activate AL
+    AL --> GP : auditId confermato (hash-chaining)
+    deactivate AL
+
+    GP -> GN : notificaTransizione(statoPrecedente -> CHIUSA)
+    activate GN
+    GN -> N : create(tipo="CHIUSURA",\nmessaggioGenerico)
+    activate N
+    N --> GN : Notifica cieca registrata
+    deactivate N
+    GN --> GP : Esito notifica (best-effort)
+    deactivate GN
+
+    GP --> IU : Conferma chiusura (CHIUSA, esito, auditId)
+    IU --> CDF : Mostra pratica in sola lettura\ne riepilogo esito
+else Pratica già chiusa/archiviata o non presa in carico (409)
+    GP -> AL : registraVoceAudit("CHIUSURA_PRATICA", NEGATO)
+    activate AL
+    AL --> GP : auditId confermato
+    deactivate AL
+    GP --> IU : Conflitto (PRATICA_SOLA_LETTURA / PRATICA_NON_PRESA_IN_CARICO)
+    deactivate GP
+    IU --> CDF : Mostra avviso conflitto\ne ricarica dettaglio
 deactivate IU
-    
 end
 
 @enduml
