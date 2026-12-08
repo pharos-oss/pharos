@@ -174,7 +174,7 @@ package "Livello Applicativo" <<Applicativo>> {
       + ottieniElencoSegnalazioni(): List<PraticaElenco>
       + ottieniDettPratica(idPratica: String): PraticaDecifrata
       + riprovaDecifratura(idPratica: String): PraticaDecifrata
-      + prendiInCarico(idPratica: String, idCdf: String): void
+      + prendiInCarico(idPratica: String, statoAttuale?: StatoPraticaCodice): RispostaPresaInCaricoDTO
       + aggiornaStato(idPratica: String, nuovoStato: StatoPratica, notaCifrata: Byte[]): void
       + richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void
       + chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void

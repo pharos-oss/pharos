@@ -38,8 +38,8 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [RF\_GU\_01–03, RF\_GU\_11, RNF\_U\_01–04, RNF\_A\_01, RNF\_A\_03, RNF\_P\_01],
 
       [Applicazione Web CDF],
-      [InterfacciaCDF, ClientDecifraturaCDF],
-      [Decifratura E2EE tramite `IServizioHSM` senza esporre la chiave privata; nessuna dipendenza in lettura sull'Audit Log.],
+      [InterfacciaCDF, ClientDecifraturaCDF, ServizioHSMKeystoreLocale],
+      [Decifratura E2EE tramite `IServizioHSM` (implementata nell'MVP da `ServizioHSMKeystoreLocale` con chiave privata non estraibile in RAM) senza esporre la chiave privata; nessuna dipendenza in lettura sull'Audit Log.],
       [RF\_GCDF\_01–09, RNF\_U\_03, RNF\_A\_01, RNF\_P\_02],
 
       [Controllo Accessi e Sicurezza],
@@ -53,8 +53,8 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [RF\_GU\_01–06, RF\_GU\_08, RF\_GU\_09, RF\_GU\_11, RNF\_A\_01],
 
       [Gestione CDF (MO\_GCDF)],
-      [GestorePratiche],
-      [Presa in carico, gestione del ciclo di vita di `Pratica` (`StatoPratica`), `NotaCDF`, richiesta integrazioni, chiusura con `EsitoPratica` e gestione `PeriodoAssenza`; attiva `GestoreNotifiche` e registra le operazioni su `GestoreAuditLog`.],
+      [GestorePratiche, StatoPraticaState, PraticaAuditObserver],
+      [Elenco non sensibile, consultazione decifrata e presa in carico (`pratica-prendi-in-carico` con transizione atomica `INVIATA` → `PRESA_IN_CARICO`, lock concorrente e audit `SUCCESSO`/`NEGATO`), gestione del ciclo di vita di `Pratica` (`StatoPratica`), `NotaCDF`, richiesta integrazioni, chiusura con `EsitoPratica` e gestione `PeriodoAssenza`; attiva `GestoreNotifiche` in modo disaccoppiato e registra in modo sincrono le operazioni su `GestoreAuditLog`.],
       [RF\_GCDF\_01–07, RNF\_A\_02, RNF\_L\_02],
 
       [Triage Guidato],
