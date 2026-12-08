@@ -26,6 +26,8 @@ entity ":StatoPratica" as SP
 entity ":Segnalazione" as S
 entity ":Notifica" as N
 entity ":NotaCDF" as NC
+control ":GestoreAuditLog" as AL
+control ":GestoreNotifiche" as GN
 
 == Fase 1: Presa in carico della nuova segnalazione (SC_CDF_01, RF_GCDF_03) ==
 
@@ -61,32 +63,40 @@ activate GP
 GP -> P : impostaStato("Presa in carico")
 activate P
 
-' Pratica delega la storicizzazione dello stato
+' Pratica delega la storicizzazione dello stato (Segnalazione.stato resta INVIATA)
 P -> SP : create("Presa in carico", data)
 activate SP
 SP --> P : Istanza stato creata
 deactivate SP
 
-' Pratica aggiorna l'entità Segnalazione associata
-P -> S : impostaStato("Presa in carico")
-activate S
+note right of P
+  Lo stato del ciclo di vita avanza su Pratica
+  e StoricoTransizione; Segnalazione.stato resta INVIATA.
+end note
 
-' Segnalazione genera la notifica (Pratica non ha relazione diretta con Notifica)
-S -> N : create(tipo="Stato",\nmessaggio="Presa in carico")
-activate N
-N --> S : Notifica registrata
-deactivate N
-
-S --> P : Conferma aggiornamento stato
-deactivate S
-
-P --> GP : Stato aggiornato
+P --> GP : Stato aggiornato (cdf_id assegnato)
 deactivate P
 
-GP --> IU : Conferma presa in carico
+' Registrazione sincrona e vincolante nell'Audit Log WORM (RNF_L_02)
+GP -> AL : registraVoceAudit("PRESA_IN_CARICO", esito)
+activate AL
+AL --> GP : auditId confermato (hash-chaining)
+deactivate AL
+
+' Invio disaccoppiato della notifica cieca a valle della conferma (DPD Observer)
+GP -> GN : notificaTransizione(INVIATA -> PRESA_IN_CARICO)
+activate GN
+GN -> N : create(tipo="PRESA_IN_CARICO",\nmessaggioGenerico)
+activate N
+N --> GN : Notifica cieca registrata
+deactivate N
+GN --> GP : Esito notifica (best-effort)
+deactivate GN
+
+GP --> IU : Conferma presa in carico (stato, auditId)
 deactivate GP
 
-IU --> CDF : Mostra stato aggiornato
+IU --> CDF : Mostra stato aggiornato ("Presa in carico")
 
 ||40||
 

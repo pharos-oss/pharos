@@ -121,7 +121,7 @@ Il Livello Applicativo dell'SDD è suddiviso in **Edge Functions (TypeScript/Den
 | | `segnalazione-invia` *(Edge + RPC)* | `UTENTE` | Promuove la bozza cifrata a `Segnalazione` inviata, crea `Pratica`, inserisce `MetadatoStatistico` anonimo e invia notifica cieca al CDF. |
 | | `segnalazione-integra` *(Edge + RPC)* | `UTENTE` | Aggiunge integrazioni/allegati cifrati a pratica in attesa, aggiorna stato/storico e notifica il CDF. |
 | | `segnalazione-interrompi` *(Edge + RPC)* | `UTENTE` | Interrompe l'iter della segnalazione, registra `StoricoTransizione` e notifica il CDF. |
-| **Gestione CDF (`MO_GCDF`)** | `pratica-prendi-in-carico` *(Edge + RPC)* | `CDF` (MFA) | Assegna la pratica, aggiorna stato/storico, scrive `VoceAudit` e invia notifica cieca all'utente. |
+| **Gestione CDF (`MO_GCDF`)** | `pratica-prendi-in-carico` *(Edge + RPC)* | `CDF` (MFA) | Lock `FOR UPDATE`, assegna `cdf_id`, aggiorna `pratica` (`INVIATA` → `PRESA_IN_CARICO`) + `storico_transizione`, scrive `VoceAudit` (`SUCCESSO`/`NEGATO` su `409`) e attiva `notifica-invia-cieca` in modo disaccoppiato. |
 | | `pratica-aggiorna-stato` *(Edge + RPC)* | `CDF` (MFA) | Valida transizioni (rifiuta modifiche su `CHIUSA`/`ARCHIVIATA`), salva eventuale `NotaCDF` cifrata, aggiorna storico + `VoceAudit` e notifica se visibile. |
 | | `pratica-aggiungi-nota` *(Edge + RPC)* | `CDF` (MFA) | Consente di aggiungere `NotaCDF` cifrata (interna o visibile all'utente) anche senza cambiare stato, scrivendo `VoceAudit` e notifica cieca se visibile. |
 | | `pratica-richiedi-integrazioni` *(Edge + RPC)* | `CDF` (MFA) | Sposta la pratica in attesa integrazioni, salva richiesta cifrata, scrive `VoceAudit` e invia notifica cieca. |

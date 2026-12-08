@@ -95,6 +95,12 @@
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/segnalazione-utente-dettaglio/index.ts"
+    },
+    "pratica-prendi-in-carico": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/pratica-prendi-in-carico/index.ts"
     }
   }
 }

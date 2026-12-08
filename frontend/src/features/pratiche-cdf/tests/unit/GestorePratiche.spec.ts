@@ -9,16 +9,25 @@ import {
   VERSIONE_ALGORITMO_E2EE,
   bytesToBase64,
 } from '../../../../core/crypto/gestoreCifraturaClient';
+import { getSupabaseClient } from '../../../../core/supabase/client';
 import { useSessioneStore } from '../../../../core/stores/sessione';
 import type { PraticaObserver } from '../../domain/PraticaAuditObserver';
 import { ottieniStatoPratica } from '../../domain/StatoPraticaState';
-import { GestorePratiche, type ClientEdgeCdf } from '../../services/GestorePratiche';
+import {
+  GestorePratiche,
+  invocaEdgeFunctionPost,
+  type ClientEdgeCdf,
+} from '../../services/GestorePratiche';
 import {
   ErroreCrittografiaHsm,
   ServizioHSMKeystoreLocale,
   TIMEOUT_INATTIVITA_HSM_MS,
 } from '../../services/ServizioHSMKeystoreLocale';
-import type { PraticaCifrataDto } from '../../types/pratica';
+import {
+  ErrorePresaInCarico,
+  type PraticaCifrataDto,
+  type RispostaPresaInCaricoDTO,
+} from '../../types/pratica';
 
 // happy-dom non espone WebSocket: si isola il client Supabase reale nei test.
 vi.mock('../../../../core/supabase/client', () => ({
@@ -89,6 +98,14 @@ async function creaKeystoreRsaTest(passphrase: string, keyVersionId: string) {
       ivBase64: arrayBufferToBase64(ivKs),
       iterazioniPbkdf2: PBKDF2_MIN_ITERATIONS,
     },
+  };
+}
+
+function creaEdgeClientMock(override: Partial<ClientEdgeCdf> = {}): ClientEdgeCdf {
+  return {
+    invocaGet: vi.fn(),
+    invocaPost: vi.fn(),
+    ...override,
   };
 }
 
@@ -189,7 +206,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
 
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
     const dtoMock = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
-    const edgeClient: ClientEdgeCdf = { invocaGet: vi.fn().mockResolvedValue(dtoMock) };
+    const edgeClient = creaEdgeClientMock({ invocaGet: vi.fn().mockResolvedValue(dtoMock) });
 
     const hsm = new ServizioHSMKeystoreLocale();
     await hsm.sbloccaConPassphrase(keystore, passphrase);
@@ -221,9 +238,9 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
 
   it('rifiuta la decifratura se il keystore HSM/KMS non è sbloccato', async () => {
     const hsmBloccato = new ServizioHSMKeystoreLocale();
-    const edgeClient: ClientEdgeCdf = {
+    const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockResolvedValue(creaDtoPraticaBase({ audit_id: 902 })),
-    };
+    });
 
     const gestore = new GestorePratiche(edgeClient, hsmBloccato);
     await expect(
@@ -232,7 +249,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('ordina l’elenco per nuove segnalazioni e data, notificando CONSULTAZIONE_ELENCO senza contenuti riservati', async () => {
-    const edgeClient: ClientEdgeCdf = {
+    const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockResolvedValue({
         pratiche: [
           {
@@ -270,7 +287,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
           chiuseAnnoCorrente: 0,
         },
       }),
-    };
+    });
 
     const observer: PraticaObserver = { aggiorna: vi.fn() };
     const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
@@ -288,7 +305,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('gestisce l’elenco vuoto restituendo pratiche assenti e KPI a zero', async () => {
-    const edgeClient: ClientEdgeCdf = {
+    const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockResolvedValue({
         pratiche: [],
         kpi: {
@@ -298,7 +315,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
           chiuseAnnoCorrente: 0,
         },
       }),
-    };
+    });
     const observer: PraticaObserver = { aggiorna: vi.fn() };
     const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
     gestore.registraOsservatore(observer);
@@ -313,9 +330,9 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('notifica l’esito ERRORE quando il caricamento dell’elenco fallisce', async () => {
-    const edgeClient: ClientEdgeCdf = {
+    const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockRejectedValue(new Error('rete non disponibile')),
-    };
+    });
     const observer: PraticaObserver = { aggiorna: vi.fn() };
     const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
     gestore.registraOsservatore(observer);
@@ -337,7 +354,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     const hsm = new ServizioHSMKeystoreLocale();
     await hsm.sbloccaConPassphrase(keystore, passphrase);
     const gestore = new GestorePratiche(
-      { invocaGet: vi.fn().mockResolvedValue(dto) },
+      creaEdgeClientMock({ invocaGet: vi.fn().mockResolvedValue(dto) }),
       hsm,
     );
 
@@ -356,7 +373,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     const hsm = new ServizioHSMKeystoreLocale();
     await hsm.sbloccaConPassphrase(keystore, passphrase);
     const gestore = new GestorePratiche(
-      { invocaGet: vi.fn().mockResolvedValue(dto) },
+      creaEdgeClientMock({ invocaGet: vi.fn().mockResolvedValue(dto) }),
       hsm,
     );
 
@@ -394,7 +411,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     const hsm = new ServizioHSMKeystoreLocale();
     await hsm.sbloccaConPassphrase(keystore, passphrase);
     const gestore = new GestorePratiche(
-      { invocaGet: vi.fn().mockResolvedValue(dto) },
+      creaEdgeClientMock({ invocaGet: vi.fn().mockResolvedValue(dto) }),
       hsm,
     );
 
@@ -405,7 +422,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('rifiuta un identificativo pratica mancante senza invocare la rete', async () => {
-    const edgeClient: ClientEdgeCdf = { invocaGet: vi.fn() };
+    const edgeClient = creaEdgeClientMock();
     const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
 
     await expect(gestore.ottieniDettPratica('')).rejects.toThrow(/mancante/i);
@@ -413,7 +430,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
   });
 
   it('mostra come testo la tipologia sconosciuta senza interrompere l\'elenco', async () => {
-    const edgeClient: ClientEdgeCdf = {
+    const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockResolvedValue({
         pratiche: [
           {
@@ -442,7 +459,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
           chiuseAnnoCorrente: 1,
         },
       }),
-    };
+    });
     const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
 
     const risultato = await gestore.ottieniElencoSegnalazioni();
@@ -512,7 +529,7 @@ describe('GestorePratiche: sblocco del keystore durante apertura pratica', () =>
     const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
     const invocaGet = vi.fn().mockResolvedValue(dto);
     const hsm = new ServizioHSMKeystoreLocale();
-    const gestore = new GestorePratiche({ invocaGet }, hsm);
+    const gestore = new GestorePratiche(creaEdgeClientMock({ invocaGet }), hsm);
 
     await expect(gestore.ottieniDettPratica(dto.id)).rejects.toMatchObject({
       codice: 'KEYSTORE_NON_SBLOCCATO',
@@ -533,7 +550,7 @@ describe('GestorePratiche: sblocco del keystore durante apertura pratica', () =>
     const hsm = new ServizioHSMKeystoreLocale();
     await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
 
-    await new GestorePratiche({ invocaGet }, hsm).riprovaDecifratura(dto.id);
+    await new GestorePratiche(creaEdgeClientMock({ invocaGet }), hsm).riprovaDecifratura(dto.id);
 
     expect(invocaGet).toHaveBeenCalledTimes(1);
   });
@@ -541,11 +558,138 @@ describe('GestorePratiche: sblocco del keystore durante apertura pratica', () =>
   it('una nuova apertura scarica di nuovo il fascicolo (nuova consultazione auditata)', async () => {
     const dto = creaDtoPraticaBase();
     const invocaGet = vi.fn().mockResolvedValue(dto);
-    const gestore = new GestorePratiche({ invocaGet }, new ServizioHSMKeystoreLocale());
+    const gestore = new GestorePratiche(creaEdgeClientMock({ invocaGet }), new ServizioHSMKeystoreLocale());
 
     await expect(gestore.ottieniDettPratica(dto.id)).rejects.toBeInstanceOf(ErroreCrittografiaHsm);
     await expect(gestore.ottieniDettPratica(dto.id)).rejects.toBeInstanceOf(ErroreCrittografiaHsm);
 
     expect(invocaGet).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('GestorePratiche: presa in carico della segnalazione (RF_GCDF_03 / UC_CDF_01)', () => {
+  const ID_PRATICA = '11111111-1111-4111-8111-000000000001';
+
+  const RISPOSTA_OK: RispostaPresaInCaricoDTO = {
+    idPratica: ID_PRATICA,
+    codicePratica: 'PH-2026-ABC123',
+    statoPrecedente: 'INVIATA',
+    statoCorrente: 'PRESA_IN_CARICO',
+    idTransizione: '33333333-3333-4333-8333-000000000001',
+    auditId: 42,
+    dataTransizione: '2026-12-08T11:00:00.000Z',
+    notificaInviata: true,
+  };
+
+  it('invoca pratica-prendi-in-carico con idPratica, restituisce il DTO e notifica l’Observer con esito SUCCESSO', async () => {
+    const invocaPost = vi.fn().mockResolvedValue(RISPOSTA_OK);
+    const observer: PraticaObserver = { aggiorna: vi.fn() };
+    const gestore = new GestorePratiche(
+      creaEdgeClientMock({ invocaPost }),
+      new ServizioHSMKeystoreLocale(),
+    );
+    gestore.registraOsservatore(observer);
+
+    const esito = await gestore.prendiInCarico(ID_PRATICA, 'INVIATA');
+
+    expect(invocaPost).toHaveBeenCalledWith('pratica-prendi-in-carico', { idPratica: ID_PRATICA });
+    expect(esito).toEqual(RISPOSTA_OK);
+    expect(observer.aggiorna).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idPratica: ID_PRATICA,
+        codicePratica: 'PH-2026-ABC123',
+        azione: 'PRESA_IN_CARICO',
+        statoCorrente: 'PRESA_IN_CARICO',
+        auditIdServer: 42,
+        esito: 'SUCCESSO',
+      }),
+    );
+  });
+
+  it('rifiuta localmente pratiche ARCHIVIATA/CHIUSA o già PRESA_IN_CARICO senza chiamare la rete', async () => {
+    const invocaPost = vi.fn();
+    const gestore = new GestorePratiche(
+      creaEdgeClientMock({ invocaPost }),
+      new ServizioHSMKeystoreLocale(),
+    );
+
+    await expect(gestore.prendiInCarico(ID_PRATICA, 'ARCHIVIATA')).rejects.toMatchObject({
+      name: 'ErrorePresaInCarico',
+      codice: 'PRATICA_SOLA_LETTURA',
+    });
+    await expect(gestore.prendiInCarico(ID_PRATICA, 'CHIUSA')).rejects.toMatchObject({
+      name: 'ErrorePresaInCarico',
+      codice: 'PRATICA_SOLA_LETTURA',
+    });
+    await expect(gestore.prendiInCarico(ID_PRATICA, 'PRESA_IN_CARICO')).rejects.toMatchObject({
+      name: 'ErrorePresaInCarico',
+      codice: 'PRATICA_GIA_PRESA_IN_CARICO',
+    });
+    await expect(gestore.prendiInCarico('')).rejects.toMatchObject({
+      name: 'ErrorePresaInCarico',
+      codice: 'TRANSIZIONE_NON_VALIDA',
+    });
+
+    expect(invocaPost).not.toHaveBeenCalled();
+  });
+
+  it('notifica esito ERRORE e propaga ErrorePresaInCarico o errore server su risposta 409/500', async () => {
+    const conflitto = new ErrorePresaInCarico({
+      codice: 'PRATICA_GIA_PRESA_IN_CARICO',
+      messaggio: 'Pratica già presa in carico da un altro CDF.',
+      status: 409,
+    });
+    const invocaPost = vi.fn().mockRejectedValueOnce(conflitto).mockRejectedValueOnce(new Error('Errore 500'));
+    const observer: PraticaObserver = { aggiorna: vi.fn() };
+    const gestore = new GestorePratiche(
+      creaEdgeClientMock({ invocaPost }),
+      new ServizioHSMKeystoreLocale(),
+    );
+    gestore.registraOsservatore(observer);
+
+    await expect(gestore.prendiInCarico(ID_PRATICA, 'INVIATA')).rejects.toBe(conflitto);
+    await expect(gestore.prendiInCarico(ID_PRATICA, 'INVIATA')).rejects.toThrow('Errore 500');
+
+    expect(observer.aggiorna).toHaveBeenCalledTimes(2);
+    expect(observer.aggiorna).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ idPratica: ID_PRATICA, azione: 'PRESA_IN_CARICO', esito: 'ERRORE' }),
+    );
+    expect(observer.aggiorna).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ idPratica: ID_PRATICA, azione: 'PRESA_IN_CARICO', esito: 'ERRORE' }),
+    );
+  });
+
+  it('invocaEdgeFunctionPost converte in ErrorePresaInCarico leggibile anche 403/MFA, 404 e 500 ERRORE_AUDIT_O_PERSISTENZA', async () => {
+    const casi = [
+      { status: 403, codice: 'MFA_RICHIESTA', messaggio: 'Autenticazione a due fattori (MFA) obbligatoria.' },
+      { status: 404, codice: 'PRATICA_NON_TROVATA', messaggio: 'Pratica non trovata.' },
+      { status: 409, codice: 'PRATICA_SOLA_LETTURA', messaggio: 'Pratica archiviata in sola lettura.' },
+      { status: 500, codice: 'ERRORE_AUDIT_O_PERSISTENZA', messaggio: 'Impossibile completare la presa in carico auditata.' },
+    ] as const;
+
+    for (const caso of casi) {
+      const invoke = vi.fn().mockResolvedValue({
+        data: null,
+        error: {
+          message: 'Edge Function returned a non-2xx status code',
+          context: new Response(JSON.stringify({ codice: caso.codice, messaggio: caso.messaggio }), {
+            status: caso.status,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        },
+      });
+      vi.mocked(getSupabaseClient).mockReturnValue({ functions: { invoke } } as never);
+
+      await expect(
+        invocaEdgeFunctionPost('pratica-prendi-in-carico', { idPratica: ID_PRATICA }),
+      ).rejects.toMatchObject({
+        name: 'ErrorePresaInCarico',
+        codice: caso.codice,
+        message: caso.messaggio,
+        status: caso.status,
+      });
+    }
   });
 });

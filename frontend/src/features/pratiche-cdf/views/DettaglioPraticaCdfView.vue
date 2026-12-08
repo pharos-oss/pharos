@@ -10,16 +10,18 @@ import {
   invocaEdgeFunctionGet,
   type GestorePratiche,
 } from '../services/GestorePratiche';
+import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche';
 import {
   ErroreCrittografiaHsm,
   servizioHsmPredefinito,
 } from '../services/ServizioHSMKeystoreLocale';
 import DialogSbloccoKeystoreCdf from '../components/DialogSbloccoKeystoreCdf.vue';
-import type {
-  IServizioHSM,
-  KeystoreCifratoCdfDto,
-  PraticaDecifrata,
-  StatoPraticaCodice,
+import {
+  ErrorePresaInCarico,
+  type IServizioHSM,
+  type KeystoreCifratoCdfDto,
+  type PraticaDecifrata,
+  type StatoPraticaCodice,
 } from '../types/pratica';
 
 const props = withDefaults(
@@ -48,8 +50,17 @@ const errore = ref<string | null>(null);
 const dialogSbloccoVisibile = ref(false);
 const erroreSblocco = ref<string | null>(null);
 const sbloccoInCorso = ref(false);
+const presaInCaricoInCorso = ref(false);
+const messaggioConferma = ref<string | null>(null);
+const avvisoConflitto = ref<string | null>(null);
+const errorePresaInCarico = ref<string | null>(null);
 /** Versione di chiave da richiedere al keystore quando la pratica usa una chiave storica. */
 const versioneChiaveRichiesta = ref<string | undefined>(undefined);
+
+const CODICI_CONFLITTO_PRESA_IN_CARICO = new Set([
+  'PRATICA_GIA_PRESA_IN_CARICO',
+  'PRATICA_SOLA_LETTURA',
+]);
 
 const CODICI_SBLOCCO_KEYSTORE = new Set([
   'KEYSTORE_NON_SBLOCCATO',
@@ -107,6 +118,58 @@ async function gestisciSbloccoKeystore(passphrase: string): Promise<void> {
   }
 }
 
+async function gestisciPresaInCarico(): Promise<void> {
+  if (!pratica.value || presaInCaricoInCorso.value) return;
+
+  presaInCaricoInCorso.value = true;
+  messaggioConferma.value = null;
+  avvisoConflitto.value = null;
+  errorePresaInCarico.value = null;
+
+  try {
+    const esito = await props.gestorePratiche.prendiInCarico(
+      pratica.value.id,
+      pratica.value.statoCorrente,
+    );
+    pratica.value.statoCorrente = esito.statoCorrente;
+    pratica.value.auditId = esito.auditId;
+    pratica.value.cronologiaStati = [
+      ...pratica.value.cronologiaStati,
+      {
+        id: esito.idTransizione,
+        stato: esito.statoCorrente,
+        dataTransizione: esito.dataTransizione,
+      },
+    ];
+    if (nuoveDaPrendereInCarico.value > 0) {
+      nuoveDaPrendereInCarico.value -= 1;
+    }
+    messaggioConferma.value = esito.notificaInviata
+      ? 'Pratica presa in carico con successo. L’utente è stato notificato in forma riservata.'
+      : 'Pratica presa in carico con successo. L’invio della notifica all’utente non è al momento disponibile.';
+  } catch (err) {
+    if (
+      err instanceof ErrorePresaInCarico &&
+      CODICI_CONFLITTO_PRESA_IN_CARICO.has(err.codice)
+    ) {
+      const eraNuova = ottieniStatoPratica(pratica.value.statoCorrente).isNuovaDaPrendereInCarico;
+      avvisoConflitto.value = err.message;
+      await caricaDettaglio();
+      const ancoraNuova = ottieniStatoPratica(pratica.value.statoCorrente).isNuovaDaPrendereInCarico;
+      if (eraNuova && (!ancoraNuova || errore.value !== null) && nuoveDaPrendereInCarico.value > 0) {
+        nuoveDaPrendereInCarico.value -= 1;
+      }
+      return;
+    }
+    errorePresaInCarico.value =
+      err instanceof Error
+        ? err.message
+        : 'Impossibile completare la presa in carico della pratica.';
+  } finally {
+    presaInCaricoInCorso.value = false;
+  }
+}
+
 function formattaDataEstesa(iso: string, conOra = false): string {
   const data = new Date(iso);
   const giorno = new Intl.DateTimeFormat('it-IT', {
@@ -159,6 +222,36 @@ onMounted(caricaDettaglio);
       {{ errore }}
     </Message>
 
+    <Message
+      v-if="messaggioConferma"
+      severity="success"
+      :closable="false"
+      aria-live="polite"
+      data-testid="conferma-presa-in-carico"
+    >
+      {{ messaggioConferma }}
+    </Message>
+
+    <Message
+      v-if="avvisoConflitto"
+      severity="warn"
+      :closable="false"
+      role="alert"
+      data-testid="conflitto-presa-in-carico"
+    >
+      {{ avvisoConflitto }}
+    </Message>
+
+    <Message
+      v-if="errorePresaInCarico"
+      severity="error"
+      :closable="false"
+      role="alert"
+      data-testid="errore-presa-in-carico"
+    >
+      {{ errorePresaInCarico }}
+    </Message>
+
     <div v-if="!servizioHsm.isSbloccato() && !caricamento" class="flex justify-end">
       <Button label="Sblocca chiave HSM/KMS" icon="pi pi-lock" @click="dialogSbloccoVisibile = true" />
     </div>
@@ -192,8 +285,10 @@ onMounted(caricaDettaglio);
             v-if="ottieniStatoPratica(pratica.statoCorrente).isNuovaDaPrendereInCarico"
             label="Prendi in carico"
             icon="pi pi-check"
-            disabled
-            title="Funzionalità disponibile con il relativo requisito (presa in carico)"
+            :loading="presaInCaricoInCorso"
+            :disabled="presaInCaricoInCorso"
+            data-testid="btn-prendi-in-carico"
+            @click="gestisciPresaInCarico"
           />
         </div>
       </header>
