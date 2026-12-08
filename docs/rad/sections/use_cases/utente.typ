@@ -47,7 +47,7 @@ Nella presente sezione sono presentati i diversi casi d’uso del sistema, divis
 
   *FLUSSO DI EVENTI PRINCIPALE / MAIN SCENARIO*
   1. *Utente:* Riceve una notifica di cambio stato in «In attesa di integrazioni», accede alla piattaforma e apre la segnalazione (Rif. SC_U_05).
-  2. *Sistema:* Mostra la richiesta di integrazione inserita dal Consigliere di Fiducia.
+  2. *Sistema:* Mostra la richiesta di integrazione scritta dal Consigliere di Fiducia, che indica quali informazioni o documenti servono (il testo della richiesta è obbligatorio).
   3. *Utente:* Seleziona dal diario gli eventi corrispondenti con i relativi allegati (Rif. SC_U_02), aggiunge un'eventuale breve nota testuale e invia le integrazioni.
   4. *Sistema:* Controlla la validità di eventuali nuovi allegati.
   5. *Sistema:* Cifra i nuovi materiali, li allega alla segnalazione, aggiorna lo stato in «In lavorazione» e invia una notifica al Consigliere di Fiducia.
@@ -59,6 +59,10 @@ Nella presente sezione sono presentati i diversi casi d’uso del sistema, divis
   - 4.a1 *Sistema:* Rileva che un allegato aggiunto non rispetta le dimensioni massime o il formato consentito.
   - 4.a2 *Sistema:* Rifiuta il file mostrando un errore sui limiti ammessi e mantiene gli altri dati inseriti.
   - 4.a3 *Utente:* Allega una versione conforme o rimuove l'allegato e procede nuovamente all'invio.
+
+  *II Scenario/Flusso di eventi Alternativo: Pratica non più in attesa di integrazioni*
+  - 5.a1 *Sistema:* Rileva che la pratica è stata nel frattempo chiusa, archiviata o già integrata e non è più nello stato «In attesa di integrazioni».
+  - 5.a2 *Sistema:* Rifiuta l'invio, non salva le integrazioni e mostra all'Utente un messaggio che spiega il motivo.
 
   #v(0.5em)
 

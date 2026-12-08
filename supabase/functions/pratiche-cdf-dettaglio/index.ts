@@ -54,10 +54,37 @@ export function creaHandlerDettaglioCdf(dipendenze: Partial<DipendenzeEndpointCd
         );
       }
 
+      const elencoIntegrazioni = Array.isArray(integrazioni) ? integrazioni : [];
+
+      // Audit dell'accesso al materiale ricevuto (solo metadati). Sincrono e vincolante come
+      // la consultazione della pratica: se non si riesce a registrare, il materiale non è restituito.
+      if (elencoIntegrazioni.length > 0) {
+        const { data: esitoAudit, error: erroreAudit } = await supabaseAdmin.rpc(
+          'rpc_cdf_registra_consultazione_integrazioni',
+          {
+            p_cdf_id: userId,
+            p_pratica_id: idPratica,
+            p_numero_integrazioni: elencoIntegrazioni.length,
+          },
+        );
+        const negato = (esitoAudit as { esito?: string } | null)?.esito === 'NEGATO';
+        if (erroreAudit || negato) {
+          const status = negato ? 404 : 500;
+          await registraEsito(status);
+          return rispostaErroreJson(
+            status,
+            negato ? 'PRATICA_NON_TROVATA' : 'ERRORE_AUDIT_O_PERSISTENZA',
+            negato
+              ? 'Pratica non trovata o non accessibile.'
+              : 'Impossibile completare la consultazione auditata della pratica.',
+          );
+        }
+      }
+
       await registraEsito(200);
       return rispostaOkJson({
         ...(data as Record<string, unknown>),
-        integrazioni: Array.isArray(integrazioni) ? integrazioni : [],
+        integrazioni: elencoIntegrazioni,
       });
     },
     dipendenze,

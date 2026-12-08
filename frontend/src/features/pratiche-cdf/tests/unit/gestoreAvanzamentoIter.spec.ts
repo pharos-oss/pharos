@@ -65,14 +65,24 @@ describe('GestoreAvanzamentoIter (RF_GCDF_04)', () => {
 
   it('TC-UNIT-558 con il solo cambio di stato non invia nota e non usa la chiave', async () => {
     const { gestore, invocaPost, unwrapDekPratica } = await crea(async () => risposta({ idNota: null }));
-    const esito = await gestore.aggiorna(pratica(), { nuovoStato: 'IN_ATTESA_INTEGRAZIONI' });
+    const esito = await gestore.aggiorna(pratica(), { nuovoStato: 'IN_LAVORAZIONE' });
 
     expect((invocaPost as ReturnType<typeof vi.fn>).mock.calls[0][1]).toEqual({
       idPratica: 'p-1',
-      nuovoStato: 'IN_ATTESA_INTEGRAZIONI',
+      nuovoStato: 'IN_LAVORAZIONE',
     });
     expect(unwrapDekPratica).not.toHaveBeenCalled();
     expect(esito.nota).toBeNull();
+  });
+
+  it('TC-UNIT-609 la richiesta di integrazioni senza nota o con nota riservata è rifiutata senza rete', async () => {
+    const { gestore, invocaPost } = await crea();
+    for (const nota of [undefined, { testo: 'Serve la copia dei messaggi', visibileUtente: false }]) {
+      await expect(
+        gestore.aggiorna(pratica(), { nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota }),
+      ).rejects.toMatchObject({ codice: 'NOTA_NON_VALIDA' });
+    }
+    expect(invocaPost).not.toHaveBeenCalled();
   });
 
   it('TC-UNIT-559 con la sola nota riservata non invia lo stato', async () => {

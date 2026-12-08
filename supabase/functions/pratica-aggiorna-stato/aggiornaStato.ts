@@ -11,6 +11,9 @@ export const MAX_LUNGHEZZA_PAYLOAD_NOTA = 16_384;
 /** IV AES-GCM a 96 bit codificato in base64. */
 export const LUNGHEZZA_IV_BASE64 = 16;
 
+export const ERRORE_RICHIESTA_INTEGRAZIONI_SENZA_NOTA =
+  'Per richiedere integrazioni indica cosa serve all’utente con una nota visibile all’utente.';
+
 export const STATI_SELEZIONABILI = ['IN_LAVORAZIONE', 'IN_ATTESA_INTEGRAZIONI'] as const;
 export type StatoSelezionabile = (typeof STATI_SELEZIONABILI)[number];
 export type StatoPraticaServer =
@@ -184,6 +187,11 @@ export function validaRichiestaAggiornamento(body: unknown): EsitoValidazione {
     return { valido: false, errore: 'Indicare un nuovo stato, una nota o entrambi.' };
   }
 
+  // RF_GCDF_05: la richiesta di integrazioni deve dire all'utente cosa serve
+  if (nuovoStato === 'IN_ATTESA_INTEGRAZIONI' && (nota === null || !nota.visibileUtente)) {
+    return { valido: false, errore: ERRORE_RICHIESTA_INTEGRAZIONI_SENZA_NOTA };
+  }
+
   return { valido: true, richiesta: { idPratica: record.idPratica.trim(), nuovoStato, nota } };
 }
 
@@ -232,6 +240,7 @@ async function notificaUtente(
       if (inviata) return true;
     } catch {
       // Passa al ripiego in-app: la transizione è già confermata.
+      registraErroreNotifica('notifica-invia-cieca', risultato);
     }
   }
 
@@ -246,8 +255,22 @@ async function notificaUtente(
       chiaveDeduplica: `${idEvento}:${risultato.owner_id}:${tipo}`,
     });
   } catch {
+    registraErroreNotifica('notifica-in-app', risultato);
     return false;
   }
+}
+
+/** Traccia nel log tecnico il mancato avviso: solo identificativi, mai testi o contenuti. */
+function registraErroreNotifica(canale: string, risultato: RisultatoRpcAggiornamentoSuccesso): void {
+  console.error(
+    JSON.stringify({
+      evento: 'ERRORE_NOTIFICA_AVANZAMENTO',
+      canale,
+      idPratica: risultato.id_pratica,
+      idTransizione: risultato.id_transizione,
+      idNota: risultato.id_nota,
+    }),
+  );
 }
 
 function mappaErroreRpc(error: ErroreRpcPostgres): { status: number; codice: string; messaggio: string } {

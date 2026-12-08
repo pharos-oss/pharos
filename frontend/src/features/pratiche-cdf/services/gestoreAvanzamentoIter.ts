@@ -143,6 +143,12 @@ export class GestoreAvanzamentoIter {
     if (nuovoStato && !statiSuccessiviSelezionabili(pratica.statoCorrente).includes(nuovoStato)) {
       throw errore('TRANSIZIONE_NON_AMMESSA', 'Transizione di stato non ammessa dallo stato attuale.');
     }
+    if (nuovoStato === 'IN_ATTESA_INTEGRAZIONI' && (!nota || !nota.visibileUtente || !nota.testo.trim())) {
+      throw errore(
+        'NOTA_NON_VALIDA',
+        'Per richiedere integrazioni indica cosa serve all’utente con una nota visibile all’utente.',
+      );
+    }
     if (nota) {
       const esito = validaTestoNota(nota.testo);
       if (esito !== 'OK' || !puoAggiungereNota(pratica.statoCorrente)) {

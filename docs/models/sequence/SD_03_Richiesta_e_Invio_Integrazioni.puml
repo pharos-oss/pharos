@@ -34,7 +34,7 @@ entity ":EventoDiario" as eventoDiario
 
 == Fase 1: Il CDF richiede integrazioni (RF_GCDF_05) ==
 
-cdf -> intCDF : Richiede integrazioni\n(es. "Inviare email settembre")
+cdf -> intCDF : Sceglie "In attesa integrazioni"\ne scrive cosa serve\n(es. "Inviare email settembre")
 activate intCDF
 
 intCDF -> gestPrat : aggiornaStato(idPratica,\n"In attesa", testoNota)
@@ -45,7 +45,10 @@ activate pratica
 pratica --> gestPrat : Dettagli (incluso stato attuale)
 deactivate pratica
 
-alt Pratica modificabile (Flusso principale)
+alt Richiesta senza testo (flusso alternativo)
+    gestPrat --> intCDF : Rifiuta: serve una nota\nvisibile all'utente
+    intCDF --> cdf : Mostra errore:\nindicare cosa serve all'utente
+else Pratica modificabile (Flusso principale)
     gestPrat -> pratica : impostaStato(\n"In attesa di integrazioni",\ntestoNota)
     activate pratica
     
@@ -57,7 +60,7 @@ alt Pratica modificabile (Flusso principale)
     pratica -> segnalazione : impostaStato(\n"In attesa di integrazioni",\ntestoNota)
     activate segnalazione
     
-    segnalazione -> notifica : create(tipo="Stato",\nmessaggio=testoNota)
+    segnalazione -> notifica : create(tipo="Integrazioni richieste",\nmessaggio generico, senza testoNota)
     activate notifica
     notifica --> segnalazione : Notifica registrata
     deactivate notifica
@@ -78,9 +81,9 @@ alt Pratica modificabile (Flusso principale)
     intCDF --> cdf : Mostra pratica\n"In attesa di integrazioni"
     deactivate intCDF
     
-else Pratica archiviata (flusso alternativo)
+else Pratica chiusa o archiviata (flusso alternativo)
     gestPrat --> intCDF : Pratica non modificabile
-    intCDF --> cdf : Mostra errore:\npratica archiviata
+    intCDF --> cdf : Mostra errore:\npratica in sola lettura
 end
 
 == Fase 2: L'Utente risponde con integrazioni (UC_01, SC_U_03) ==
@@ -96,10 +99,10 @@ activate segnalazione
 segnalazione --> gestSegn : Stato e dati segnalazione
 deactivate segnalazione
 
-gestSegn -> notifica : ottieniMessaggio()
-activate notifica
-notifica --> gestSegn : Testo richiesta del CDF
-deactivate notifica
+gestSegn -> notaCDF : ottieniNoteVisibili(idPratica)
+activate notaCDF
+notaCDF --> gestSegn : Testo richiesta del CDF
+deactivate notaCDF
 
 gestSegn --> intUtente : Restituisce richiesta
 deactivate gestSegn
@@ -133,6 +136,10 @@ deactivate gestDiario
 intUtente -> gestSegn : aggiornaSegnalazione(\nidSegnalazione, integrazioni,\nallegati)
 activate gestSegn
 
+alt Pratica non più "In attesa" (chiusa, archiviata o già integrata)
+    gestSegn --> intUtente : Rifiuta l'invio con messaggio
+    intUtente --> utente : Mostra errore:\nintegrazioni non più accettate
+else Pratica "In attesa di integrazioni"
 gestSegn -> segnalazione : aggiungiIntegrazioni(\nintegrazioni, allegati)
 activate segnalazione
 segnalazione --> gestSegn : Integrazioni associate\nalla segnalazione
@@ -170,6 +177,7 @@ gestSegn --> intUtente : Operazione completata
 deactivate gestSegn
 
 intUtente --> utente : Mostra avviso\n"Integrazioni inviate\ncon successo"
+end
 deactivate intUtente
 
 @enduml

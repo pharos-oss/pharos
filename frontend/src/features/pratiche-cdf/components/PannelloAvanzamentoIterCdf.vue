@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
 import Message from 'primevue/message';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   MAX_CARATTERI_NOTA,
   isPraticaModificabile,
@@ -41,12 +41,20 @@ const statiSuccessivi = computed(() => statiSuccessiviSelezionabili(props.pratic
 const note = computed(() => props.pratica.noteCdf ?? []);
 const conteggio = computed(() => testoNota.value.length);
 const notaTroppoLunga = computed(() => testoNota.value.trim().length > MAX_CARATTERI_NOTA);
+const richiedeIntegrazioni = computed(() => statoScelto.value === 'IN_ATTESA_INTEGRAZIONI');
+const mancaRichiesta = computed(() => richiedeIntegrazioni.value && testoNota.value.trim().length === 0);
 const puoSalvare = computed(
   () =>
     !inCorso.value &&
     !notaTroppoLunga.value &&
+    !mancaRichiesta.value &&
     (statoScelto.value !== '' || testoNota.value.trim().length > 0),
 );
+
+// Con la richiesta di integrazioni la nota deve essere letta dall'utente: la visibilità è forzata
+watch(richiedeIntegrazioni, (attiva) => {
+  if (attiva) visibileUtente.value = true;
+});
 
 function formattaData(iso: string): string {
   return new Intl.DateTimeFormat('it-IT', {
@@ -81,7 +89,7 @@ async function salva(): Promise<void> {
     const esito = await props.gestore.aggiorna(props.pratica, {
       nuovoStato: statoScelto.value === '' ? null : (statoScelto.value as StatoSelezionabileCodice),
       nota: testoNota.value.trim()
-        ? { testo: testoNota.value, visibileUtente: visibileUtente.value }
+        ? { testo: testoNota.value, visibileUtente: richiedeIntegrazioni.value || visibileUtente.value }
         : null,
     });
     messaggioConferma.value = messaggioEsito(esito);
@@ -161,13 +169,19 @@ async function salva(): Promise<void> {
       </p>
 
       <div>
-        <label for="testo-nota" class="block text-sm font-semibold text-slate-800">Nota o appuntamento</label>
+        <label for="testo-nota" class="block text-sm font-semibold text-slate-800">
+          {{ richiedeIntegrazioni ? 'Cosa serve all’utente (obbligatorio)' : 'Nota o appuntamento' }}
+        </label>
         <textarea
           id="testo-nota"
           v-model="testoNota"
           rows="4"
           class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6d5bb0]"
-          placeholder="Es. Colloquio conoscitivo fissato per il 20/11 alle ore 10:00"
+          :placeholder="
+            richiedeIntegrazioni
+              ? 'Es. Serve una copia dei messaggi ricevuti dopo il 10/11 e il nome di eventuali testimoni'
+              : 'Es. Colloquio conoscitivo fissato per il 20/11 alle ore 10:00'
+          "
           aria-describedby="aiuto-nota"
           data-testid="testo-nota"
         />
@@ -177,18 +191,29 @@ async function salva(): Promise<void> {
             {{ conteggio }}/{{ MAX_CARATTERI_NOTA }}
           </span>
         </p>
+        <p v-if="mancaRichiesta" role="alert" class="mt-1 text-sm text-[#b3261e]" data-testid="errore-richiesta-integrazioni">
+          Indica quali informazioni o documenti servono: l’utente li leggerà aprendo la segnalazione.
+        </p>
         <p v-if="notaTroppoLunga" role="alert" class="mt-1 text-sm text-[#b3261e]">
           La nota supera la lunghezza massima consentita.
         </p>
       </div>
 
       <div class="flex items-start gap-2">
-        <input id="nota-visibile" v-model="visibileUtente" type="checkbox" class="mt-1 h-4 w-4" data-testid="nota-visibile" />
+        <input
+          id="nota-visibile"
+          v-model="visibileUtente"
+          type="checkbox"
+          class="mt-1 h-4 w-4"
+          :disabled="richiedeIntegrazioni"
+          data-testid="nota-visibile"
+        />
         <label for="nota-visibile" class="text-sm text-slate-800">
           Visibile all’utente
           <span class="block text-xs text-slate-600">
-            Se disattivata, la nota resta riservata e solo tu puoi leggerla. Le note visibili generano un avviso
-            generico all’utente.
+            <template v-if="richiedeIntegrazioni">La richiesta di integrazioni è sempre visibile all’utente.</template>
+            <template v-else>Se disattivata, la nota resta riservata e solo tu puoi leggerla. Le note visibili generano un avviso
+            generico all’utente.</template>
           </span>
         </label>
       </div>

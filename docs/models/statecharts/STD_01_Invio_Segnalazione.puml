@@ -55,7 +55,7 @@ PresaInCarico --> InLavorazione : avviaLavorazione / inserisciNotaCDF(), imposta
 PresaInCarico --> Chiusa : chiudiPratica [esito definito] / registraEsito()
 PresaInCarico --> Archiviata : interrompiIter / archiviaPratica()
 
-InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni / impostaStato("In attesa di integrazioni")
+InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni [testo della richiesta presente] / impostaStato("In attesa di integrazioni")
 InLavorazione --> Archiviata : interrompiIter / archiviaPratica()
 InLavorazione --> Chiusa : chiudiPratica [esito definito] / registraEsito()
 

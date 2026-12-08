@@ -9,6 +9,7 @@ import {
   type RigaPraticaRpc,
 } from '../../functions/pratiche-cdf-lista/elenco.ts';
 import { rispostaErroreJson, rispostaOkJson } from '../../functions/_shared/errors.ts';
+import { creaHandlerDettaglioCdf } from '../../functions/pratiche-cdf-dettaglio/index.ts';
 
 const UUID_V4_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -180,4 +181,92 @@ Deno.test('la dashboard CDF mappa i soli metadati non riservati', () => {
     numeroEventiAllegati: 2,
   });
   assertEquals(JSON.stringify(risposta).includes('payload_cifrato'), false);
+});
+
+const ID_PRATICA_DETTAGLIO = '11111111-1111-4111-8111-000000000001';
+const ID_CDF_DETTAGLIO = '20000000-0000-4000-8000-000000000001';
+
+/** Client finto: registra l'ordine delle RPC e risponde con i dati indicati. */
+function creaClientDettaglio(opzioni: {
+  integrazioni: unknown[];
+  erroreAudit?: boolean;
+  esitoAudit?: string;
+}) {
+  const chiamate: { nome: string; args: Record<string, unknown> }[] = [];
+  const client = {
+    rpc: (nome: string, args: Record<string, unknown>) => {
+      chiamate.push({ nome, args });
+      if (nome === 'rpc_cdf_consulta_integrazioni') {
+        return Promise.resolve({ data: opzioni.integrazioni, error: null });
+      }
+      if (nome === 'rpc_cdf_consulta_pratica') {
+        return Promise.resolve({ data: { id: ID_PRATICA_DETTAGLIO }, error: null });
+      }
+      if (nome === 'rpc_cdf_registra_consultazione_integrazioni') {
+        return Promise.resolve(
+          opzioni.erroreAudit
+            ? { data: null, error: { code: 'XX000' } }
+            : { data: { esito: opzioni.esitoAudit ?? 'SUCCESSO', audit_id: 7 }, error: null },
+        );
+      }
+      return Promise.resolve({ data: null, error: { code: 'XX000' } });
+    },
+  };
+  return { client, chiamate };
+}
+
+function richiestaDettaglio(): Request {
+  return new Request(`http://localhost/pratiche-cdf-dettaglio?idPratica=${ID_PRATICA_DETTAGLIO}`, {
+    method: 'GET',
+    headers: { Authorization: 'Bearer fake-jwt' },
+  });
+}
+
+function handlerDettaglio(client: unknown) {
+  return creaHandlerDettaglioCdf({
+    verificaAuth: async () => ({ ok: true, userId: ID_CDF_DETTAGLIO }),
+    creaClientAdmin: () => client as never,
+    registraLog: async () => {},
+  });
+}
+
+Deno.test('dettaglio pratica: l’accesso alle integrazioni è registrato dopo la consultazione auditata', async () => {
+  const { client, chiamate } = creaClientDettaglio({ integrazioni: [{ id: 'i-1' }, { id: 'i-2' }] });
+  const r = await handlerDettaglio(client)(richiestaDettaglio());
+  const corpo = await r.json();
+
+  assertEquals(r.status, 200);
+  assertEquals(corpo.integrazioni.length, 2);
+  assertEquals(chiamate.map((c) => c.nome), [
+    'rpc_cdf_consulta_integrazioni',
+    'rpc_cdf_consulta_pratica',
+    'rpc_cdf_registra_consultazione_integrazioni',
+  ]);
+  assertEquals(chiamate[2].args.p_numero_integrazioni, 2);
+  assertEquals(JSON.stringify(chiamate[2].args).includes('i-1'), false);
+});
+
+Deno.test('dettaglio pratica: senza integrazioni non scrive la voce di audit dedicata', async () => {
+  const { client, chiamate } = creaClientDettaglio({ integrazioni: [] });
+  const r = await handlerDettaglio(client)(richiestaDettaglio());
+  assertEquals(r.status, 200);
+  assertEquals(
+    chiamate.some((c) => c.nome === 'rpc_cdf_registra_consultazione_integrazioni'),
+    false,
+  );
+});
+
+Deno.test('dettaglio pratica: se l’audit delle integrazioni fallisce risponde 500 senza restituire il materiale', async () => {
+  const { client } = creaClientDettaglio({ integrazioni: [{ id: 'i-1' }], erroreAudit: true });
+  const r = await handlerDettaglio(client)(richiestaDettaglio());
+  const corpo = await r.json();
+  assertEquals(r.status, 500);
+  assertEquals(JSON.stringify(corpo).includes('i-1'), false);
+});
+
+Deno.test('dettaglio pratica: audit NEGATO risponde 404 senza restituire il materiale', async () => {
+  const { client } = creaClientDettaglio({ integrazioni: [{ id: 'i-1' }], esitoAudit: 'NEGATO' });
+  const r = await handlerDettaglio(client)(richiestaDettaglio());
+  assertEquals(r.status, 404);
+  assertEquals(JSON.stringify(await r.json()).includes('i-1'), false);
 });

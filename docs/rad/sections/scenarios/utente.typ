@@ -51,6 +51,7 @@ Gli identificativi degli scenari riportano la gestione di appartenenza: Scenario
 
   *Flusso di eventi*:
 
+  + Elena imposta la pratica su «In attesa di integrazioni» e scrive cosa le serve, in una nota visibile a Marco: senza questo testo il sistema non salva la richiesta.
   + Marco riceve una notifica: la sua segnalazione è passata allo stato «In attesa di integrazioni». Accede a Pharos e apre la segnalazione.
   + Il sistema mostra la richiesta della dott.ssa Elena Bianchi: le email ricevute dal responsabile nel mese di settembre.
   + Marco seleziona dal diario due eventi con le email allegate, aggiunge una breve nota e invia le integrazioni.
