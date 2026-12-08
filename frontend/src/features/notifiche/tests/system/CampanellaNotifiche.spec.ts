@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NotificaClient, TrasportoNotifiche } from '../../services/clientNotifiche'
 import type { TrasportoPreferenze } from '../../services/preferenzeNotifiche'
+import { useSessioneStore } from '../../../../core/stores/sessione'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
@@ -59,6 +60,24 @@ describe('CampanellaNotifiche', () => {
     expect(t.segnaLetta).toHaveBeenCalledWith('n1')
     expect(push).toHaveBeenCalledWith('/pratiche/p-1')
     expect(w.find('[data-testid="badge-notifiche"]').exists()).toBe(false)
+  })
+
+  it('per il CDF una notifica porta al dettaglio nella sua area', async () => {
+    const t = trasporti([{ ...NUOVA, tipo: 'NUOVA_SEGNALAZIONE', idPratica: 'p-9' }])
+    useSessioneStore().impostaSessioneUtente({ idUtente: 'cdf-1', ruolo: 'CDF' })
+    const w = mount(CampanellaNotifiche, { props: t })
+    await flushPromises()
+    await w.get('[data-testid="btn-notifiche"]').trigger('click')
+    await w.get('[data-testid="notifica-n1"]').trigger('click')
+    await flushPromises()
+    expect(t.segnaLetta).toHaveBeenCalledWith('n1')
+    expect(push).toHaveBeenCalledWith('/cdf/pratiche/p-9')
+  })
+
+  it('la variante scura usa colori leggibili sull\'intestazione scura', async () => {
+    const w = mount(CampanellaNotifiche, { props: { ...trasporti([]), variante: 'scura' } })
+    await flushPromises()
+    expect(w.get('[data-testid="btn-notifiche"]').classes()).toContain('text-white')
   })
 
   it("permette di attivare le e-mail dal pannello", async () => {

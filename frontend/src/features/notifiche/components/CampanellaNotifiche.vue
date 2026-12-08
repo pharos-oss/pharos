@@ -11,6 +11,8 @@ import { preferenzeSupabase, trasportoSupabase } from '../services/trasportoSupa
 const props = defineProps<{
   trasporto?: TrasportoNotifiche
   trasportoPreferenze?: TrasportoPreferenze
+  /** «scura» per le intestazioni su sfondo scuro (area CDF); di default «chiara». */
+  variante?: 'chiara' | 'scura'
 }>()
 
 const router = useRouter()
@@ -36,6 +38,12 @@ let preferenze: PreferenzeNotifiche | null = null
 let smetti: (() => void) | null = null
 
 const nonLette = computed(() => elenco.value.filter((n) => !n.letta).length)
+
+const classiPulsante = computed(() =>
+  props.variante === 'scura'
+    ? 'border-white/40 text-white hover:bg-white/10'
+    : 'border-slate-300 text-slate-700 hover:bg-slate-100',
+)
 
 function creaTrasporti(): { n: TrasportoNotifiche; p: TrasportoPreferenze } | null {
   if (props.trasporto && props.trasportoPreferenze) return { n: props.trasporto, p: props.trasportoPreferenze }
@@ -75,7 +83,9 @@ async function apri(n: NotificaClient): Promise<void> {
   }
   if (n.idPratica) {
     aperto.value = false
-    await router.push(`/pratiche/${n.idPratica}`)
+    // Il CDF apre il dettaglio nella sua area; l'utente nella propria.
+    const base = sessione.ruolo === 'CDF' ? '/cdf/pratiche' : '/pratiche'
+    await router.push(`${base}/${n.idPratica}`)
   }
 }
 
@@ -101,7 +111,8 @@ function formatta(iso: string): string {
   <div class="relative">
     <button
       type="button"
-      class="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 text-slate-700 hover:bg-slate-100"
+      class="relative inline-flex h-9 w-9 items-center justify-center rounded-full border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7a68b8]"
+      :class="classiPulsante"
       :aria-label="`Notifiche: ${nonLette} da leggere`"
       :aria-expanded="aperto"
       data-testid="btn-notifiche"

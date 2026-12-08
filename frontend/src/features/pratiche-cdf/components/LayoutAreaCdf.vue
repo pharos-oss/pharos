@@ -3,6 +3,7 @@ import logoPharos from '../../../assets/logo-pharos-chiaro.png';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { gestoreAccesso } from '../../../core/composizione';
 import { nuoveDaPrendereInCarico } from '../services/contatoreNuovePratiche';
+import CampanellaNotifiche from '../../notifiche/components/CampanellaNotifiche.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -66,20 +67,7 @@ function isAttiva(nomeRoute: string | null, etichetta: string): boolean {
       </div>
 
       <div class="flex items-center gap-5">
-        <span
-          class="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10"
-          role="img"
-          :aria-label="`Notifiche: ${nuoveDaPrendereInCarico} nuove segnalazioni`"
-          data-testid="campanella-notifiche"
-        >
-          <i class="pi pi-bell" aria-hidden="true" />
-          <span
-            v-if="nuoveDaPrendereInCarico > 0"
-            class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold"
-          >
-            {{ nuoveDaPrendereInCarico }}
-          </span>
-        </span>
+        <CampanellaNotifiche variante="scura" />
 
         <div class="flex items-center gap-3">
           <span

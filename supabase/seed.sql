@@ -243,6 +243,27 @@ BEGIN
       SELECT 1 FROM public.storico_transizione
       WHERE pratica_id = '60000000-0000-4000-8000-000000000001'
     );
+
+    -- Avviso «nuova segnalazione» per il CDF di demo, come lo crea rpc_invia_segnalazione:
+    -- dopo il reset la campanella dell'area CDF mostra subito una notifica da aprire.
+    IF to_regclass('public.notifica') IS NOT NULL
+       AND EXISTS (
+         SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'notifica' AND column_name = 'chiave_deduplica'
+       ) THEN
+      INSERT INTO public.notifica (
+        destinatario_ruolo, destinatario_id, tipo, id_pratica, messaggio_generico, chiave_deduplica
+      )
+      VALUES (
+        'CDF',
+        v_cdf_acc_id,
+        'NUOVA_SEGNALAZIONE',
+        '60000000-0000-4000-8000-000000000001',
+        'Avviso di servizio: è presente una nuova segnalazione in area riservata.',
+        '60000000-0000-4000-8000-000000000001:' || v_cdf_acc_id::text || ':NUOVA_SEGNALAZIONE'
+      )
+      ON CONFLICT (chiave_deduplica) DO NOTHING;
+    END IF;
   END IF;
 
   -- Consenso alle e-mail per l'utente di test: senza una riga le notifiche restano solo in-app.
