@@ -3,7 +3,14 @@ import PrimeVue from 'primevue/config';
 import { describe, expect, it, vi } from 'vitest';
 import type { GestorePratiche } from '../../services/GestorePratiche.ts';
 import { ErroreCrittografiaHsm } from '../../services/ServizioHSMKeystoreLocale.ts';
-import type { IServizioHSM, KeystoreCifratoCdfDto, PraticaDecifrata } from '../../types/pratica.ts';
+import { nuoveDaPrendereInCarico } from '../../services/contatoreNuovePratiche.ts';
+import {
+  ErrorePresaInCarico,
+  type IServizioHSM,
+  type KeystoreCifratoCdfDto,
+  type PraticaDecifrata,
+  type RispostaPresaInCaricoDTO,
+} from '../../types/pratica.ts';
 import DettaglioPraticaCdfView from '../../views/DettaglioPraticaCdfView.vue';
 
 // happy-dom non espone WebSocket: si isola il client Supabase reale nei test.
@@ -197,5 +204,100 @@ describe('DettaglioPraticaCdfView: sblocco del keystore (RF_GCDF_01)', () => {
     expect(dialogo.props('errore')).toBe('Passphrase errata o keystore corrotto.');
     expect(dialogo.props('visibile')).toBe(true);
     expect(riprovaDecifratura).not.toHaveBeenCalled();
+  });
+});
+
+describe('DettaglioPraticaCdfView: presa in carico della segnalazione (MU_08 / RF_GCDF_03)', () => {
+  const ESITO_PRESA_IN_CARICO: RispostaPresaInCaricoDTO = {
+    idPratica: 'p-1',
+    codicePratica: '#SGN-2026-0048',
+    statoPrecedente: 'INVIATA',
+    statoCorrente: 'PRESA_IN_CARICO',
+    idTransizione: 'tr-1',
+    auditId: 42,
+    dataTransizione: '2026-12-08T11:00:00.000Z',
+    notificaInviata: true,
+  };
+
+  async function montaPerPresaInCarico(opzioni: {
+    pratica?: PraticaDecifrata;
+    prendiInCarico?: ReturnType<typeof vi.fn>;
+    ottieniDettPratica?: ReturnType<typeof vi.fn>;
+  } = {}) {
+    const pratica = opzioni.pratica ?? creaPratica();
+    const ottieniDettPratica = opzioni.ottieniDettPratica ?? vi.fn().mockResolvedValue(pratica);
+    const prendiInCarico =
+      opzioni.prendiInCarico ?? vi.fn().mockResolvedValue(ESITO_PRESA_IN_CARICO);
+    const gestore = { ottieniDettPratica, prendiInCarico } as unknown as GestorePratiche;
+    const hsm = { isSbloccato: () => true } as unknown as IServizioHSM;
+
+    const wrapper = mount(DettaglioPraticaCdfView, {
+      props: { gestorePratiche: gestore, servizioHsm: hsm },
+      global: { plugins: [PrimeVue] },
+    });
+    await flushPromises();
+    return { wrapper, ottieniDettPratica, prendiInCarico };
+  }
+
+  it('mostra il pulsante "Prendi in carico" abilitato solo per pratiche in stato INVIATA', async () => {
+    const { wrapper: vistaInviata } = await montaPerPresaInCarico({
+      pratica: creaPratica({ statoCorrente: 'INVIATA' }),
+    });
+    const btnInviata = vistaInviata.find('[data-testid="btn-prendi-in-carico"]');
+    expect(btnInviata.exists()).toBe(true);
+    expect(btnInviata.attributes('disabled')).toBeUndefined();
+
+    const { wrapper: vistaPresa } = await montaPerPresaInCarico({
+      pratica: creaPratica({ statoCorrente: 'PRESA_IN_CARICO' }),
+    });
+    expect(vistaPresa.find('[data-testid="btn-prendi-in-carico"]').exists()).toBe(false);
+
+    const { wrapper: vistaArchiviata } = await montaPerPresaInCarico({
+      pratica: creaPratica({ statoCorrente: 'ARCHIVIATA' }),
+    });
+    expect(vistaArchiviata.find('[data-testid="btn-prendi-in-carico"]').exists()).toBe(false);
+  });
+
+  it('al click prende in carico la pratica, aggiorna badge/audit/contatore e mostra conferma', async () => {
+    nuoveDaPrendereInCarico.value = 3;
+    const { wrapper, prendiInCarico } = await montaPerPresaInCarico();
+
+    await wrapper.find('[data-testid="btn-prendi-in-carico"]').trigger('click');
+    await flushPromises();
+
+    expect(prendiInCarico).toHaveBeenCalledWith('p-1', 'INVIATA');
+    expect(wrapper.find('[data-testid="badge-stato-dettaglio"]').text()).toBe('Presa in carico');
+    expect(wrapper.find('[data-testid="btn-prendi-in-carico"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="conferma-presa-in-carico"]').text()).toContain(
+      'Pratica presa in carico con successo',
+    );
+    expect(wrapper.text()).toContain('ID #42');
+    expect(nuoveDaPrendereInCarico.value).toBe(2);
+  });
+
+  it('su conflitto 409 (altro CDF o archiviata) mostra avviso accessibile e ricarica lo stato reale', async () => {
+    const ottieniDettPratica = vi
+      .fn()
+      .mockResolvedValueOnce(creaPratica({ statoCorrente: 'INVIATA' }))
+      .mockResolvedValueOnce(creaPratica({ statoCorrente: 'PRESA_IN_CARICO' }));
+    const prendiInCarico = vi.fn().mockRejectedValue(
+      new ErrorePresaInCarico({
+        codice: 'PRATICA_GIA_PRESA_IN_CARICO',
+        messaggio: 'Operazione non consentita: la pratica risulta già presa in carico.',
+        status: 409,
+      }),
+    );
+
+    const { wrapper } = await montaPerPresaInCarico({ ottieniDettPratica, prendiInCarico });
+
+    await wrapper.find('[data-testid="btn-prendi-in-carico"]').trigger('click');
+    await flushPromises();
+
+    const avviso = wrapper.find('[data-testid="conflitto-presa-in-carico"]');
+    expect(avviso.exists()).toBe(true);
+    expect(avviso.attributes('role')).toBe('alert');
+    expect(avviso.text()).toContain('già presa in carico');
+    expect(ottieniDettPratica).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-testid="badge-stato-dettaglio"]').text()).toBe('Presa in carico');
   });
 });
