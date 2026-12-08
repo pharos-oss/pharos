@@ -275,7 +275,8 @@ describe('DettaglioPraticaCdfView: presa in carico della segnalazione (MU_08 / R
     expect(nuoveDaPrendereInCarico.value).toBe(2);
   });
 
-  it('su conflitto 409 (altro CDF o archiviata) mostra avviso accessibile e ricarica lo stato reale', async () => {
+  it('su conflitto 409 (altro CDF o archiviata) mostra avviso accessibile, allinea il contatore e ricarica lo stato reale', async () => {
+    nuoveDaPrendereInCarico.value = 3;
     const ottieniDettPratica = vi
       .fn()
       .mockResolvedValueOnce(creaPratica({ statoCorrente: 'INVIATA' }))
@@ -299,5 +300,6 @@ describe('DettaglioPraticaCdfView: presa in carico della segnalazione (MU_08 / R
     expect(avviso.text()).toContain('già presa in carico');
     expect(ottieniDettPratica).toHaveBeenCalledTimes(2);
     expect(wrapper.find('[data-testid="badge-stato-dettaglio"]').text()).toBe('Presa in carico');
+    expect(nuoveDaPrendereInCarico.value).toBe(2);
   });
 });

@@ -4,6 +4,7 @@ import { registraLogTecnico } from '../_shared/logTecnico.ts';
 import {
   MESSAGGIO_NOTIFICA_PRESA_IN_CARICO,
   creaHandlerPresaInCarico,
+  risolviSecretKeySupabase,
   type PayloadNotificaTransizione,
   type RisultatoRpcPresaInCarico,
 } from './presaInCarico.ts';
@@ -15,11 +16,8 @@ function creaHandlerSupabase() {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   // `@supabase/server` (`withSupabase({ auth: ["secret"] })` in `notifica-invia-cieca`)
-  // accetta la chiave `sb_secret_...` nell'header `apikey`, non il legacy JWT `service_role`.
-  const secretKey =
-    Deno.env.get('SUPABASE_SECRET_KEY') ??
-    Deno.env.get('SUPABASE_INTERNAL_SECRET_KEY') ??
-    '';
+  // accetta la chiave `sb_secret_...` nell'header `apikey`, risolta da `SUPABASE_SECRET_KEYS` / `SUPABASE_SECRET_KEY`.
+  const secretKey = risolviSecretKeySupabase((chiave) => Deno.env.get(chiave));
   const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },
   });

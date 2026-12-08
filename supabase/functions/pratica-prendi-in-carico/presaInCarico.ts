@@ -80,6 +80,33 @@ export interface DipendenzePresaInCarico {
   registraLog: (status: number) => Promise<void>;
 }
 
+/**
+ * Risolve la secret key (`sb_secret_...`) usata da `@supabase/server` seguendo la stessa
+ * precedenza di `resolveKeys("SUPABASE_SECRET_KEY", "SUPABASE_SECRET_KEYS")`:
+ * Supabase Edge Runtime inietta automaticamente `SUPABASE_SECRET_KEYS` (JSON `{ default: "..." }`)
+ * nei worker isolati filtrando le variabili `SUPABASE_INTERNAL_*`.
+ */
+export function risolviSecretKeySupabase(
+  leggiEnv: (chiave: string) => string | undefined,
+): string {
+  const mappaJson = leggiEnv('SUPABASE_SECRET_KEYS')?.trim();
+  if (mappaJson) {
+    try {
+      const parsed = JSON.parse(mappaJson) as unknown;
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        const record = parsed as Record<string, unknown>;
+        if (typeof record.default === 'string' && record.default.trim().length > 0) {
+          return record.default.trim();
+        }
+      }
+    } catch {
+      // Ignora JSON malformato e prova la forma singolare
+    }
+  }
+
+  return leggiEnv('SUPABASE_SECRET_KEY')?.trim() ?? '';
+}
+
 export function validaRichiestaPresaInCarico(
   body: unknown,
 ): { valido: true; idPratica: string } | { valido: false; errore: string } {

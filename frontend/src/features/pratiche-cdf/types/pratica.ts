@@ -1,4 +1,3 @@
-
 export type StatoPraticaCodice =
   | 'INVIATA'
   | 'PRESA_IN_CARICO'
@@ -130,13 +129,13 @@ export interface IServizioHSM {
 }
 
 export interface RispostaPresaInCaricoDTO {
-  idPratica: string; 
+  idPratica: string;
   codicePratica: string;
   statoPrecedente: 'INVIATA';
   statoCorrente: 'PRESA_IN_CARICO';
   idTransizione: string;
-  auditId: number; 
-  dataTransizione: string; 
+  auditId: number;
+  dataTransizione: string;
   notificaInviata: boolean;
 }
 

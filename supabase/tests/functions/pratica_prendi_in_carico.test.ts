@@ -1,6 +1,7 @@
 import {
   MESSAGGIO_NOTIFICA_PRESA_IN_CARICO,
   creaHandlerPresaInCarico,
+  risolviSecretKeySupabase,
   validaRichiestaPresaInCarico,
   type DipendenzePresaInCarico,
   type ParametriFallbackNotificaDb,
@@ -273,6 +274,22 @@ Deno.test('handler usa fallback in-app DB con chiave di deduplica se notifica-in
     `${ID_TRANSIZIONE}:${ID_UTENTE}:PRESA_IN_CARICO`,
   );
   assertEquals(MESSAGGIO_NOTIFICA_PRESA_IN_CARICO, 'La tua segnalazione è stata presa in carico.');
+});
+
+Deno.test('risolviSecretKeySupabase legge default da SUPABASE_SECRET_KEYS o fallback a SUPABASE_SECRET_KEY', () => {
+  assertEquals(
+    risolviSecretKeySupabase((k) =>
+      k === 'SUPABASE_SECRET_KEYS' ? JSON.stringify({ default: 'sb_secret_json' }) : undefined,
+    ),
+    'sb_secret_json',
+  );
+  assertEquals(
+    risolviSecretKeySupabase((k) =>
+      k === 'SUPABASE_SECRET_KEY' ? 'sb_secret_singola' : '{non-json',
+    ),
+    'sb_secret_singola',
+  );
+  assertEquals(risolviSecretKeySupabase(() => undefined), '');
 });
 
 Deno.test('handler mantiene 200 OK con notificaInviata=false se falliscono entrambi i canali notifica (DPD Observer)', async () => {

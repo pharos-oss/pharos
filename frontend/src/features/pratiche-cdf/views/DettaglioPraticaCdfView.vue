@@ -152,8 +152,13 @@ async function gestisciPresaInCarico(): Promise<void> {
       err instanceof ErrorePresaInCarico &&
       CODICI_CONFLITTO_PRESA_IN_CARICO.has(err.codice)
     ) {
+      const eraNuova = ottieniStatoPratica(pratica.value.statoCorrente).isNuovaDaPrendereInCarico;
       avvisoConflitto.value = err.message;
       await caricaDettaglio();
+      const ancoraNuova = ottieniStatoPratica(pratica.value.statoCorrente).isNuovaDaPrendereInCarico;
+      if (eraNuova && (!ancoraNuova || errore.value !== null) && nuoveDaPrendereInCarico.value > 0) {
+        nuoveDaPrendereInCarico.value -= 1;
+      }
       return;
     }
     errorePresaInCarico.value =
