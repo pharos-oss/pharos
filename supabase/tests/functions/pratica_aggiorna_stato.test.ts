@@ -1,6 +1,7 @@
 import { assertEquals } from '@std/assert';
 import {
   creaHandlerAggiornaStato,
+  ERRORE_RICHIESTA_INTEGRAZIONI_SENZA_NOTA,
   validaRichiestaAggiornamento,
   type CodiceConflittoAvanzamento,
   type DipendenzeAggiornamento,
@@ -73,9 +74,32 @@ function post(body: unknown = { idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIO
 }
 
 Deno.test('validazione accetta solo stato, sola nota o entrambi', () => {
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' }).valido, true);
+  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: NOTA }).valido, true);
+  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIONE' }).valido, true);
   assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nota: NOTA }).valido, true);
   assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIONE', nota: NOTA }).valido, true);
+});
+
+Deno.test('validazione: la richiesta di integrazioni esige una nota visibile all’utente (RF_GCDF_05)', () => {
+  const casi: unknown[] = [
+    { idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' },
+    { idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: null },
+    { idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: { ...NOTA, visibileUtente: false } },
+  ];
+  for (const caso of casi) {
+    const esito = validaRichiestaAggiornamento(caso);
+    assertEquals(esito.valido, false);
+    if (!esito.valido) assertEquals(esito.errore, ERRORE_RICHIESTA_INTEGRAZIONI_SENZA_NOTA);
+  }
+});
+
+Deno.test('handler: richiesta di integrazioni senza nota risponde 400 e non chiama il database', async () => {
+  const { dipendenze, chiamateRpc } = creaMock();
+  const r = await creaHandlerAggiornaStato(dipendenze)(
+    post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' }),
+  );
+  assertEquals(r.status, 400);
+  assertEquals(chiamateRpc.length, 0);
 });
 
 Deno.test('validazione rifiuta richieste incomplete o malformate', () => {
@@ -203,7 +227,7 @@ Deno.test('handler: se notifica-invia-cieca non risponde ripiega sull’avviso i
       throw new Error('timeout');
     },
   });
-  const r = await creaHandlerAggiornaStato(dipendenze)(post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' }));
+  const r = await creaHandlerAggiornaStato(dipendenze)(post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: NOTA }));
   assertEquals((await r.json()).notificaInviata, true);
   assertEquals(notificheInApp[0].tipo, 'INTEGRAZIONI_RICHIESTE');
   assertEquals(notificheInApp[0].chiaveDeduplica, `${ID_TRANSIZIONE}:${ID_UTENTE}:INTEGRAZIONI_RICHIESTE`);

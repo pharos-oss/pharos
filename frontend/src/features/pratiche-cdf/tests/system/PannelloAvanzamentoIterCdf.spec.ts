@@ -82,6 +82,27 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     expect(cerca(wrapper, 'testo-nota').exists()).toBe(true);
   });
 
+  it('TC-UNIT-608 scegliendo «In attesa integrazioni» la nota è obbligatoria e sempre visibile all’utente', async () => {
+    const { wrapper, aggiorna } = monta(pratica('PRESA_IN_CARICO'));
+    await cerca(wrapper, 'nota-visibile').setValue(false);
+    await cerca(wrapper, 'select-stato').setValue('IN_ATTESA_INTEGRAZIONI');
+
+    expect(cerca(wrapper, 'errore-richiesta-integrazioni').exists()).toBe(true);
+    expect(cerca(wrapper, 'btn-salva-avanzamento').attributes('disabled')).toBeDefined();
+    expect(cerca(wrapper, 'nota-visibile').attributes('disabled')).toBeDefined();
+    expect((cerca(wrapper, 'nota-visibile').element as HTMLInputElement).checked).toBe(true);
+
+    await cerca(wrapper, 'testo-nota').setValue('Serve la copia dei messaggi ricevuti');
+    expect(cerca(wrapper, 'errore-richiesta-integrazioni').exists()).toBe(false);
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(aggiorna).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-1' }), {
+      nuovoStato: 'IN_ATTESA_INTEGRAZIONI',
+      nota: { testo: 'Serve la copia dei messaggi ricevuti', visibileUtente: true },
+    });
+  });
+
   it('TC-UNIT-569 salva stato e nota, conferma, svuota il modulo ed emette l’aggiornamento', async () => {
     const { wrapper, aggiorna } = monta(pratica('PRESA_IN_CARICO'));
     await cerca(wrapper, 'select-stato').setValue('IN_LAVORAZIONE');
