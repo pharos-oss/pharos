@@ -3,7 +3,6 @@ import { SubjectOperazioniPratica } from '../domain/PraticaAuditObserver';
 import { etichettaTipologia } from '../domain/etichetteTipologia';
 import { servizioHsmPredefinito } from './ServizioHSMKeystoreLocale';
 import { decifraNoteCdf } from './noteCdf';
-import { ErrorePresaInCarico } from '../types/pratica';
 import { ErroreChiusuraPratica, ErrorePresaInCarico } from '../types/pratica';
 import { ottieniStatoPratica } from '../domain/StatoPraticaState';
 import { richiedeNotaConclusivaObbligatoria } from '../domain/esitoPratica';

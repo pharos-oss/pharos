@@ -196,14 +196,36 @@ function applicaAggiornamento({ risposta, nota }: EsitoAggiornamento): void {
   if (!pratica.value) return;
   pratica.value.statoCorrente = risposta.statoCorrente;
   if (risposta.idTransizione) {
-        pratica.value.cronologiaStati = [
-          ...pratica.value.cronologiaStati,
-        {
-          id: risposta.idTransizione,
-          stato: risposta.statoCorrente,
-          dataTransizione: risposta.dataAggiornamento,
-        },
+    pratica.value.cronologiaStati = [
+      ...pratica.value.cronologiaStati,
+      {
+        id: risposta.idTransizione,
+        stato: risposta.statoCorrente,
+        dataTransizione: risposta.dataAggiornamento,
+      },
     ];
+  }
+  if (nota) {
+    pratica.value.noteCdf = [...(pratica.value.noteCdf ?? []), nota];
+  }
+}
+
+/** Rilegge lo stato reale dopo un conflitto, senza nascondere la pagina né il messaggio mostrato. */
+async function rileggiStato(): Promise<void> {
+  try {
+    pratica.value = await props.gestorePratiche.ottieniDettPratica(
+      pratica.value?.id ?? String(route.params.idPratica ?? ''),
+    );
+  } catch (err) {
+    gestisciErroreCaricamento(err);
+  }
+}
+
+function apriSbloccoKeystore(): void {
+  versioneChiaveRichiesta.value = pratica.value?.keyVersionId;
+  dialogSbloccoVisibile.value = true;
+}
+
 function apriDialogChiusura(): void {
   erroreChiusura.value = null;
   messaggioConferma.value = null;
@@ -240,33 +262,14 @@ async function gestisciConfermaChiusura(payload: {
       notaConclusiva: payload.notaConclusiva.trim() || null,
       dataChiusura: risposta.dataChiusura,
     };
-
-        dataTransizione: risposta.dataAggiornamento,
+    pratica.value.cronologiaStati = [
+      ...pratica.value.cronologiaStati,
+      {
+        id: risposta.idTransizione,
+        stato: risposta.statoCorrente,
+        dataTransizione: risposta.dataChiusura,
       },
     ];
-  }
-  if (nota) {
-    pratica.value.noteCdf = [...(pratica.value.noteCdf ?? []), nota];
-  }
-}
-
-/** Rilegge lo stato reale dopo un conflitto, senza nascondere la pagina né il messaggio mostrato. */
-async function rileggiStato(): Promise<void> {
-  try {
-    pratica.value = await props.gestorePratiche.ottieniDettPratica(
-      pratica.value?.id ?? String(route.params.idPratica ?? ''),
-    );
-  } catch (err) {
-    gestisciErroreCaricamento(err);
-  }
-}
-
-function apriSbloccoKeystore(): void {
-  versioneChiaveRichiesta.value = pratica.value?.keyVersionId;
-  dialogSbloccoVisibile.value = true;
-}
-
-
 
     dialogChiusuraVisibile.value = false;
     messaggioConferma.value = risposta.notificaInviata

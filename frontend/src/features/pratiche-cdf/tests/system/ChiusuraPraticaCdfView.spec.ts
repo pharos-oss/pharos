@@ -33,6 +33,7 @@ function creaPratica(overrides: Partial<PraticaDecifrata> = {}): PraticaDecifrat
     descrizione: 'Descrizione decifrata della segnalazione.',
     eventiAllegati: [],
     allegati: [],
+    integrazioni: [],
     cronologiaStati: [],
     esitoPratica: null,
     ...overrides,

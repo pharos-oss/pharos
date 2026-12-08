@@ -347,7 +347,7 @@ REVOKE ALL ON FUNCTION public.rpc_cdf_chiudi_pratica(UUID, UUID, TEXT, TEXT, TEX
 GRANT EXECUTE ON FUNCTION public.rpc_cdf_chiudi_pratica(UUID, UUID, TEXT, TEXT, TEXT, TEXT)
   TO service_role;
 
--- 5. Estensione rpc_cdf_consulta_pratica: include sola_lettura ed esito_pratica -------
+-- 5. Estensione rpc_cdf_consulta_pratica: include sola_lettura, note_cdf ed esito_pratica
 
 CREATE OR REPLACE FUNCTION public.rpc_cdf_consulta_pratica(
   p_cdf_id UUID,
@@ -361,6 +361,7 @@ AS $$
 DECLARE
   v_pratica RECORD;
   v_storico JSONB;
+  v_note JSONB;
   v_esito JSONB;
   v_audit_id BIGINT;
 BEGIN
@@ -416,6 +417,24 @@ BEGIN
   FROM public.storico_transizione st
   WHERE st.pratica_id = p_pratica_id;
 
+  -- Note del CDF (visibili e riservate) ancora cifrate: la decifratura avviene solo sul client CDF.
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', n.id,
+        'payload_cifrato', n.payload_cifrato,
+        'iv', n.iv,
+        'visibile_utente', n.visibile_utente,
+        'data_inserimento', n.data_inserimento
+      )
+      ORDER BY n.data_inserimento ASC
+    ),
+    '[]'::jsonb
+  )
+  INTO v_note
+  FROM public.nota_cdf n
+  WHERE n.pratica_id = p_pratica_id;
+
   SELECT jsonb_build_object(
     'id', ep.id,
     'esito', ep.esito,
@@ -446,6 +465,7 @@ BEGIN
       'data_invio', v_pratica.data_invio
     ),
     'cronologia_stati', v_storico,
+    'note_cdf', v_note,
     'esito_pratica', v_esito
   );
 END;

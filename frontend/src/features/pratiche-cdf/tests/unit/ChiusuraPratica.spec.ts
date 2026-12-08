@@ -112,6 +112,7 @@ async function preparaAmbienteCrittograficoCdf(): Promise<{
       versione_algoritmo: VERSIONE_ALGORITMO_E2EE_PRATICA,
       data_invio: '2026-12-08T10:00:00.000Z',
     },
+    integrazioni: [],
     cronologia_stati: [],
     esito_pratica: null,
   };

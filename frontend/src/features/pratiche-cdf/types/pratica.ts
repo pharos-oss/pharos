@@ -90,6 +90,7 @@ export interface PraticaCifrataDto {
   }>;
   /** Note del CDF (visibili e riservate) ancora cifrate (RF_GCDF_04). */
   note_cdf?: NotaCdfCifrataDto[];
+  esito_pratica?: EsitoPraticaCifratoDto | null;
 }
 
 export interface NotaCdfCifrataDto {
@@ -106,7 +107,6 @@ export interface NotaCdfDecifrata {
   testo: string | null;
   visibileUtente: boolean;
   dataInserimento: string;
-  esito_pratica?: EsitoPraticaCifratoDto | null;
 }
 
 export interface AllegatoDecifrato {

@@ -35,8 +35,8 @@
   ("20/11/2026", "0.8", "Inserimento dei mockup e dei diagrammi navigazionali", "Francesco Imbriaco, Alessia D'Amico, Carmine Saggese, Leonardo Trotta"),
   ("20/11/2026", "0.9", "Inserimento del glossario", "Gianmarco Raimondi"),
   ("23/11/2026", "1.0", "Revisione finale", "Tutti i TM"),
-  ("08/12/2026", "1.1", "Allineamento STD_01 e SD_02 alla chiusura formale pratica da stati attivi post-presa in carico (RF_GCDF_06 / UC_CDF_02)", "Gianmarco Raimondi, Francesco Imbriaco"),
-  ("10/12/2026", "1.2", "Aggiornamento della tabella degli oggetti e del diagramma navigazionale utente", "Carmine Saggese"),
+  ("10/12/2026", "1.1", "Aggiornamento della tabella degli oggetti e del diagramma navigazionale utente", "Carmine Saggese"),
+  ("11/12/2026", "1.2", "Allineamento STD_01 e SD_02 alla chiusura formale pratica da stati attivi post-presa in carico (RF_GCDF_06 / UC_CDF_02)", "Gianmarco Raimondi, Francesco Imbriaco"),
 )
 
 #show: doc-template.with(
