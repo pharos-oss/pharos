@@ -75,7 +75,7 @@ La tabella seguente documenta le feature selezionate per i test di unità, integ
     [`UC_CDF_02` (`SC_CDF_03`)],
     [`RF_GCDF_06`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`],
     [*Gestione CDF (`MO_GCDF`)*, *Audit Log Immodificabile*: `pratica-chiudi`, `rpc_registra-_voce_audit`, `audit-consulta-log`, `VoceAudit`],
-    [Selezione obbligatoria dell'esito formale (`RISOLTA_INFORMALE`, `AVVIATA_FORMALE`, `NON_PROCEDIBILE`) e della nota conclusiva; attivazione del blocco permanente in sola lettura su `CHIUSA`/`ARCHIVIATA`; scrittura ACID atomica su `VoceAudit` con _hash-chaining_ (`hashPrecedente` → `hashCorrente`), interdizione al `CDF` e consultazione in sola lettura per `AUDIT_AUTORIZZATO`.],
+    [Selezione obbligatoria dell'esito formale (`RISOLTA_PROCEDURA_INFORMALE`, `AVVIATA_PROCEDURA_FORMALE`, `NON_PROCEDIBILE`) e nota conclusiva cifrata E2EE (obbligatoria per `NON_PROCEDIBILE`, facoltativa per gli altri esiti); attivazione del blocco permanente in sola lettura su `CHIUSA`/`ARCHIVIATA`; scrittura ACID atomica su `VoceAudit` con _hash-chaining_ (`hashPrecedente` → `hashCorrente`), interdizione al `CDF` e consultazione in sola lettura per `AUDIT_AUTORIZZATO`.],
     [*`FT_09`* \ (`[F4]`)],
     [*Reportistica Statistica Anonima per il CUG*],
     [`SC_CDF_04` (elevato a perimetro MVP per vincolo GDPR)],

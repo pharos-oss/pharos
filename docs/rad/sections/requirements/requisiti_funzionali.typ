@@ -72,7 +72,7 @@ Di seguito sono elencati i requisiti funzionali del sistema, suddivisi per gesti
     
     [*RF_GCDF_05*], [Richiesta integrazioni], [#block(breakable: false)[Il sistema deve consentire al Consigliere di Fiducia di impostare lo stato su "In attesa di integrazioni" specificando le informazioni o i documenti mancanti all'utente.]], [CDF], [Media], [SC_U_03],
 
-    [*RF_GCDF_06*], [Chiusura formale della pratica], [#block(breakable: false)[Il sistema deve permettere al Consigliere di Fiducia di chiudere formalmente una pratica, indicandone l'esito finale e bloccando ulteriori modifiche bilaterali.]], [CDF], [Elevata], [SC_CDF_03, UC_CDF_2],
+    [*RF_GCDF_06*], [Chiusura formale della pratica], [#block(breakable: false)[Il sistema deve permettere al Consigliere di Fiducia di chiudere formalmente una pratica, indicandone l'esito finale e bloccando ulteriori modifiche bilaterali.]], [CDF], [Elevata], [SC_CDF_03, UC_CDF_02],
     
     [*RF_GCDF_07*], [Gestione assenza temporanea], [#block(breakable: false)[Il sistema deve permettere al Consigliere di Fiducia di impostare un periodo di assenza, attivando un avviso automatico per gli utenti riguardo all'allungamento dei tempi di risposta.]], [CDF], [Bassa], [Aggiuntivo],
     

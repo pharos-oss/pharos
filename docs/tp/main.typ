@@ -27,7 +27,8 @@
 #let revision-history = (
   ("30/11/2026", "0.1", "Stesura sezioni: introduzione, relazioni con altri documenti e panoramica del sistema", "Gianmarco Raimondi, Carmine Saggese, Alessia D'Amico, Francesco Imbriaco"),
   ("03/12/2026", "0.2", "Stesura sezioni: feature da testare e pass/fail criteria", "Gianmarco Raimondi, Leonardo Trotta"),
-  ("03/12/2026", "0.3", "Stesura sezioni: Approccio, Sospensione e rimessa in attività, Test deliverables, Materiale di testing", "Carmine Saggese, Alessia D'Amico")
+  ("03/12/2026", "0.3", "Stesura sezioni: Approccio, Sospensione e rimessa in attività, Test deliverables, Materiale di testing", "Carmine Saggese, Alessia D'Amico"),
+  ("08/12/2026", "0.4", "Allineamento codici esito e regola nota conclusiva in FT_08 (RF_GCDF_06)", "Gianmarco Raimondi, Francesco Imbriaco"),
 
 )
 
