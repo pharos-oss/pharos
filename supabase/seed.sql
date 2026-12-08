@@ -120,24 +120,9 @@ BEGIN
       'dddddddd-dddd-4ddd-8ddd-000000000001',
       v_utente_id,
       true,
-      '{
-        "versione": 1,
-        "versione_algoritmo": "AES-256-GCM-v1",
-        "copiaUtente": {
-          "dek_wrapped": "U0VFRF9ERV9XUkFQUEVEX1VURU5URQ==",
-          "iv": "MTIzNDU2Nzg5MDEy",
-          "salt": "c2FsdC1zZWVkLWRpYXJpby0x",
-          "iterazioni": 600000
-        },
-        "copiaRecovery": {
-          "dek_wrapped": "U0VFRF9ERV9XUkFQUEVEX1JFQ09WRVJZ",
-          "iv": "MjM0NTY3ODkwMTIz"
-        },
-        "creatoIl": "2026-12-06T00:00:00.000Z",
-        "aggiornatoIl": "2026-12-06T00:00:00.000Z"
-      }'::jsonb
+      $bundle${"versione":1,"versione_algoritmo":"AES-256-GCM-v1","copiaUtente":{"dek_wrapped":"W1G2p531CuQhHw10XcE19cjP/1ZflBLgCzIN7v1zSbMUyVk3QWREZ5UYwSPH63pZ","iv":"vw6iAxGZ8xhz4W7A","salt":"GB7mu4tgFbQXYE2W3vVG3w==","iterazioni":600000},"copiaRecovery":{"dek_wrapped":"NwyOIZ18EDuou7AKlQ5r9Ee2tXRTrvGDvfyX2GfJNPWoNb8AsYghCVpRoW8qnjCx","iv":"xpqxHXdizjB5Q0mB"},"creatoIl":"2026-12-06T00:00:00.000Z","aggiornatoIl":"2026-12-06T00:00:00.000Z"}$bundle$::jsonb
     )
-    ON CONFLICT (owner_id) DO NOTHING;
+    ON CONFLICT (owner_id) DO UPDATE SET key_bundle = EXCLUDED.key_bundle;
   END IF;
 
   IF to_regclass('public.evento_diario') IS NOT NULL THEN
