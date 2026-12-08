@@ -1,7 +1,8 @@
-﻿### dotenv ###
+### dotenv ###
 .env
 .env.*
 !.env.example
+!.env.docker.example
 
 ### JetBrains+all ###
 # Covers JetBrains IDEs: IntelliJ, RubyMine, PhpStorm, AppCode, PyCharm, CLion, Android Studio, WebStorm and Rider
