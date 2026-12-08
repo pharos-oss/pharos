@@ -203,7 +203,10 @@
     "sottocartella",
     "Validatore",
     "committati",
-    "mappabile"
+    "mappabile",
+    "wrappato",
+    "unwrappata"
+
   ],
   "ignorePaths": [
     "docs/out/**",

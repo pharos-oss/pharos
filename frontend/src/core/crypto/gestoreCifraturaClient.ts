@@ -106,6 +106,13 @@ export interface RichiestaCifraturaE2EE {
   includiCopiaUtente?: boolean
 }
 
+export interface RichiestaDecifraturaE2EEUtente {
+  payload_cifrato: string // Base64 AES-256-GCM (cifrato con la DEK_Pratica)
+  iv: string // Base64 96 bit
+  dek_cifrata_utente: string // Base64 DEK_Pratica wrappata (AES-GCM) con la DEK_Diario
+  iv_dek_utente: string // Base64 96 bit
+}
+
 export type CodiceErroreCifratura =
   | 'WEB_CRYPTO_NON_DISPONIBILE'
   | 'CHIAVE_NON_DISPONIBILE'
@@ -476,6 +483,48 @@ export class GestoreCifraturaClient {
     } catch (err) {
       throw new ErroreDecifraturaError({
         messaggio: 'Decifratura locale fallita: chiave non corrispondente o dati manomessi.',
+        cause: err,
+      })
+    }
+  }
+
+  /**
+   * Decifra sul client un payload E2EE (es. NotaCDF visibile all'utente) usando la copia
+   * utente della DEK_Pratica: la DEK_Pratica viene unwrappata con la DEK_Diario in RAM
+   * (`extractable = false`) e usata solo per la decifratura, mai esportata né persistita.
+   */
+  async decifraE2EEUtente(richiesta: RichiestaDecifraturaE2EEUtente): Promise<string> {
+    const dekDiario = this.ottieniDekRichiesta()
+    const subtle = getSubtleCrypto()
+    const ivDek = base64ToBytes(richiesta.iv_dek_utente)
+    const iv = base64ToBytes(richiesta.iv)
+
+    if (ivDek.byteLength !== AES_GCM_IV_BYTES || iv.byteLength !== AES_GCM_IV_BYTES) {
+      throw new ErroreCifraturaClient({
+        codice: 'PAYLOAD_NON_VALIDO',
+        messaggio: 'Lunghezza IV non valida (attesi 96 bit).',
+      })
+    }
+
+    try {
+      const dekPratica = await subtle.unwrapKey(
+        'raw',
+        base64ToBytes(richiesta.dek_cifrata_utente),
+        dekDiario,
+        { name: 'AES-GCM', iv: ivDek },
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      )
+      const plaintext = await subtle.decrypt(
+        { name: 'AES-GCM', iv },
+        dekPratica,
+        base64ToBytes(richiesta.payload_cifrato)
+      )
+      return textDecoder.decode(plaintext)
+    } catch (err) {
+      throw new ErroreDecifraturaError({
+        messaggio: 'Decifratura fallita: chiave non corrispondente o dati manomessi.',
         cause: err,
       })
     }
