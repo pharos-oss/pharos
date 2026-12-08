@@ -40,6 +40,18 @@ describe('ClientNotifiche', () => {
     expect(c.elenco).toHaveLength(1)
   })
 
+  it('non perde una notifica arrivata mentre si carica lo storico', async () => {
+    let push: (x: NotificaClient) => void = () => {}
+    const t: TrasportoNotifiche = {
+      sottoscrivi: (cb) => { push = cb; return () => {} },
+      elenca: async () => { push(n('nuova')); return [n('1')] },
+      segnaLetta: async () => {},
+    }
+    const c = new ClientNotifiche(t)
+    await c.avvia()
+    expect(c.elenco.map((x) => x.id)).toEqual(['nuova', '1'])
+  })
+
   it('segna come letta', async () => {
     const c = new ClientNotifiche(finto([n('1')]).t)
     await c.avvia()

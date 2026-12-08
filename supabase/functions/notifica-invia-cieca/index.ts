@@ -1,5 +1,7 @@
 // Edge Function `notifica-invia-cieca` (Gestione Notifiche, #94): chiamata dal backend a ogni cambio di stato.
 // Solo server-to-server (chiave secret): l'utente finale non può crearsi notifiche da solo.
+// Contratto: `idDestinatario` è sempre l'id dell'account (`auth.users.id`), perché `notifica.destinatario_id`
+// referenzia `auth.users`. Per il CDF è `pratica.cdf_id` (account), NON `cdf.id` (profilo, diverso).
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 import nodemailer from "nodemailer";

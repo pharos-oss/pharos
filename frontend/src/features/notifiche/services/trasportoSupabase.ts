@@ -62,7 +62,7 @@ export function preferenzeSupabase(db: SupabaseClient, idUtente: string): Traspo
     async imposta(emailAttiva) {
       const { error } = await db
         .from('preferenze_notifiche')
-        .upsert({ id_utente: idUtente, email_attiva: emailAttiva, aggiornata_il: new Date().toISOString() })
+        .upsert({ id_utente: idUtente, email_attiva: emailAttiva })
       if (error) throw error
     },
   }

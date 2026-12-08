@@ -1,6 +1,6 @@
 // `deno test supabase/tests/functions/`
 // Tracciabilità: RF_GU_07, STD_01; test frame TF_NOT_01…09 e TC-SYS-400…402 del TCS (area «Ricezione notifiche di stato»).
-import { assertEquals } from 'jsr:@std/assert'
+import { assertEquals } from '@std/assert'
 import {
   GestoreNotifiche,
   OGGETTO_EMAIL,

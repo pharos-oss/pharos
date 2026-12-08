@@ -25,6 +25,7 @@ alter table public.errore_notifica enable row level security; -- nessuna policy:
 alter table public.errore_notifica force row level security;
 
 -- La lettura è già coperta da notifica_select_destinatario. Dall'app si può cambiare solo «letta».
+drop policy if exists notifica_update_letta on public.notifica;
 create policy notifica_update_letta on public.notifica
   for update to authenticated
   using (destinatario_id = auth.uid())

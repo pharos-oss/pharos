@@ -37,11 +37,15 @@ export class ClientNotifiche {
 
   async avvia(): Promise<void> {
     this.ferma() // un secondo avvia() non deve lasciare aperto il canale precedente
-    this.#notifiche = await this.#trasporto.elenca()
+    this.#notifiche = []
+    // Prima la sottoscrizione, poi l'elenco: una notifica inserita nell'intervallo non va persa.
     this.#annulla = this.#trasporto.sottoscrivi((n) => {
       if (!this.#notifiche.some((x) => x.id === n.id)) this.#notifiche = [n, ...this.#notifiche]
       this.#notifica()
     })
+    const storico = await this.#trasporto.elenca()
+    const arrivate = this.#notifiche.filter((n) => !storico.some((x) => x.id === n.id))
+    this.#notifiche = [...arrivate, ...storico]
     this.#notifica()
   }
 

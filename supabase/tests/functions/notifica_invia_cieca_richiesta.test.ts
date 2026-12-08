@@ -1,7 +1,7 @@
 // `deno test supabase/tests/functions/`
 // Validazione della richiesta HTTP di `notifica-invia-cieca` (#94, RF_GU_07).
 // L'autenticazione con chiave secret è di `withSupabase` (@supabase/server) e non è provata qui.
-import { assert, assertEquals } from 'jsr:@std/assert'
+import { assert, assertEquals } from '@std/assert'
 import type { Transizione } from '../../functions/_shared/notifiche.ts'
 import { leggiTransizione } from '../../functions/notifica-invia-cieca/richiesta.ts'
 
