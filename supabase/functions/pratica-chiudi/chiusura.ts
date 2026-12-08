@@ -1,10 +1,15 @@
 import type { EsitoAuthCdf } from '../_shared/authGuard.ts';
-import { corsHeaders } from '../_shared/cors.ts';
+import {
+  creaHandlerPostCdf,
+  inviaNotificaConFallback,
+  mappaErroreRpcCdf,
+  type ErroreRpcPostgres,
+} from '../_shared/cdfPostEndpoint.ts';
 import { rispostaErroreJson, rispostaOkJson } from '../_shared/errors.ts';
 import type { StatoPratica } from '../_shared/notifiche.ts';
 import { risolviSecretKeySupabase, UUID_V4_REGEX } from '../pratica-prendi-in-carico/presaInCarico.ts';
 
-export { risolviSecretKeySupabase, UUID_V4_REGEX };
+export { risolviSecretKeySupabase, UUID_V4_REGEX, type ErroreRpcPostgres };
 
 export const MESSAGGIO_NOTIFICA_CHIUSURA = 'La tua segnalazione è stata chiusa.';
 export const VERSIONE_ALGORITMO_ATTESA = 'E2EE-AES256GCM-RSAOAEP-SHA256-v1';
@@ -79,11 +84,6 @@ export interface RispostaChiusuraDto {
   idTransizione: string;
   auditId: number;
   notificaInviata: boolean;
-}
-
-export interface ErroreRpcPostgres {
-  code?: string;
-  message?: string;
 }
 
 export interface ParametriFallbackNotificaChiusuraDb {
@@ -218,73 +218,6 @@ function mappaConflitto(codice: CodiceConflittoChiusura): { status: number; mess
   };
 }
 
-async function gestisciNotificaBestEffort(
-  risultato: RisultatoRpcChiusuraSuccesso,
-  cdfId: string,
-  dipendenze: Pick<DipendenzeChiusuraPratica, 'inviaNotificaCieca' | 'fallbackNotificaDb'>,
-): Promise<boolean> {
-  const payloadNotifica: PayloadNotificaChiusura = {
-    idTransizione: risultato.id_transizione,
-    idPratica: risultato.id_pratica,
-    idUtente: risultato.owner_id,
-    idCdf: cdfId,
-    da: risultato.stato_precedente,
-    a: 'CHIUSA',
-  };
-
-  try {
-    if (await dipendenze.inviaNotificaCieca(payloadNotifica)) {
-      return true;
-    }
-  } catch {
-    // Disaccoppiato (DPD Observer): tenta il fallback in-app senza annullare la chiusura.
-  }
-
-  try {
-    return await dipendenze.fallbackNotificaDb({
-      idUtente: risultato.owner_id,
-      idPratica: risultato.id_pratica,
-      idTransizione: risultato.id_transizione,
-      chiaveDeduplica: `${risultato.id_transizione}:${risultato.owner_id}:CHIUSURA`,
-    });
-  } catch {
-    return false;
-  }
-}
-
-function mappaRispostaErroreRpc(error: ErroreRpcPostgres): {
-  status: number;
-  codice: string;
-  messaggio: string;
-} {
-  if (error.code === 'P0002') {
-    return {
-      status: 404,
-      codice: 'PRATICA_NON_TROVATA',
-      messaggio: 'Pratica non trovata.',
-    };
-  }
-  if (error.code === '42501') {
-    return {
-      status: 403,
-      codice: 'RUOLO_NON_AUTORIZZATO',
-      messaggio: 'Accesso riservato esclusivamente a un Consigliere di Fiducia attivo.',
-    };
-  }
-  if (error.code === '22023') {
-    return {
-      status: 400,
-      codice: 'PAYLOAD_NON_VALIDO',
-      messaggio: 'Parametri di chiusura non validi.',
-    };
-  }
-  return {
-    status: 500,
-    codice: 'ERRORE_AUDIT_O_PERSISTENZA',
-    messaggio: 'Impossibile completare la chiusura auditata della pratica.',
-  };
-}
-
 /**
  * Handler puro e testabile dell'Edge Function `pratica-chiudi`
  * (RF_GCDF_06 / UC_CDF_02 / SC_CDF_03 / STD_01 / ADR-002 §4.5).
@@ -292,41 +225,24 @@ function mappaRispostaErroreRpc(error: ErroreRpcPostgres): {
 export function creaHandlerChiusuraPratica(
   dipendenze: DipendenzeChiusuraPratica,
 ): (req: Request) => Promise<Response> {
-  return async (req: Request): Promise<Response> => {
-    if (req.method === 'OPTIONS') {
-      return new Response('ok', { headers: corsHeaders });
-    }
-
-    try {
-      if (req.method !== 'POST') {
-        await dipendenze.registraLog(405);
-        return rispostaErroreJson(405, 'METODO_NON_CONSENTITO', 'Metodo HTTP non consentito.');
-      }
-
-      const auth = await dipendenze.autenticaCdf(req);
-      if (!auth.ok) {
-        await dipendenze.registraLog(auth.status);
-        return rispostaErroreJson(auth.status, auth.codice, auth.messaggio);
-      }
-
-      let rawBody: unknown;
-      try {
-        rawBody = await req.json();
-      } catch {
-        await dipendenze.registraLog(400);
-        return rispostaErroreJson(400, 'PAYLOAD_NON_VALIDO', 'Corpo JSON malformato.');
-      }
-
+  return creaHandlerPostCdf({
+    autenticaCdf: dipendenze.autenticaCdf,
+    registraLog: dipendenze.registraLog,
+    async gestisci(cdfId, rawBody) {
       const validazione = validaRichiestaChiusura(rawBody);
       if (!validazione.valido) {
         await dipendenze.registraLog(400);
         return rispostaErroreJson(400, validazione.codice, validazione.errore);
       }
 
-      const { data, error } = await dipendenze.eseguiRpcChiusura(auth.userId, validazione.dati);
+      const { data, error } = await dipendenze.eseguiRpcChiusura(cdfId, validazione.dati);
 
       if (error || !data) {
-        const mappato = mappaRispostaErroreRpc(error ?? {});
+        const mappato = mappaErroreRpcCdf(
+          error ?? {},
+          'Impossibile completare la chiusura auditata della pratica.',
+          'Parametri di chiusura non validi.',
+        );
         await dipendenze.registraLog(mappato.status);
         return rispostaErroreJson(mappato.status, mappato.codice, mappato.messaggio);
       }
@@ -337,7 +253,24 @@ export function creaHandlerChiusuraPratica(
         return rispostaErroreJson(conflitto.status, data.codice_conflitto, conflitto.messaggio);
       }
 
-      const notificaInviata = await gestisciNotificaBestEffort(data, auth.userId, dipendenze);
+      const notificaInviata = await inviaNotificaConFallback(
+        dipendenze.inviaNotificaCieca,
+        dipendenze.fallbackNotificaDb,
+        {
+          idTransizione: data.id_transizione,
+          idPratica: data.id_pratica,
+          idUtente: data.owner_id,
+          idCdf: cdfId,
+          da: data.stato_precedente,
+          a: 'CHIUSA',
+        },
+        {
+          idUtente: data.owner_id,
+          idPratica: data.id_pratica,
+          idTransizione: data.id_transizione,
+          chiaveDeduplica: `${data.id_transizione}:${data.owner_id}:CHIUSURA`,
+        },
+      );
 
       // `owner_id` non viene mai restituito al client CDF (separazione identità — ADR-002)
       const dto: RispostaChiusuraDto = {
@@ -356,9 +289,6 @@ export function creaHandlerChiusuraPratica(
 
       await dipendenze.registraLog(200);
       return rispostaOkJson(dto, 200);
-    } catch {
-      await dipendenze.registraLog(500);
-      return rispostaErroreJson(500, 'ERRORE_INTERNO', 'Errore imprevisto del servizio.');
-    }
-  };
+    },
+  });
 }
