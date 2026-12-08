@@ -240,6 +240,7 @@ async function notificaUtente(
       if (inviata) return true;
     } catch {
       // Passa al ripiego in-app: la transizione è già confermata.
+      registraErroreNotifica('notifica-invia-cieca', risultato);
     }
   }
 
@@ -254,8 +255,22 @@ async function notificaUtente(
       chiaveDeduplica: `${idEvento}:${risultato.owner_id}:${tipo}`,
     });
   } catch {
+    registraErroreNotifica('notifica-in-app', risultato);
     return false;
   }
+}
+
+/** Traccia nel log tecnico il mancato avviso: solo identificativi, mai testi o contenuti. */
+function registraErroreNotifica(canale: string, risultato: RisultatoRpcAggiornamentoSuccesso): void {
+  console.error(
+    JSON.stringify({
+      evento: 'ERRORE_NOTIFICA_AVANZAMENTO',
+      canale,
+      idPratica: risultato.id_pratica,
+      idTransizione: risultato.id_transizione,
+      idNota: risultato.id_nota,
+    }),
+  );
 }
 
 function mappaErroreRpc(error: ErroreRpcPostgres): { status: number; codice: string; messaggio: string } {

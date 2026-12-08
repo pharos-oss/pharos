@@ -1,7 +1,7 @@
 -- RF_GU_08 / UC_01: invio E2EE atomico, autorizzato e con storicizzazione/notifica CDF.
 BEGIN;
 
-SELECT plan(21);
+SELECT plan(29);
 
 SELECT is(
   (SELECT proconfig FROM pg_proc WHERE proname = 'rpc_utente_invia_integrazione'),
@@ -289,6 +289,106 @@ SELECT ok(
     'aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff02.enc'
   ),
   'Un account non assegnato alla pratica non può leggere l’allegato'
+);
+
+-- Audit dell'accesso del CDF al materiale ricevuto (RF_GCDF_05) -------------------------------
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token
+)
+VALUES
+  ('00000000-0000-4000-8000-000000000000',
+   'bbbbbbbb-bbbb-4bbb-8bbb-000000000502', 'authenticated', 'authenticated',
+   'integrazione.altro.cdf@unisa.it', 'hash', now(),
+   '{"ruolo":"CDF"}', '{}', now(), now(), '', '', '', '')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.cdf (account_id, attivo)
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-000000000502', true)
+ON CONFLICT (account_id) DO NOTHING;
+
+SELECT is(
+  public.rpc_cdf_registra_consultazione_integrazioni(
+    'bbbbbbbb-bbbb-4bbb-8bbb-000000000501',
+    'dddddddd-dddd-4ddd-8ddd-000000000501',
+    1
+  ) ->> 'esito',
+  'SUCCESSO',
+  'Il CDF assegnato registra la consultazione delle integrazioni'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.voce_audit
+   WHERE azione = 'CONSULTAZIONE_INTEGRAZIONI' AND esito = 'SUCCESSO'
+     AND pratica_id = 'dddddddd-dddd-4ddd-8ddd-000000000501'
+     AND attore_id = 'bbbbbbbb-bbbb-4bbb-8bbb-000000000501'
+     AND (metadati ->> 'numero_integrazioni')::int = 1),
+  1,
+  'La consultazione è nell’Audit Log con esito SUCCESSO e numero di integrazioni'
+);
+
+SELECT ok(
+  NOT EXISTS (
+    SELECT 1 FROM public.voce_audit
+    WHERE azione = 'CONSULTAZIONE_INTEGRAZIONI'
+      AND metadati::text LIKE '%Y2lwaGVydGV4dA%'
+  ),
+  'L’audit della consultazione contiene solo metadati e mai il contenuto cifrato'
+);
+
+SELECT is(
+  public.rpc_cdf_registra_consultazione_integrazioni(
+    'bbbbbbbb-bbbb-4bbb-8bbb-000000000502',
+    'dddddddd-dddd-4ddd-8ddd-000000000501',
+    1
+  ) ->> 'esito',
+  'NEGATO',
+  'Un CDF a cui la pratica non è assegnata riceve esito NEGATO'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.voce_audit
+   WHERE azione = 'CONSULTAZIONE_INTEGRAZIONI' AND esito = 'NEGATO'
+     AND pratica_id = 'dddddddd-dddd-4ddd-8ddd-000000000501'
+     AND attore_id = 'bbbbbbbb-bbbb-4bbb-8bbb-000000000502'),
+  1,
+  'Il tentativo su una pratica non assegnata è tracciato con esito NEGATO'
+);
+
+SELECT throws_ok(
+  $$
+  SELECT public.rpc_cdf_registra_consultazione_integrazioni(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501',
+    'dddddddd-dddd-4ddd-8ddd-000000000501',
+    1
+  );
+  $$,
+  '42501',
+  NULL,
+  'Un account UTENTE non può registrare consultazioni come CDF'
+);
+
+SELECT throws_ok(
+  $$
+  SELECT public.rpc_cdf_registra_consultazione_integrazioni(
+    'bbbbbbbb-bbbb-4bbb-8bbb-000000000501',
+    'dddddddd-dddd-4ddd-8ddd-000000000501',
+    0
+  );
+  $$,
+  '22023',
+  NULL,
+  'Un numero di integrazioni non valido è rifiutato'
+);
+
+SELECT ok(
+  NOT has_function_privilege(
+    'authenticated',
+    'public.rpc_cdf_registra_consultazione_integrazioni(uuid,uuid,integer)',
+    'EXECUTE'
+  ),
+  'authenticated non può invocare direttamente la RPC di audit'
 );
 
 SELECT * FROM finish();

@@ -246,6 +246,44 @@ Deno.test('handler mantiene 200 con notificaInviata=false se falliscono entrambi
   assertEquals((await r.json()).notificaInviata, false);
 });
 
+Deno.test('handler: con entrambi i canali in errore risponde 200, lascia la pratica in attesa e registra l’errore senza testi', async () => {
+  const errori: string[] = [];
+  const originale = console.error;
+  console.error = (...args: unknown[]) => {
+    errori.push(args.map(String).join(' '));
+  };
+  try {
+    const { dipendenze, log } = creaMock({
+      eseguiRpcAggiornamento: async () => ({
+        data: successo({ stato_corrente: 'IN_ATTESA_INTEGRAZIONI' }),
+        error: null,
+      }),
+      inviaNotificaCieca: async () => {
+        throw new Error('smtp giù');
+      },
+      salvaNotificaInApp: async () => {
+        throw new Error('db giù');
+      },
+    });
+    const r = await creaHandlerAggiornaStato(dipendenze)(
+      post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: NOTA }),
+    );
+    const corpo = await r.json();
+    assertEquals(r.status, 200);
+    assertEquals(corpo.statoCorrente, 'IN_ATTESA_INTEGRAZIONI');
+    assertEquals(corpo.notificaInviata, false);
+    assertEquals(log, [200]);
+  } finally {
+    console.error = originale;
+  }
+  assertEquals(errori.length, 2);
+  for (const riga of errori) {
+    assertEquals(riga.includes('ERRORE_NOTIFICA_AVANZAMENTO'), true);
+    assertEquals(riga.includes(ID_PRATICA), true);
+    assertEquals(riga.includes(NOTA.payloadCifrato), false);
+  }
+});
+
 Deno.test('handler: sola nota visibile genera un avviso in-app generico, senza usare notifica-invia-cieca', async () => {
   const { dipendenze, notificheCieche, notificheInApp } = creaMock({
     eseguiRpcAggiornamento: async () => ({

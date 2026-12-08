@@ -37,6 +37,7 @@
   ("23/11/2026", "1.0", "Revisione finale", "Tutti i TM"),
   ("10/12/2026", "1.1", "Aggiornamento della tabella degli oggetti e del diagramma navigazionale utente", "Carmine Saggese"),
   ("11/12/2026", "1.2", "Allineamento STD_01 e SD_02 alla chiusura formale pratica da stati attivi post-presa in carico (RF_GCDF_06 / UC_CDF_02)", "Gianmarco Raimondi, Francesco Imbriaco"),
+  ("12/12/2026", "1.3", "Richiesta di integrazioni con testo obbligatorio visibile all'utente (RF_GCDF_05): aggiornati SC_U_03, UC_01, STD_01 e SD_03", "Francesco Imbriaco"),
 )
 
 #show: doc-template.with(
