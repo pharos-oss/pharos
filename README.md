@@ -57,6 +57,8 @@ Una volta completato il setup, questi saranno i comandi utilizzabili:
 | `just watch <nome_doc>` | Avvia la compilazione con live-reload a ogni salvataggio. | `just watch sdd` |
 | `just lint` | Forza l'esecuzione manuale dei controlli di qualità sui file. | `just lint` |
 | `just clean` | Svuota la cartella di output, eliminando i PDF generati. | `just clean` |
+| `just docker-up` | Avvia l'intero stack Docker (Supabase + Frontend PWA) e mostra gli URL pronti. | `just docker-up` |
+| `just docker-down` | Ferma tutti i container dello stack Docker. | `just docker-down` |
 | `just` | Mostra a schermo la lista di tutti i comandi disponibili. | `just` |
 
 ---
