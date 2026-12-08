@@ -1,7 +1,9 @@
 import {
+  MESSAGGIO_NOTIFICA_PRESA_IN_CARICO,
   creaHandlerPresaInCarico,
   validaRichiestaPresaInCarico,
   type DipendenzePresaInCarico,
+  type ParametriFallbackNotificaDb,
   type PayloadNotificaTransizione,
   type RisultatoRpcPresaInCaricoSuccesso,
 } from '../../functions/pratica-prendi-in-carico/presaInCarico.ts';
@@ -39,11 +41,11 @@ function creaDipendenzeMock(
   dipendenze: DipendenzePresaInCarico;
   logStatus: number[];
   notificheInviate: PayloadNotificaTransizione[];
-  fallbackChiamati: string[];
+  fallbackChiamati: ParametriFallbackNotificaDb[];
 } {
   const logStatus: number[] = [];
   const notificheInviate: PayloadNotificaTransizione[] = [];
-  const fallbackChiamati: string[] = [];
+  const fallbackChiamati: ParametriFallbackNotificaDb[] = [];
 
   const dipendenze: DipendenzePresaInCarico = {
     autenticaCdf: async () => ({ ok: true, userId: ID_CDF }),
@@ -52,8 +54,8 @@ function creaDipendenzeMock(
       notificheInviate.push(payload);
       return true;
     },
-    fallbackNotificaDb: async ({ idUtente }) => {
-      fallbackChiamati.push(idUtente);
+    fallbackNotificaDb: async (parametri) => {
+      fallbackChiamati.push(parametri);
       return true;
     },
     registraLog: async (status) => {
@@ -251,7 +253,7 @@ Deno.test('handler completa la presa in carico, invia notifica cieca e non espon
   assertEquals(fallbackChiamati.length, 0);
 });
 
-Deno.test('handler usa fallback in-app DB se notifica-invia-cieca non è raggiungibile', async () => {
+Deno.test('handler usa fallback in-app DB con chiave di deduplica se notifica-invia-cieca non è raggiungibile', async () => {
   const { dipendenze, fallbackChiamati } = creaDipendenzeMock({
     inviaNotificaCieca: async () => {
       throw new Error('Funzione non disponibile');
@@ -263,7 +265,14 @@ Deno.test('handler usa fallback in-app DB se notifica-invia-cieca non è raggiun
   const json = await res.json();
   assertEquals(json.notificaInviata, true);
   assertEquals(fallbackChiamati.length, 1);
-  assertEquals(fallbackChiamati[0], ID_UTENTE);
+  assertEquals(fallbackChiamati[0].idUtente, ID_UTENTE);
+  assertEquals(fallbackChiamati[0].idPratica, ID_PRATICA);
+  assertEquals(fallbackChiamati[0].idTransizione, ID_TRANSIZIONE);
+  assertEquals(
+    fallbackChiamati[0].chiaveDeduplica,
+    `${ID_TRANSIZIONE}:${ID_UTENTE}:PRESA_IN_CARICO`,
+  );
+  assertEquals(MESSAGGIO_NOTIFICA_PRESA_IN_CARICO, 'La tua segnalazione è stata presa in carico.');
 });
 
 Deno.test('handler mantiene 200 OK con notificaInviata=false se falliscono entrambi i canali notifica (DPD Observer)', async () => {

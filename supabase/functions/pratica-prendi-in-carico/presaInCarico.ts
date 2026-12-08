@@ -6,7 +6,7 @@ export const UUID_V4_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const MESSAGGIO_NOTIFICA_PRESA_IN_CARICO =
-  'Avviso di servizio: la tua segnalazione è stata presa in carico dal Consigliere di Fiducia.';
+  'La tua segnalazione è stata presa in carico.';
 
 export type CodiceConflittoPresaInCarico =
   | 'PRATICA_SOLA_LETTURA'
@@ -62,6 +62,13 @@ export interface ErroreRpcPostgres {
   message?: string;
 }
 
+export interface ParametriFallbackNotificaDb {
+  idUtente: string;
+  idPratica: string;
+  idTransizione: string;
+  chiaveDeduplica: string;
+}
+
 export interface DipendenzePresaInCarico {
   autenticaCdf: (req: Request) => Promise<EsitoAuthCdf>;
   eseguiRpcPresaInCarico: (
@@ -69,7 +76,7 @@ export interface DipendenzePresaInCarico {
     idPratica: string,
   ) => Promise<{ data: RisultatoRpcPresaInCarico | null; error: ErroreRpcPostgres | null }>;
   inviaNotificaCieca: (payload: PayloadNotificaTransizione) => Promise<boolean>;
-  fallbackNotificaDb: (parametri: { idUtente: string }) => Promise<boolean>;
+  fallbackNotificaDb: (parametri: ParametriFallbackNotificaDb) => Promise<boolean>;
   registraLog: (status: number) => Promise<void>;
 }
 
@@ -118,7 +125,12 @@ async function gestisciNotificaBestEffort(
   }
 
   try {
-    return await dipendenze.fallbackNotificaDb({ idUtente: risultato.owner_id });
+    return await dipendenze.fallbackNotificaDb({
+      idUtente: risultato.owner_id,
+      idPratica: risultato.id_pratica,
+      idTransizione: risultato.id_transizione,
+      chiaveDeduplica: `${risultato.id_transizione}:${risultato.owner_id}:PRESA_IN_CARICO`,
+    });
   } catch {
     return false;
   }
