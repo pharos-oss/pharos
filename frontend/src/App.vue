@@ -33,7 +33,7 @@ async function esci(): Promise<void> {
     <RouterView />
   </LayoutAreaCdf>
 
-  <div v-else class="min-h-screen bg-slate-50 text-slate-900">
+  <div v-else class="min-h-screen bg-[#fdeee8] text-[#232f54]">
     <a
       href="#contenuto-principale"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:font-semibold focus:text-slate-900 focus:shadow"
@@ -41,7 +41,7 @@ async function esci(): Promise<void> {
       Vai al contenuto principale
     </a>
 
-    <header class="border-b border-slate-200 bg-white">
+    <header class="border-b border-[#e8e4f5] bg-white">
       <nav
         aria-label="Navigazione principale"
         class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3"
@@ -49,22 +49,22 @@ async function esci(): Promise<void> {
         <div class="flex items-center gap-6">
           <RouterLink
             to="/segnalazioni/nuova"
-            class="text-lg font-bold tracking-tight text-slate-900"
+            class="text-xl font-bold tracking-tight text-[#7a68b8]"
           >
             Pharos
           </RouterLink>
           <RouterLink
             to="/segnalazioni/nuova"
-            class="text-sm font-medium text-slate-700 hover:text-slate-900"
+            class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]"
           >
             Nuova segnalazione
           </RouterLink>
-          <RouterLink to="/diario" class="text-sm font-medium text-slate-700 hover:text-slate-900">
+          <RouterLink to="/diario" class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]">
             Diario delle evidenze
           </RouterLink>
           <RouterLink
             to="/pratiche"
-            class="text-sm font-medium text-slate-700 hover:text-slate-900"
+            class="text-sm font-medium text-slate-700 hover:text-[#5d4ea0]"
           >
             Stato pratiche
           </RouterLink>

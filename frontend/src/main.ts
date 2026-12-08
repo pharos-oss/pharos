@@ -13,5 +13,5 @@ app.use(createPinia())
 installaGuardiaAccesso(router)
 app
   .use(router)
-  .use(PrimeVue, { theme: { preset: Aura } })
+  .use(PrimeVue, { theme: { preset: Aura, options: { darkModeSelector: false } } })
   .mount('#app')
