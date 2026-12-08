@@ -6,7 +6,7 @@ import Message from 'primevue/message'
 import Password from 'primevue/password'
 import { useRouter } from 'vue-router'
 import { gestoreAccesso } from '../../../core/composizione'
-import { paginaIniziale } from '../services/gestoreAccesso'
+import { PAGINA_MFA, paginaIniziale } from '../services/gestoreAccesso'
 
 const router = useRouter()
 const email = ref('')
@@ -20,7 +20,7 @@ async function accedi(): Promise<void> {
   inCorso.value = true
   try {
     const ruolo = await gestoreAccesso.accedi(email.value, password.value)
-    await router.push(paginaIniziale(ruolo))
+    await router.push(ruolo === 'CDF' ? PAGINA_MFA : paginaIniziale(ruolo))
   } catch (e) {
     errore.value = e instanceof Error ? e.message : 'Accesso non riuscito.'
   } finally {

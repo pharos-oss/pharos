@@ -12,6 +12,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { titolo: 'Accesso', pubblica: true },
   },
   {
+    path: '/accesso/mfa',
+    name: 'accesso-mfa',
+    component: () => import('../../features/accesso/views/MfaView.vue'),
+    meta: { titolo: 'Verifica in due passaggi', mfa: true },
+  },
+  {
     path: '/diario',
     name: 'diario-eventi',
     component: () =>

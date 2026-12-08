@@ -11,6 +11,16 @@ export interface SessioneAccesso {
 
 export class ErroreAccesso extends Error {}
 
+/** Dati per attivare il secondo fattore: QR da inquadrare con l'app di autenticazione e chiave a mano. */
+export interface AttivazioneMfa {
+  fattoreId: string
+  qrCode: string
+  segreto: string
+}
+
+/** Secondo fattore del CDF: già attivo (basta il codice) oppure da attivare. */
+export type StatoMfa = { attivo: true; fattoreId: string } | { attivo: false }
+
 /** Il ruolo è deciso dal server (`app_metadata.ruolo`): l'utente non può modificarlo. */
 export function ruoloDaUtente(utente: Pick<User, 'app_metadata'>): RuoloSistema | null {
   const ruolo = utente.app_metadata?.ruolo
@@ -47,6 +57,49 @@ export class GestoreAccesso {
     return ruolo
   }
 
+  /** Vero se la sessione ha già superato il secondo fattore (livello aal2). */
+  async mfaCompletata(): Promise<boolean> {
+    if (!this.client) return false
+    const { data, error } = await this.client.auth.mfa.getAuthenticatorAssuranceLevel()
+    return !error && data?.currentLevel === 'aal2'
+  }
+
+  /** Controlla se l'account ha già un'app di autenticazione collegata e confermata. */
+  async statoMfa(): Promise<StatoMfa> {
+    if (!this.client) throw new ErroreAccesso('Servizio non configurato: riprova più tardi.')
+    const { data, error } = await this.client.auth.mfa.listFactors()
+    if (error) throw new ErroreAccesso('Impossibile leggere lo stato della verifica in due passaggi.')
+    const confermato = data.totp[0]
+    return confermato ? { attivo: true, fattoreId: confermato.id } : { attivo: false }
+  }
+
+  /** Prepara l'attivazione: scarta i tentativi lasciati a metà e ne crea uno nuovo. */
+  async avviaAttivazioneMfa(): Promise<AttivazioneMfa> {
+    if (!this.client) throw new ErroreAccesso('Servizio non configurato: riprova più tardi.')
+    const { data: fattori } = await this.client.auth.mfa.listFactors()
+    for (const f of fattori?.all ?? []) {
+      if (f.factor_type === 'totp' && f.status === 'unverified') {
+        await this.client.auth.mfa.unenroll({ factorId: f.id })
+      }
+    }
+    const { data, error } = await this.client.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'Pharos',
+    })
+    if (error || !data) throw new ErroreAccesso('Impossibile avviare l’attivazione. Riprova.')
+    return { fattoreId: data.id, qrCode: data.totp.qr_code, segreto: data.totp.secret }
+  }
+
+  /** Verifica il codice a 6 cifre: se è giusto la sessione passa al livello aal2. */
+  async verificaCodiceMfa(fattoreId: string, codice: string): Promise<void> {
+    if (!this.client) throw new ErroreAccesso('Servizio non configurato: riprova più tardi.')
+    const { error } = await this.client.auth.mfa.challengeAndVerify({
+      factorId: fattoreId,
+      code: codice.replace(/\s/g, ''),
+    })
+    if (error) throw new ErroreAccesso('Codice non valido o scaduto. Riprova.')
+  }
+
   /** Esce e svuota lo stato in memoria (compresa la chiave del diario). */
   async esci(): Promise<void> {
     this.sessione.azzeraSessione()
@@ -70,8 +123,10 @@ export class GestoreAccesso {
 
 export interface DatiRotta {
   path: string
-  meta: { pubblica?: boolean; area?: string }
+  meta: { pubblica?: boolean; area?: string; mfa?: boolean }
 }
+
+export const PAGINA_MFA = '/accesso/mfa'
 
 /**
  * Regola di accesso alle pagine: senza accesso si va su /accesso; l'area CDF è solo per il CDF,
@@ -80,10 +135,21 @@ export interface DatiRotta {
 export function destinazioneConsentita(
   rotta: DatiRotta,
   ruolo: RuoloSistema | null,
+  mfaCompletata: boolean,
 ): true | string {
-  if (rotta.meta.pubblica) return ruolo && rotta.path === '/accesso' ? paginaIniziale(ruolo) : true
+  if (rotta.meta.pubblica) {
+    if (!ruolo || rotta.path !== '/accesso') return true
+    return ruolo === 'CDF' && !mfaCompletata ? PAGINA_MFA : paginaIniziale(ruolo)
+  }
   if (!ruolo) return '/accesso'
+  // Pagina del secondo fattore: solo per il CDF che non l'ha ancora superato.
+  if (rotta.meta.mfa) {
+    if (ruolo !== 'CDF') return paginaIniziale(ruolo)
+    return mfaCompletata ? '/cdf' : true
+  }
   const areaCdf = rotta.meta.area === 'cdf'
+  // L'area CDF richiede anche il secondo fattore (il server lo pretende: livello aal2).
+  if (areaCdf && ruolo === 'CDF' && !mfaCompletata) return PAGINA_MFA
   if (areaCdf && ruolo !== 'CDF') return paginaIniziale(ruolo)
   if (!areaCdf && ruolo === 'CDF') return '/cdf'
   if (ruolo === 'AUDIT_AUTORIZZATO') return '/accesso'
