@@ -52,6 +52,15 @@ export interface PraticaCifrataDto {
     versione_algoritmo: string;
     data_invio: string;
   };
+  integrazioni: Array<{
+    id: string;
+    payload_cifrato: string;
+    iv: string;
+    versione_algoritmo: string;
+    dek_cifrata_cdf: string;
+    key_version_id: string;
+    data_invio: string;
+  }>;
   cronologia_stati: Array<{
     id: string;
     stato: StatoPraticaCodice;
@@ -90,6 +99,13 @@ export interface PraticaDecifrata {
   triageIa?: string | null;
   eventiAllegati: EventoDiarioDecifrato[];
   allegati: AllegatoDecifrato[];
+  integrazioni: Array<{
+    id: string;
+    dataInvio: string;
+    notaEsplicativa: string;
+    eventiDiario: EventoDiarioDecifrato[];
+    allegati: AllegatoDecifrato[];
+  }>;
   cronologiaStati: Array<{
     id: string;
     stato: StatoPraticaCodice;

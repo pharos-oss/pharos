@@ -2,7 +2,7 @@ export type StatoPraticaIntegrazione =
   | 'INVIATA'
   | 'PRESA_IN_CARICO'
   | 'IN_LAVORAZIONE'
-  | 'IN_ATTESA_DI_INTEGRAZIONI'
+  | 'IN_ATTESA_INTEGRAZIONI'
   | 'ARCHIVIATA'
   | 'CHIUSA';
 
@@ -17,19 +17,47 @@ export interface RichiestaIntegrazioneCdf {
 export interface EventoDiarioSelezionabile {
   id: string;
   dataEvento: string;
-  titolo: string;
-  numeroAllegati: number;
+  oraEvento: string;
+  titolo?: string;
+  luogo: string;
+  descrizione: string;
+  allegati: Array<{
+    id: string;
+    nomeFile: string;
+    mimeType: string;
+    dimensioneBytes: number;
+    storagePath?: string;
+    ivContenuto?: string;
+  }>;
 }
 
 export interface ContenutoIntegrazioneInChiaro {
   notaEsplicativa: string;
-  eventiDiarioIds: string[];
+  eventiDiario: Array<{
+    id: string;
+    dataEvento: string;
+    oraEvento: string;
+    titolo?: string;
+    luogo: string;
+    descrizione: string;
+    allegati: Array<{
+      id: string;
+      nomeFile: string;
+      mimeType: string;
+      dimensioneBytes: number;
+      storagePath?: string;
+      ivContenuto?: string;
+    }>;
+  }>;
   nuoviAllegati: File[];
 }
 
 export interface InvioIntegrazioneInput {
   idPratica: string;
+  idUtente: string;
   statoCorrente: StatoPraticaIntegrazione;
+  chiavePubblicaCDF: CryptoKey;
+  keyVersionId: string;
   contenuto: ContenutoIntegrazioneInChiaro;
 }
 

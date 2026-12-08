@@ -1,27 +1,114 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import Message from 'primevue/message'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useSessioneStore } from '../../../core/stores/sessione'
 import BadgeStatoPratica from '../components/badgeStatoPratica.vue'
 import CronologiaStatiPratica from '../components/cronologiaStatiPratica.vue'
 import { formattaData } from '../domain/formattazione'
 import { isSolaLettura } from '../domain/statoPraticaUtente'
 import { etichettaTipologia } from '../domain/tipologia'
 import { creaGestoreConsultazioneSupabase } from '../services/adattatoriConsultazioneSupabase'
+import InvioIntegrazioniForm from '../../invio-integrazioni/components/InvioIntegrazioniForm.vue'
+import {
+  creaGestoreIntegrazioniSupabase,
+  type GestoreIntegrazioni,
+} from '../../invio-integrazioni/services/gestoreIntegrazioni'
+import { caricaChiavePubblicaCdfAttiva } from '../../segnalazione/services/adattatoriSegnalazioneSupabase'
+import type {
+  EventoDiarioSelezionabile,
+  RichiestaIntegrazioneCdf,
+  RisultatoInvioIntegrazione,
+} from '../../invio-integrazioni/types/integrazione'
+import type { EventoDiarioSelezionabile as EventoDiarioCompleto } from '../../segnalazione/types/segnalazione'
 import type { GestoreConsultazioneSegnalazioni } from '../services/gestoreConsultazioneSegnalazioni'
 import type { DettaglioSegnalazione } from '../types/statoSegnalazione'
 
 const props = defineProps<{
   gestoreConsultazione?: GestoreConsultazioneSegnalazioni
+  gestoreIntegrazioni?: GestoreIntegrazioni
+  idUtente?: string
+  chiavePubblicaCDF?: CryptoKey
+  keyVersionId?: string
+  eventiDiario?: EventoDiarioSelezionabile[]
 }>()
 
 const route = useRoute()
 const router = useRouter()
+const sessione = useSessioneStore()
 const gestore = props.gestoreConsultazione ?? creaGestoreConsultazioneSupabase()
 
 const dettaglio = ref<DettaglioSegnalazione | null>(null)
 const inCaricamento = ref(true)
+let composizioneIntegrazioni: ReturnType<typeof creaGestoreIntegrazioniSupabase> | null = null
+const gestoreIntegrazioni = shallowRef<GestoreIntegrazioni | null>(
+  props.gestoreIntegrazioni ?? null,
+)
+const eventiDiario = ref<EventoDiarioCompleto[]>([])
+const chiavePubblicaCDF = ref<CryptoKey | null>(props.chiavePubblicaCDF ?? null)
+const keyVersionId = ref(props.keyVersionId ?? '')
+const erroreConfigurazioneIntegrazioni = ref<string | null>(null)
+const messaggioConfermaIntegrazioni = ref<string | null>(null)
+
+const idUtente = computed(() => props.idUtente ?? sessione.idUtente ?? '')
+const richiestaIntegrazione = computed<RichiestaIntegrazioneCdf | null>(() => {
+  const pratica = dettaglio.value
+  if (!pratica || pratica.statoCorrente !== 'IN_ATTESA_INTEGRAZIONI') return null
+
+  const transizione = pratica.cronologia.find(
+    (voce) => voce.stato === 'IN_ATTESA_INTEGRAZIONI',
+  )
+  const nota = transizione?.note.find((voce) => voce.testo?.trim())
+  return {
+    idPratica: pratica.id,
+    codicePratica: pratica.codicePratica,
+    statoCorrente: pratica.statoCorrente,
+    messaggioCdf:
+      nota?.testo ?? 'Il Consigliere di Fiducia ha richiesto ulteriori informazioni o documenti.',
+    dataRichiesta: transizione?.data ?? pratica.dataInvio,
+  }
+})
+
+const eventiDiarioPerModulo = computed(() =>
+  props.eventiDiario ?? eventiDiario.value,
+)
+
+async function preparaModuloIntegrazioni(): Promise<void> {
+  if (!richiestaIntegrazione.value) return
+  if (!idUtente.value) {
+    erroreConfigurazioneIntegrazioni.value = 'Accedi nuovamente per inviare le integrazioni.'
+    return
+  }
+
+  try {
+    if (!props.gestoreIntegrazioni || !props.eventiDiario) {
+      composizioneIntegrazioni ??= creaGestoreIntegrazioniSupabase()
+    }
+    if (!gestoreIntegrazioni.value && composizioneIntegrazioni) {
+      gestoreIntegrazioni.value = composizioneIntegrazioni.gestore
+    }
+    if (composizioneIntegrazioni && !props.eventiDiario) {
+      eventiDiario.value = await composizioneIntegrazioni.lettoreDiario.ottieniTuttiEventi(idUtente.value)
+    }
+
+    if (!chiavePubblicaCDF.value) {
+      const chiave = await (
+        composizioneIntegrazioni?.caricaChiavePubblica ?? caricaChiavePubblicaCdfAttiva
+      )()
+      if (!chiave) {
+        erroreConfigurazioneIntegrazioni.value =
+          'Chiave pubblica del Consigliere di Fiducia non disponibile: invio non possibile.'
+        return
+      }
+      chiavePubblicaCDF.value = chiave.chiavePubblicaCDF
+      keyVersionId.value = chiave.keyVersionId
+    }
+  } catch {
+    erroreConfigurazioneIntegrazioni.value =
+      'Impossibile preparare la cifratura o leggere gli eventi del diario per le integrazioni.'
+  }
+}
 
 const solaLettura = computed(() =>
   dettaglio.value ? isSolaLettura(dettaglio.value.statoCorrente, dettaglio.value.solaLettura) : false
@@ -42,12 +129,21 @@ async function carica(): Promise<void> {
   inCaricamento.value = true
   try {
     dettaglio.value = await gestore.ottieniDettaglio(String(route.params.idPratica))
+    erroreConfigurazioneIntegrazioni.value = null
+    await preparaModuloIntegrazioni()
   } catch {
     // UC_04 4.a1/4.a2: messaggio di errore e reindirizzamento all'elenco generale.
     tornaAElenco(true)
   } finally {
     inCaricamento.value = false
   }
+}
+
+async function alInvioCompletato(_risultato: RisultatoInvioIntegrazione): Promise<void> {
+  messaggioConfermaIntegrazioni.value = _risultato.notificaCdfInviata
+    ? 'Le integrazioni sono state inviate al Consigliere di Fiducia.'
+    : 'Le integrazioni sono state salvate, ma la notifica al Consigliere di Fiducia non è stata confermata. Aggiorna il dettaglio.'
+  await carica()
 }
 
 function alCambioVisibilita(): void {
@@ -143,6 +239,46 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', alCambioV
             @click="carica"
           />
         </div>
+
+        <Message
+          v-if="messaggioConfermaIntegrazioni"
+          :severity="messaggioConfermaIntegrazioni.includes('non è stata confermata') ? 'warn' : 'success'"
+          class="mt-4"
+          data-testid="integrazione-inviata"
+        >
+          {{ messaggioConfermaIntegrazioni }}
+        </Message>
+
+        <section
+          v-if="richiestaIntegrazione"
+          class="mt-4 rounded-2xl border border-violet-100 bg-white p-5"
+          aria-labelledby="titolo-invio-integrazioni"
+        >
+          <h2 id="titolo-invio-integrazioni" class="mb-4 text-xl font-bold text-slate-900">
+            Rispondi alla richiesta di integrazioni
+          </h2>
+          <Message
+            v-if="erroreConfigurazioneIntegrazioni"
+            severity="error"
+            role="alert"
+            data-testid="errore-configurazione-integrazioni"
+          >
+            {{ erroreConfigurazioneIntegrazioni }}
+          </Message>
+          <InvioIntegrazioniForm
+            v-else-if="chiavePubblicaCDF && keyVersionId && idUtente && gestoreIntegrazioni"
+            :richiesta="richiestaIntegrazione"
+            :id-utente="idUtente"
+            :chiave-pubblica-c-d-f="chiavePubblicaCDF"
+            :key-version-id="keyVersionId"
+            :eventi-diario="eventiDiarioPerModulo"
+            :gestore-integrazioni="gestoreIntegrazioni"
+            @integrazione-inviata="alInvioCompletato"
+          />
+          <p v-else class="text-sm text-slate-700" role="status">
+            Preparazione dell'invio cifrato…
+          </p>
+        </section>
       </template>
     </div>
   </section>

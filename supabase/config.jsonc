@@ -101,6 +101,12 @@
       "verify_jwt": false,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/pratica-prendi-in-carico/index.ts"
+    },
+    "segnalazione-integra": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/segnalazione-integra/index.ts"
     }
   }
 }

@@ -18,19 +18,23 @@ export const TIPI_MIME_AMMESSI = new Set<string>([
 ]);
 
 export function isPraticaInAttesa(stato: StatoPraticaIntegrazione): boolean {
-  return stato === 'IN_ATTESA_DI_INTEGRAZIONI';
+  return stato === 'IN_ATTESA_INTEGRAZIONI';
 }
 
 export function isIntegrazioneVuota(contenuto: ContenutoIntegrazioneInChiaro): boolean {
   const notaVuota = contenuto.notaEsplicativa.trim().length === 0;
   return (
     notaVuota &&
-    contenuto.eventiDiarioIds.length === 0 &&
+    contenuto.eventiDiario.length === 0 &&
     contenuto.nuoviAllegati.length === 0
   );
 }
 
 export function validaAllegato(file: File): RisultatoValidazioneIntegrazione {
+  if (file.size === 0) {
+    return { valido: false, errore: `Il file "${file.name}" è vuoto.` };
+  }
+
   if (!TIPI_MIME_AMMESSI.has(file.type)) {
     return {
       valido: false,

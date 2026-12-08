@@ -37,8 +37,27 @@ export function creaHandlerDettaglioCdf(dipendenze: Partial<DipendenzeEndpointCd
         );
       }
 
+      const { data: integrazioni, error: erroreIntegrazioni } = await supabaseAdmin.rpc(
+        'rpc_cdf_consulta_integrazioni',
+        {
+            p_cdf_id: userId,
+            p_pratica_id: idPratica,
+        },
+      );
+      if (erroreIntegrazioni) {
+        await registraEsito(500);
+        return rispostaErroreJson(
+            500,
+            'ERRORE_CONSULTAZIONE_INTEGRAZIONI',
+            'Impossibile recuperare le integrazioni cifrate della pratica.',
+        );
+      }
+
       await registraEsito(200);
-      return rispostaOkJson(data);
+      return rispostaOkJson({
+        ...(data as Record<string, unknown>),
+        integrazioni: Array.isArray(integrazioni) ? integrazioni : [],
+      });
     },
     dipendenze,
   );

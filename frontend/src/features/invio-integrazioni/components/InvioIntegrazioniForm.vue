@@ -14,6 +14,9 @@ import type {
 
 const props = defineProps<{
   richiesta: RichiestaIntegrazioneCdf;
+  idUtente: string;
+  chiavePubblicaCDF: CryptoKey;
+  keyVersionId: string;
   eventiDiario: EventoDiarioSelezionabile[];
   gestoreIntegrazioni: GestoreIntegrazioni;
 }>();
@@ -57,16 +60,30 @@ function formattaErrore(err: unknown): string {
 }
 
 async function onInvia(): Promise<void> {
+  if (invioInCorso.value) return;
   errore.value = null;
   invioInCorso.value = true;
 
   try {
     const risultato = await props.gestoreIntegrazioni.inviaIntegrazione({
       idPratica: props.richiesta.idPratica,
+      idUtente: props.idUtente,
       statoCorrente: props.richiesta.statoCorrente,
+      chiavePubblicaCDF: props.chiavePubblicaCDF,
+      keyVersionId: props.keyVersionId,
       contenuto: {
         notaEsplicativa: notaEsplicativa.value,
-        eventiDiarioIds: [...eventiSelezionatiIds.value],
+        eventiDiario: props.eventiDiario
+          .filter((evento) => eventiSelezionatiIds.value.includes(evento.id))
+          .map(({ id, dataEvento, oraEvento, titolo, luogo, descrizione, allegati }) => ({
+            id,
+            dataEvento,
+            oraEvento,
+            titolo,
+            luogo,
+            descrizione,
+            allegati,
+          })),
         nuoviAllegati: [...nuoviAllegati.value],
       },
     });
@@ -80,7 +97,12 @@ async function onInvia(): Promise<void> {
 </script>
 
 <template>
-  <form class="flex flex-col gap-5 max-w-2xl" @submit.prevent="onInvia" novalidate>
+  <form
+    class="flex flex-col gap-5 max-w-2xl"
+    data-testid="invio-integrazioni-form"
+    @submit.prevent="onInvia"
+    novalidate
+  >
     <Message v-if="errore" severity="error" role="alert" aria-live="assertive">
       {{ errore }}
     </Message>
@@ -111,9 +133,9 @@ async function onInvia(): Promise<void> {
             :value="evento.id"
           />
           <label :for="`ev-${evento.id}`" class="text-sm cursor-pointer">
-            <span class="font-medium">{{ evento.titolo }}</span>
+            <span class="font-medium">{{ evento.titolo ?? evento.luogo }}</span>
             <span class="text-gray-500">
-              ({{ evento.dataEvento }} — {{ evento.numeroAllegati }} allegati)
+              ({{ evento.dataEvento }} — {{ evento.allegati.length }} allegati)
             </span>
           </label>
         </li>
