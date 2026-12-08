@@ -78,6 +78,12 @@
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/cdf-recupera-keystore/index.ts"
     },
+    "notifica-invia-cieca": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/notifica-invia-cieca/index.ts"
+    },
     "segnalazioni-utente-lista": {
       "enabled": true,
       "verify_jwt": false,

@@ -73,12 +73,12 @@ La tabella seguente sintetizza la tracciabilità tra sottosistemi architetturali
       [RF\_GCDF\_08, RF\_GCDF\_09, RNF\_L\_02],
 
       [Gestione Notifiche],
-      [GestoreNotifiche, Notifica, IServizioNotifiche],
-      [Invio disaccoppiato di notifiche generiche in-app ed e-mail prive di dettagli riservati leggendo i soli contatti da `AccountIstituzionale`.],
+      [GestoreNotifiche, Notifica, PreferenzeNotifiche, IServizioNotifiche],
+      [Invio disaccoppiato di notifiche generiche in-app ed e-mail prive di dettagli riservati leggendo i soli contatti da `AccountIstituzionale`; l'e-mail parte solo se l'utente ha attivato l'_opt-in_ in `PreferenzeNotifiche` (predefinito: solo in-app).],
       [RF\_GU\_07],
 
       [Persistenza Dati],
-      [AccountIstituzionale, Utente, Cdf, Diario, EventoDiario, Allegato, Segnalazione, Pratica, StatoPratica, StoricoTransizione, NotaCDF, EsitoPratica, PeriodoAssenza, ServizioTerritoriale],
+      [AccountIstituzionale, Utente, Cdf, PreferenzeNotifiche, Diario, EventoDiario, Allegato, Segnalazione, Pratica, StatoPratica, StoricoTransizione, NotaCDF, EsitoPratica, PeriodoAssenza, ServizioTerritoriale],
       [Separazione logica in tre domini (Anagrafica, Contenuti Cifrati, Metadati); ciclo di vita di `Pratica` su sei stati con blocco applicativo e DB in sola lettura su `CHIUSA` e `ARCHIVIATA`.],
       [RNF\_A\_01, RNF\_A\_02, RNF\_A\_03, RNF\_O\_01],
 

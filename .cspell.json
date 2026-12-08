@@ -204,9 +204,12 @@
     "Validatore",
     "committati",
     "mappabile",
+    "relrowsecurity",
+    "regclass",
+    "deduplica",
+    "hasnt",
     "wrappato",
     "unwrappata"
-
   ],
   "ignorePaths": [
     "docs/out/**",
