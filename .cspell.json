@@ -214,7 +214,10 @@
     "inputtext",
     "inputtext",
     "inputtext",
-    "msdownload"
+    "msdownload",
+    "jcnlwd",
+    "Vncm"
+
   ],
   "ignorePaths": [
     "docs/out/**",
