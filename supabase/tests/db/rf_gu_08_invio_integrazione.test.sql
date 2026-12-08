@@ -1,7 +1,7 @@
 -- RF_GU_08 / UC_01: invio E2EE atomico, autorizzato e con storicizzazione/notifica CDF.
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(21);
 
 SELECT is(
   (SELECT proconfig FROM pg_proc WHERE proname = 'rpc_utente_invia_integrazione'),
@@ -11,7 +11,7 @@ SELECT is(
 SELECT ok(
   NOT has_function_privilege(
     'authenticated',
-    'public.rpc_utente_invia_integrazione(uuid,uuid,text,text,text,text,text,uuid[],jsonb)',
+    'public.rpc_utente_invia_integrazione(uuid,uuid,text,text,text,text,text,jsonb)',
     'EXECUTE'
   ),
   'authenticated non può invocare direttamente la RPC'
@@ -19,7 +19,7 @@ SELECT ok(
 SELECT ok(
   NOT has_function_privilege(
     'anon',
-    'public.rpc_utente_invia_integrazione(uuid,uuid,text,text,text,text,text,uuid[],jsonb)',
+    'public.rpc_utente_invia_integrazione(uuid,uuid,text,text,text,text,text,jsonb)',
     'EXECUTE'
   ),
   'anon non può invocare direttamente la RPC'
@@ -57,6 +57,14 @@ VALUES
   ('cccccccc-cccc-4ccc-8ccc-000000000502',
    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501', 'ALTRO',
    'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy', 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
+   'ZGVr', 'cdf-key-v1'),
+  ('cccccccc-cccc-4ccc-8ccc-000000000503',
+   'aaaaaaaa-aaaa-4aaa-8aaa-000000000501', 'ALTRO',
+   'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy', 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
+   'ZGVr', 'cdf-key-v1'),
+  ('cccccccc-cccc-4ccc-8ccc-000000000504',
+   'aaaaaaaa-aaaa-4aaa-8aaa-000000000501', 'ALTRO',
+   'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy', 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
    'ZGVr', 'cdf-key-v1')
 ON CONFLICT (id) DO NOTHING;
 
@@ -71,6 +79,14 @@ VALUES
   ('dddddddd-dddd-4ddd-8ddd-000000000502', 'PH-2026-INT502',
    'cccccccc-cccc-4ccc-8ccc-000000000502',
    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501',
+   'bbbbbbbb-bbbb-4bbb-8bbb-000000000501', 'ALTRO', 'IN_ATTESA_INTEGRAZIONI'),
+  ('dddddddd-dddd-4ddd-8ddd-000000000503', 'PH-2026-INT503',
+   'cccccccc-cccc-4ccc-8ccc-000000000503',
+   'aaaaaaaa-aaaa-4aaa-8aaa-000000000501',
+   'bbbbbbbb-bbbb-4bbb-8bbb-000000000501', 'ALTRO', 'IN_ATTESA_INTEGRAZIONI'),
+  ('dddddddd-dddd-4ddd-8ddd-000000000504', 'PH-2026-INT504',
+   'cccccccc-cccc-4ccc-8ccc-000000000504',
+   'aaaaaaaa-aaaa-4aaa-8aaa-000000000501',
    'bbbbbbbb-bbbb-4bbb-8bbb-000000000501', 'ALTRO', 'IN_ATTESA_INTEGRAZIONI')
 ON CONFLICT (id) DO NOTHING;
 
@@ -81,7 +97,7 @@ SELECT throws_ok(
     'dddddddd-dddd-4ddd-8ddd-000000000501',
     'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy',
     'E2EE-AES256GCM-RSAOAEP-SHA256-v1', 'ZGVr', 'cdf-key-v1',
-    '{}'::uuid[], '[]'::jsonb
+    '[]'::jsonb
   );
   $$,
   'P0002',
@@ -95,7 +111,7 @@ SELECT is(
     'dddddddd-dddd-4ddd-8ddd-000000000501',
     'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy',
     'E2EE-AES256GCM-RSAOAEP-SHA256-v1', 'ZGVr', 'cdf-key-v1',
-    ARRAY['eeeeeeee-eeee-4eee-8eee-000000000501'::uuid], '[]'::jsonb
+    '[]'::jsonb
   ) ->> 'stato_corrente',
   'IN_LAVORAZIONE',
   'La RPC porta la pratica in IN_LAVORAZIONE'
@@ -118,18 +134,15 @@ SELECT is(
   'La transizione viene storicizzata nella stessa RPC'
 );
 
-SELECT throws_ok(
-  $$
-  SELECT public.rpc_utente_invia_integrazione(
+SELECT is(
+  public.rpc_utente_invia_integrazione(
     'aaaaaaaa-aaaa-4aaa-8aaa-000000000501',
     'dddddddd-dddd-4ddd-8ddd-000000000501',
     'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy',
     'E2EE-AES256GCM-RSAOAEP-SHA256-v1', 'ZGVr', 'cdf-key-v1',
-    '{}'::uuid[], '[]'::jsonb
-  );
-  $$,
-  'PT409',
-  NULL,
+    '[]'::jsonb
+  ) ->> 'esito',
+  'CONFLITTO',
   'Una seconda risposta viene rifiutata dopo il cambio di stato'
 );
 
@@ -140,7 +153,6 @@ SELECT throws_ok(
     'dddddddd-dddd-4ddd-8ddd-000000000502',
     'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy',
     'E2EE-AES256GCM-RSAOAEP-SHA256-v1', 'ZGVr', 'cdf-key-v1',
-    '{}'::uuid[],
     '[{"id":"ffffffff-ffff-4fff-8fff-ffffffffffff","bucket":"allegati-segnalazioni","storagePath":"aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffffff.enc","iv":"MTIzNDU2Nzg5MDEy","versioneAlgoritmo":"E2EE-AES256GCM-RSAOAEP-SHA256-v1","dekCifrataCdf":"ZGVr","dekCifrataUtente":null,"ivDekUtente":null,"keyVersionId":"cdf-key-v1","dimensioneBytes":10,"nomeFile":"sensibile.pdf"}]'::jsonb
   );
   $$,
@@ -175,6 +187,108 @@ SELECT throws_ok(
   '42501',
   NULL,
   'Un account UTENTE non può consultare tramite RPC i payload CDF'
+);
+
+-- Audit Log ---------------------------------------------------------------------------------
+SELECT is(
+  (SELECT count(*)::int FROM public.voce_audit
+   WHERE azione = 'INVIO_INTEGRAZIONI' AND esito = 'SUCCESSO'
+     AND pratica_id = 'dddddddd-dddd-4ddd-8ddd-000000000501'
+     AND attore_id = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000501'),
+  1,
+  'L’invio riuscito è tracciato nell’Audit Log con esito SUCCESSO'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.voce_audit
+   WHERE azione = 'INVIO_INTEGRAZIONI' AND esito = 'NEGATO'
+     AND pratica_id = 'dddddddd-dddd-4ddd-8ddd-000000000501'),
+  1,
+  'Il tentativo su pratica non più in attesa è tracciato con esito NEGATO'
+);
+
+SELECT ok(
+  NOT EXISTS (
+    SELECT 1 FROM public.voce_audit
+    WHERE azione = 'INVIO_INTEGRAZIONI'
+      AND metadati::text LIKE '%Y2lwaGVydGV4dA%'
+  ),
+  'L’audit contiene solo metadati e mai il payload cifrato'
+);
+
+-- Allegati: l'oggetto cifrato deve esistere nello storage ---------------------------------------
+SELECT throws_ok(
+  $$
+  SELECT public.rpc_utente_invia_integrazione(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501',
+    'dddddddd-dddd-4ddd-8ddd-000000000503',
+    'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy',
+    'E2EE-AES256GCM-RSAOAEP-SHA256-v1', 'ZGVr', 'cdf-key-v1',
+    '[{"id":"ffffffff-ffff-4fff-8fff-ffffffffff01","bucket":"allegati-segnalazioni","storagePath":"aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff01.enc","iv":"MTIzNDU2Nzg5MDEy","versioneAlgoritmo":"E2EE-AES256GCM-RSAOAEP-SHA256-v1","dekCifrataCdf":"ZGVr","dekCifrataUtente":null,"ivDekUtente":null,"keyVersionId":"cdf-key-v1","dimensioneBytes":10}]'::jsonb
+  );
+  $$,
+  '22023',
+  NULL,
+  'Un riferimento a un allegato non presente nello storage viene rifiutato'
+);
+
+INSERT INTO storage.objects (bucket_id, name)
+VALUES (
+  'allegati-segnalazioni',
+  'aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff02.enc'
+);
+
+SELECT is(
+  public.rpc_utente_invia_integrazione(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501',
+    'dddddddd-dddd-4ddd-8ddd-000000000504',
+    'Y2lwaGVydGV4dA==', 'MTIzNDU2Nzg5MDEy',
+    'E2EE-AES256GCM-RSAOAEP-SHA256-v1', 'ZGVr', 'cdf-key-v1',
+    '[{"id":"ffffffff-ffff-4fff-8fff-ffffffffff02","bucket":"allegati-segnalazioni","storagePath":"aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff02.enc","iv":"MTIzNDU2Nzg5MDEy","versioneAlgoritmo":"E2EE-AES256GCM-RSAOAEP-SHA256-v1","dekCifrataCdf":"ZGVr","dekCifrataUtente":null,"ivDekUtente":null,"keyVersionId":"cdf-key-v1","dimensioneBytes":10}]'::jsonb
+  ) ->> 'esito',
+  'SUCCESSO',
+  'Un allegato cifrato già caricato viene associato all’integrazione'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.allegato_integrazione
+   WHERE storage_path = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff02.enc'),
+  1,
+  'Il riferimento opaco all’allegato è persistito'
+);
+
+-- Funzioni usate dalle policy dello storage ---------------------------------------------------
+SELECT ok(
+  public.allegato_gia_consegnato(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff02.enc'
+  ) AND NOT public.allegato_gia_consegnato(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff99.enc'
+  ),
+  'Un allegato già consegnato non è cancellabile; uno non ancora consegnato sì'
+);
+
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-000000000501","role":"authenticated"}',
+  true
+);
+SELECT ok(
+  public.cdf_puo_leggere_allegato_integrazione(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff02.enc'
+  ),
+  'Il CDF assegnato può leggere l’allegato dell’integrazione'
+);
+
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-000000000501","role":"authenticated"}',
+  true
+);
+SELECT ok(
+  NOT public.cdf_puo_leggere_allegato_integrazione(
+    'aaaaaaaa-aaaa-4aaa-8aaa-000000000501/ffffffff-ffff-4fff-8fff-ffffffffff02.enc'
+  ),
+  'Un account non assegnato alla pratica non può leggere l’allegato'
 );
 
 SELECT * FROM finish();

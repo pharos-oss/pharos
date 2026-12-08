@@ -1,14 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { registraLogTecnico } from '../_shared/logTecnico.ts';
 import { verificaAuthUtente } from '../_shared/authGuard.ts';
-import {
-  MESSAGGIO_NOTIFICA_INTEGRAZIONI_RICEVUTE,
-  risolviSecretKeySupabase,
-} from './supporto.ts';
+import { risolviSecretKeySupabase } from '../pratica-prendi-in-carico/presaInCarico.ts';
+import { MESSAGGIO_NOTIFICA_INTEGRAZIONI_RICEVUTE } from './supporto.ts';
 import {
   creaHandlerIntegrazione,
   type PayloadNotificaIntegrazione,
   type RichiestaIntegrazione,
+  type RisultatoRpcConflitto,
   type RisultatoRpcIntegrazione,
 } from './integra.ts';
 
@@ -37,11 +36,10 @@ function creaHandlerSupabase(): (req: Request) => Promise<Response> {
           p_versione_algoritmo: richiesta.payloadCifrato.versione_algoritmo,
           p_dek_cifrata_cdf: richiesta.payloadCifrato.dek_cifrata_cdf,
           p_key_version_id: richiesta.payloadCifrato.key_version_id,
-          p_eventi_diario_ids: richiesta.eventiDiarioIds,
           p_allegati_riferimenti: richiesta.allegatiRiferimenti,
         });
         return {
-          data: (data as RisultatoRpcIntegrazione | null) ?? null,
+          data: (data as RisultatoRpcIntegrazione | RisultatoRpcConflitto | null) ?? null,
           error: error ? { code: error.code } : null,
         };
       },

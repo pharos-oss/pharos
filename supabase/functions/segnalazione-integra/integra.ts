@@ -7,12 +7,9 @@ const BUCKET_ALLEGATI = 'allegati-segnalazioni';
 const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STORAGE_PATH_REGEX =
   /^([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.enc$/i;
-const CAMPI_BODY_AMMESSI = new Set([
-  'idPratica',
-  'payloadCifrato',
-  'eventiDiarioIds',
-  'allegatiRiferimenti',
-]);
+// Gli eventi del diario selezionati viaggiano solo dentro il payload cifrato: il server
+// non deve sapere quali eventi l'utente ha scelto di condividere.
+const CAMPI_BODY_AMMESSI = new Set(['idPratica', 'payloadCifrato', 'allegatiRiferimenti']);
 
 export interface PayloadCifratoIntegrazione {
   payload_cifrato: string;
@@ -40,8 +37,14 @@ export interface RiferimentoAllegatoIntegrazione {
 export interface RichiestaIntegrazione {
   idPratica: string;
   payloadCifrato: PayloadCifratoIntegrazione;
-  eventiDiarioIds: string[];
   allegatiRiferimenti: RiferimentoAllegatoIntegrazione[];
+}
+
+export interface RisultatoRpcConflitto {
+  esito: 'CONFLITTO';
+  id_pratica: string;
+  stato_corrente: string;
+  audit_id: number;
 }
 
 export interface RisultatoRpcIntegrazione {
@@ -52,6 +55,7 @@ export interface RisultatoRpcIntegrazione {
   stato_corrente: 'IN_LAVORAZIONE';
   data_transizione: string;
   id_transizione: string;
+  audit_id: number;
 }
 
 export interface PayloadNotificaIntegrazione {
@@ -68,7 +72,10 @@ export interface DipendenzeIntegrazione {
   eseguiRpc: (
     utenteId: string,
     richiesta: RichiestaIntegrazione,
-  ) => Promise<{ data: RisultatoRpcIntegrazione | null; error: { code?: string } | null }>;
+  ) => Promise<{
+    data: RisultatoRpcIntegrazione | RisultatoRpcConflitto | null;
+    error: { code?: string } | null;
+  }>;
   inviaNotificaCieca: (payload: PayloadNotificaIntegrazione) => Promise<boolean>;
   fallbackNotificaDb: (payload: {
     idCdf: string;
@@ -154,14 +161,6 @@ export function validaRichiestaIntegrazione(
   if (!validaPayload(body.payloadCifrato)) {
     return { valido: false, errore: 'Payload integrazione cifrato non valido.' };
   }
-  if (!Array.isArray(body.eventiDiarioIds) || body.eventiDiarioIds.some(
-    (id) => typeof id !== 'string' || !UUID_V4_REGEX.test(id),
-  )) {
-    return { valido: false, errore: 'Identificativi degli eventi del diario non validi.' };
-  }
-  if (new Set(body.eventiDiarioIds).size !== body.eventiDiarioIds.length) {
-    return { valido: false, errore: 'Gli eventi del diario non possono essere duplicati.' };
-  }
   if (!Array.isArray(body.allegatiRiferimenti) ||
       body.allegatiRiferimenti.some((ref) => !validaAllegato(ref, utenteId))) {
     return { valido: false, errore: 'Riferimenti agli allegati cifrati non validi.' };
@@ -172,7 +171,6 @@ export function validaRichiestaIntegrazione(
     richiesta: {
       idPratica: body.idPratica,
       payloadCifrato: body.payloadCifrato,
-      eventiDiarioIds: body.eventiDiarioIds,
       allegatiRiferimenti: body.allegatiRiferimenti,
     },
   };
@@ -238,18 +236,26 @@ export function creaHandlerIntegrazione(
     }
 
     const { data, error } = await dipendenze.eseguiRpc(auth.userId, validazione.richiesta);
-    if (error || !data) {
-      const conflitto = error?.code === 'PT409';
+    if (!error && data?.esito === 'CONFLITTO') {
+      await dipendenze.registraLog(409);
+      return rispostaErroreJson(
+        409,
+        'PRATICA_NON_IN_ATTESA',
+        'La pratica non è più in attesa di integrazioni.',
+      );
+    }
+    if (error || !data || data.esito !== 'SUCCESSO') {
       const nonTrovata = error?.code === 'P0002';
-      const status = conflitto ? 409 : nonTrovata ? 404 : 500;
+      const nonValida = error?.code === '22023';
+      const status = nonTrovata ? 404 : nonValida ? 400 : 500;
       await dipendenze.registraLog(status);
       return rispostaErroreJson(
         status,
-        conflitto ? 'PRATICA_NON_IN_ATTESA' : nonTrovata ? 'PRATICA_NON_TROVATA' : 'ERRORE_PERSISTENZA',
-        conflitto
-          ? 'La pratica non è più in attesa di integrazioni.'
-          : nonTrovata
-            ? 'Pratica non trovata o non accessibile.'
+        nonTrovata ? 'PRATICA_NON_TROVATA' : nonValida ? 'RICHIESTA_NON_VALIDA' : 'ERRORE_PERSISTENZA',
+        nonTrovata
+          ? 'Pratica non trovata o non accessibile.'
+          : nonValida
+            ? 'Integrazione o allegati non validi.'
             : 'Impossibile salvare le integrazioni.',
       );
     }

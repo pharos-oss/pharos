@@ -1,4 +1,7 @@
 -- RF_GU_08 / UC_01: payload e metadati degli allegati restano cifrati/opachi.
+-- L'invio è atomico (integrazione, allegati, stato, storico e Audit Log nella stessa transazione);
+-- un tentativo su pratica non più in attesa viene tracciato con esito NEGATO e restituito come
+-- JSONB (`esito = CONFLITTO`), così la voce di audit non viene annullata da un rollback.
 CREATE TABLE public.integrazione_pratica (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   pratica_id UUID NOT NULL REFERENCES public.pratica(id) ON DELETE CASCADE,
@@ -9,7 +12,6 @@ CREATE TABLE public.integrazione_pratica (
     CHECK (versione_algoritmo = 'E2EE-AES256GCM-RSAOAEP-SHA256-v1'),
   dek_cifrata_cdf TEXT NOT NULL CHECK (length(trim(dek_cifrata_cdf)) > 0),
   key_version_id TEXT NOT NULL CHECK (length(trim(key_version_id)) > 0),
-  eventi_diario_ids UUID[] NOT NULL DEFAULT '{}',
   data_invio TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -39,6 +41,44 @@ CREATE TABLE public.allegato_integrazione (
   )
 );
 
+-- Le tabelle delle integrazioni non sono leggibili dal ruolo `authenticated`: le policy dello
+-- storage non possono interrogarle direttamente (errore di permessi). Si usano quindi funzioni
+-- SECURITY DEFINER, che restituiscono solo un booleano.
+CREATE OR REPLACE FUNCTION public.cdf_puo_leggere_allegato_integrazione(p_path TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.allegato_integrazione a
+    JOIN public.integrazione_pratica i ON i.id = a.integrazione_id
+    JOIN public.pratica p ON p.id = i.pratica_id
+    WHERE a.storage_path = p_path
+      AND p.cdf_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.allegato_gia_consegnato(p_path TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT EXISTS (SELECT 1 FROM public.allegato_integrazione WHERE storage_path = p_path)
+      OR EXISTS (SELECT 1 FROM public.allegato_segnalazione WHERE storage_path = p_path);
+$$;
+
+REVOKE ALL ON FUNCTION public.cdf_puo_leggere_allegato_integrazione(TEXT)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cdf_puo_leggere_allegato_integrazione(TEXT)
+  TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.allegato_gia_consegnato(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.allegato_gia_consegnato(TEXT) TO authenticated, service_role;
+
 DROP POLICY IF EXISTS allegati_segnalazioni_storage_select ON storage.objects;
 CREATE POLICY allegati_segnalazioni_storage_select ON storage.objects
   FOR SELECT
@@ -62,14 +102,7 @@ CREATE POLICY allegati_segnalazioni_storage_select ON storage.objects
       )
       OR (
         COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'CDF'
-        AND EXISTS (
-          SELECT 1
-          FROM public.allegato_integrazione a
-          JOIN public.integrazione_pratica i ON i.id = a.integrazione_id
-          JOIN public.pratica p ON p.id = i.pratica_id
-          WHERE a.storage_path = name
-            AND p.cdf_id = auth.uid()
-        )
+        AND public.cdf_puo_leggere_allegato_integrazione(name)
       )
     )
   );
@@ -96,6 +129,8 @@ CREATE POLICY allegati_segnalazioni_storage_utente_delete ON storage.objects
     bucket_id = 'allegati-segnalazioni'
     AND COALESCE(auth.jwt() -> 'app_metadata' ->> 'ruolo', '') = 'UTENTE'
     AND (storage.foldername(name))[1] = auth.uid()::text
+    -- Solo file non ancora consegnati: le prove già inviate al CDF non si possono cancellare.
+    AND NOT public.allegato_gia_consegnato(name)
   );
 
 CREATE OR REPLACE FUNCTION public.rpc_utente_invia_integrazione(
@@ -106,7 +141,6 @@ CREATE OR REPLACE FUNCTION public.rpc_utente_invia_integrazione(
   p_versione_algoritmo TEXT,
   p_dek_cifrata_cdf TEXT,
   p_key_version_id TEXT,
-  p_eventi_diario_ids UUID[],
   p_allegati_riferimenti JSONB
 )
 RETURNS JSONB
@@ -116,6 +150,7 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_pratica RECORD;
+  v_audit_id BIGINT;
   v_integrazione_id UUID := gen_random_uuid();
   v_transizione_id UUID;
   v_now TIMESTAMPTZ := now();
@@ -126,12 +161,11 @@ BEGIN
      OR p_versione_algoritmo <> 'E2EE-AES256GCM-RSAOAEP-SHA256-v1'
      OR p_dek_cifrata_cdf IS NULL OR length(trim(p_dek_cifrata_cdf)) = 0
      OR p_key_version_id IS NULL OR length(trim(p_key_version_id)) = 0
-     OR p_allegati_riferimenti IS NULL OR jsonb_typeof(p_allegati_riferimenti) <> 'array'
-     OR p_eventi_diario_ids IS NULL THEN
+     OR p_allegati_riferimenti IS NULL OR jsonb_typeof(p_allegati_riferimenti) <> 'array' THEN
     RAISE EXCEPTION 'Payload integrazione non valido' USING ERRCODE = '22023';
   END IF;
 
-  SELECT p.id, p.owner_id, p.cdf_id, p.stato_corrente, p.sola_lettura
+  SELECT p.id, p.codice_pratica, p.owner_id, p.cdf_id, p.stato_corrente, p.sola_lettura
   INTO v_pratica
   FROM public.pratica p
   WHERE p.id = p_pratica_id
@@ -144,17 +178,33 @@ BEGIN
   IF v_pratica.stato_corrente <> 'IN_ATTESA_INTEGRAZIONI'
      OR v_pratica.sola_lettura
      OR v_pratica.cdf_id IS NULL THEN
-    RAISE EXCEPTION 'La pratica non è più in attesa di integrazioni' USING ERRCODE = 'PT409';
+    v_audit_id := public.rpc_registra_voce_audit(
+      p_attore_id := p_utente_id,
+      p_azione := 'INVIO_INTEGRAZIONI',
+      p_pratica_id := p_pratica_id,
+      p_esito := 'NEGATO',
+      p_metadati := jsonb_build_object(
+        'codice_pratica', v_pratica.codice_pratica,
+        'stato_corrente', v_pratica.stato_corrente,
+        'motivo', CASE WHEN v_pratica.sola_lettura THEN 'PRATICA_SOLA_LETTURA'
+                       ELSE 'PRATICA_NON_IN_ATTESA' END
+      )
+    );
+    RETURN jsonb_build_object(
+      'esito', 'CONFLITTO',
+      'id_pratica', p_pratica_id,
+      'stato_corrente', v_pratica.stato_corrente,
+      'audit_id', v_audit_id
+    );
   END IF;
 
   INSERT INTO public.integrazione_pratica (
     id, pratica_id, owner_id, payload_cifrato, iv, versione_algoritmo,
-    dek_cifrata_cdf, key_version_id, eventi_diario_ids, data_invio
+    dek_cifrata_cdf, key_version_id, data_invio
   )
   VALUES (
     v_integrazione_id, p_pratica_id, p_utente_id, p_payload_cifrato, p_iv,
-    p_versione_algoritmo, p_dek_cifrata_cdf, p_key_version_id,
-    p_eventi_diario_ids, v_now
+    p_versione_algoritmo, p_dek_cifrata_cdf, p_key_version_id, v_now
   );
 
   FOR v_allegato IN SELECT value FROM jsonb_array_elements(p_allegati_riferimenti)
@@ -170,6 +220,15 @@ BEGIN
        OR (v_allegato ->> 'dimensioneBytes')::BIGINT <= 0
        OR (v_allegato ->> 'dimensioneBytes')::BIGINT > 52428800 THEN
       RAISE EXCEPTION 'Riferimento allegato non valido' USING ERRCODE = '22023';
+    END IF;
+
+    -- L'oggetto cifrato deve essere già stato caricato dall'utente nel bucket.
+    IF NOT EXISTS (
+      SELECT 1 FROM storage.objects o
+      WHERE o.bucket_id = 'allegati-segnalazioni'
+        AND o.name = v_allegato ->> 'storagePath'
+    ) THEN
+      RAISE EXCEPTION 'Allegato cifrato non presente nello storage' USING ERRCODE = '22023';
     END IF;
 
     INSERT INTO public.allegato_integrazione (
@@ -197,6 +256,21 @@ BEGIN
   )
   RETURNING id INTO v_transizione_id;
 
+  -- Audit di soli metadati: mai il contenuto cifrato dell'integrazione.
+  v_audit_id := public.rpc_registra_voce_audit(
+    p_attore_id := p_utente_id,
+    p_azione := 'INVIO_INTEGRAZIONI',
+    p_pratica_id := p_pratica_id,
+    p_esito := 'SUCCESSO',
+    p_metadati := jsonb_build_object(
+      'codice_pratica', v_pratica.codice_pratica,
+      'stato_precedente', 'IN_ATTESA_INTEGRAZIONI',
+      'stato_corrente', 'IN_LAVORAZIONE',
+      'id_integrazione', v_integrazione_id,
+      'numero_allegati', jsonb_array_length(p_allegati_riferimenti)
+    )
+  );
+
   RETURN jsonb_build_object(
     'esito', 'SUCCESSO',
     'id_pratica', p_pratica_id,
@@ -204,16 +278,17 @@ BEGIN
     'cdf_id', v_pratica.cdf_id,
     'stato_corrente', 'IN_LAVORAZIONE',
     'data_transizione', v_now,
-    'id_transizione', v_transizione_id
+    'id_transizione', v_transizione_id,
+    'audit_id', v_audit_id
   );
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.rpc_utente_invia_integrazione(
-  UUID, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, UUID[], JSONB
+  UUID, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB
 ) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rpc_utente_invia_integrazione(
-  UUID, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, UUID[], JSONB
+  UUID, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB
 ) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.rpc_cdf_consulta_integrazioni(

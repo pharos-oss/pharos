@@ -5,11 +5,10 @@ import {
   type DipendenzeIntegrazione,
   type RichiestaIntegrazione,
   type RisultatoRpcIntegrazione,
-} from './integra.ts';
+} from '../../functions/segnalazione-integra/integra.ts';
 
 const ID_UTENTE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const ID_PRATICA = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const ID_EVENTO = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 function corpoValido() {
   return {
@@ -23,7 +22,6 @@ function corpoValido() {
       iv_dek_utente: null,
       key_version_id: 'cdf-key-v1',
     },
-    eventiDiarioIds: [ID_EVENTO],
     allegatiRiferimenti: [],
   };
 }
@@ -37,6 +35,7 @@ function creaDipendenze(overrides: Partial<DipendenzeIntegrazione> = {}): Dipend
     stato_corrente: 'IN_LAVORAZIONE',
     data_transizione: '2026-12-09T10:00:00Z',
     id_transizione: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    audit_id: 1,
   };
   return {
     autenticaUtente: async () => ({ ok: true, userId: ID_UTENTE }),
@@ -89,13 +88,16 @@ Deno.test('l’handler invoca la RPC e restituisce il nuovo stato senza contenut
   assertEquals(response.status, 200);
   assertEquals(body.statoCorrente, 'IN_LAVORAZIONE');
   assertEquals(body.notificaCdfInviata, true);
-  assertEquals(richiesteRpc[0]?.eventiDiarioIds, [ID_EVENTO]);
+  assertEquals(richiesteRpc.length, 1);
   assert(!JSON.stringify(body).includes('descrizione'));
 });
 
 Deno.test('un conflitto di stato è restituito come HTTP 409', async () => {
   const handler = creaHandlerIntegrazione(creaDipendenze({
-    eseguiRpc: async () => ({ data: null, error: { code: 'PT409' } }),
+    eseguiRpc: async () => ({
+      data: { esito: 'CONFLITTO', id_pratica: ID_PRATICA, stato_corrente: 'IN_LAVORAZIONE', audit_id: 2 },
+      error: null,
+    }),
   }));
   const response = await handler(new Request('https://pharos.test/segnalazione-integra', {
     method: 'POST',
@@ -103,4 +105,38 @@ Deno.test('un conflitto di stato è restituito come HTTP 409', async () => {
     body: JSON.stringify(corpoValido()),
   }));
   assertEquals(response.status, 409);
+});
+
+Deno.test('l’elenco degli eventi del diario non viaggia in chiaro verso il server', () => {
+  const body = { ...corpoValido(), eventiDiarioIds: ['cccccccc-cccc-4ccc-8ccc-cccccccccccc'] };
+  assert(!validaRichiestaIntegrazione(body, ID_UTENTE).valido);
+});
+
+Deno.test('un allegato non valido segnalato dalla RPC è restituito come HTTP 400', async () => {
+  const handler = creaHandlerIntegrazione(creaDipendenze({
+    eseguiRpc: async () => ({ data: null, error: { code: '22023' } }),
+  }));
+  const response = await handler(new Request('https://pharos.test/segnalazione-integra', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpoValido()),
+  }));
+  assertEquals(response.status, 400);
+});
+
+Deno.test('se la notifica cieca e il fallback falliscono l’invio resta riuscito', async () => {
+  const handler = creaHandlerIntegrazione(creaDipendenze({
+    inviaNotificaCieca: async () => {
+      throw new Error('rete non disponibile');
+    },
+    fallbackNotificaDb: async () => false,
+  }));
+  const response = await handler(new Request('https://pharos.test/segnalazione-integra', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpoValido()),
+  }));
+  const body = await response.json();
+  assertEquals(response.status, 200);
+  assertEquals(body.notificaCdfInviata, false);
 });
