@@ -6,7 +6,7 @@ import type { VoceCronologia } from '../types/statoSegnalazione'
 defineProps<{ voci: VoceCronologia[] }>()
 
 const MESSAGGI_NOTA_NON_LEGGIBILE = {
-  DIARIO_BLOCCATO: 'Sblocca il diario per leggere questa nota del Consigliere di Fiducia.',
+  DIARIO_BLOCCATO: 'Sblocca il diario (qui sopra) per leggere questa nota del Consigliere di Fiducia.',
   DECIFRATURA_FALLITA: 'Non è stato possibile decifrare questa nota.',
 } as const
 </script>

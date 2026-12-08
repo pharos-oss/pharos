@@ -12,6 +12,7 @@ import { etichettaTipologia } from '../domain/tipologia'
 import { etichettaEsitoPratica } from '../../pratiche-cdf/domain/esitoPratica'
 import { creaGestoreConsultazioneSupabase } from '../services/adattatoriConsultazioneSupabase'
 import InvioIntegrazioniForm from '../../invio-integrazioni/components/InvioIntegrazioniForm.vue'
+import SbloccoDiario from '../../registrazione-evento-diario/components/SbloccoDiario.vue'
 import {
   creaGestoreIntegrazioniSupabase,
   type GestoreIntegrazioni,
@@ -69,6 +70,19 @@ const richiestaIntegrazione = computed<RichiestaIntegrazioneCdf | null>(() => {
       nota?.testo ?? 'Il Consigliere di Fiducia ha richiesto ulteriori informazioni o documenti.',
     dataRichiesta: transizione?.data ?? pratica.dataInvio,
   }
+})
+
+// Le note del Consigliere di Fiducia sono cifrate con la chiave del diario dell'utente: se il diario è
+// bloccato non si possono leggere. In quel caso la pagina offre lo sblocco qui, senza rimandare altrove.
+const noteBloccate = computed(() => {
+  const pratica = dettaglio.value
+  if (!pratica) return false
+  return (
+    pratica.esitoPratica?.motivoNotaNonLeggibile === 'DIARIO_BLOCCATO' ||
+    pratica.cronologia.some((voce) =>
+      voce.note.some((nota) => nota.motivoNonLeggibile === 'DIARIO_BLOCCATO'),
+    )
+  )
 })
 
 const eventiDiarioPerModulo = computed(() =>
@@ -199,6 +213,25 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', alCambioV
         </Message>
 
         <section
+          v-if="noteBloccate"
+          aria-labelledby="titolo-sblocco-note"
+          class="mt-4 flex flex-col gap-3"
+          data-testid="sblocco-note"
+        >
+          <div class="rounded-2xl border border-violet-200 bg-white p-5">
+            <h2 id="titolo-sblocco-note" class="text-lg font-bold text-slate-900">
+              Sblocca il diario per leggere le note
+            </h2>
+            <p class="mt-1 text-sm text-slate-700">
+              Le note del Consigliere di Fiducia non si trovano nel diario: sono cifrate con la chiave
+              del tuo diario, che si apre solo con la tua password. Inseriscila qui sotto e le note
+              compariranno in questa pagina.
+            </p>
+          </div>
+          <SbloccoDiario @sbloccato="carica" />
+        </section>
+
+        <section
           v-if="dettaglio.esitoPratica"
           aria-labelledby="titolo-esito-utente"
           class="mt-4 rounded-2xl border border-violet-200 bg-white p-5"
@@ -225,7 +258,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', alCambioV
             class="mt-3 text-sm text-slate-600"
             data-testid="esito-utente-nota-bloccata"
           >
-            Sblocca il diario cifrato per leggere la nota conclusiva del Consigliere di Fiducia.
+            Sblocca il diario qui sopra per leggere la nota conclusiva del Consigliere di Fiducia.
           </p>
           <p
             v-else-if="dettaglio.esitoPratica.motivoNotaNonLeggibile === 'DECIFRATURA_FALLITA'"
