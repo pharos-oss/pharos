@@ -4,6 +4,7 @@ import Button from 'primevue/button'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useSessioneStore } from './core/stores/sessione.ts'
 import { gestoreAccesso } from './core/composizione'
+import CampanellaNotifiche from './features/notifiche/components/CampanellaNotifiche.vue'
 import LayoutAreaCdf from './features/pratiche-cdf/components/LayoutAreaCdf.vue'
 
 const router = useRouter()
@@ -76,6 +77,7 @@ async function esci(): Promise<void> {
         </div>
 
         <div class="flex items-center gap-2">
+          <CampanellaNotifiche v-if="sessione.isAutenticato" />
           <Button
             v-if="sessione.isAutenticato"
             type="button"
