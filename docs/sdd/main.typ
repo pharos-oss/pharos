@@ -34,6 +34,7 @@
   ("28/11/2026", "0.7", "Inserimento Glossario", "Francesco Imbriaco"),
   ("01/12/2026", "1.0", "Revisione finale e aggiornamento diagrammi", "Mario Senatore"),
   ("07/12/2026", "1.1", "Aggiornamento del class diagram ristrutturato per le notifiche di stato (PreferenzeNotifiche, opt-in e-mail)", "Francesco Imbriaco"),
+  ("08/12/2026", "1.2", "Aggiornamento diagramma delle classi ristrutturato e tracciabilità MO_GCDF per presa in carico segnalazione (RF_GCDF_03)", "Gianmarco Raimondi, Alessia D'Amico"),
 )
 
 #show: doc-template.with(

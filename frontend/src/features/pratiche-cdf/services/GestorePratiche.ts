@@ -6,6 +6,7 @@ import { ErrorePresaInCarico } from '../types/pratica';
 import { ottieniStatoPratica } from '../domain/StatoPraticaState';
 import type {
   AllegatoDecifrato,
+  CodiceErrorePresaInCarico,
   ElencoSegnalazioniCdfRisposta,
   EventoDiarioDecifrato,
   IServizioHSM,
@@ -37,6 +38,26 @@ export async function invocaEdgeFunctionGet<T>(
   return data;
 }
 
+const CODICI_ERRORE_SERVER_NOTI: ReadonlySet<CodiceErrorePresaInCarico> = new Set([
+  'PRATICA_GIA_PRESA_IN_CARICO',
+  'PRATICA_SOLA_LETTURA',
+  'TRANSIZIONE_NON_VALIDA',
+  'PAYLOAD_NON_VALIDO',
+  'ID_PRATICA_NON_VALIDO',
+  'TOKEN_MANCANTE',
+  'SESSIONE_NON_VALIDA',
+  'RUOLO_NON_AUTORIZZATO',
+  'MFA_RICHIESTA',
+  'PRATICA_NON_TROVATA',
+  'METODO_NON_CONSENTITO',
+  'ERRORE_AUDIT_O_PERSISTENZA',
+  'ERRORE_INTERNO',
+]);
+
+function isCodiceErroreNoto(valore: string | undefined): valore is CodiceErrorePresaInCarico {
+  return typeof valore === 'string' && CODICI_ERRORE_SERVER_NOTI.has(valore as CodiceErrorePresaInCarico);
+}
+
 export async function invocaEdgeFunctionPost<T>(
   nomeFunzione: string,
   body: unknown,
@@ -49,17 +70,18 @@ export async function invocaEdgeFunctionPost<T>(
   if (error) {
     const risposta = (error as { context?: Response }).context;
     if (risposta && typeof risposta.json === 'function') {
-      const payload = await risposta.json().catch(() => null) as {
+      const payload = (await risposta.json().catch(() => null)) as {
         codice?: string;
         messaggio?: string;
       } | null;
-      if (
-        payload?.codice === 'PRATICA_GIA_PRESA_IN_CARICO' ||
-        payload?.codice === 'PRATICA_SOLA_LETTURA'
-      ) {
+
+      if (payload && (payload.codice || payload.messaggio)) {
+        const codice: CodiceErrorePresaInCarico = isCodiceErroreNoto(payload.codice)
+          ? payload.codice
+          : 'ERRORE_INTERNO';
         throw new ErrorePresaInCarico({
-          codice: payload.codice,
-          messaggio: payload.messaggio ?? error.message,
+          codice,
+          messaggio: payload.messaggio ?? 'Impossibile completare l’operazione richiesta.',
           status: risposta.status,
           cause: error,
         });

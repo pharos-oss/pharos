@@ -9,10 +9,15 @@ import {
   VERSIONE_ALGORITMO_E2EE,
   bytesToBase64,
 } from '../../../../core/crypto/gestoreCifraturaClient';
+import { getSupabaseClient } from '../../../../core/supabase/client';
 import { useSessioneStore } from '../../../../core/stores/sessione';
 import type { PraticaObserver } from '../../domain/PraticaAuditObserver';
 import { ottieniStatoPratica } from '../../domain/StatoPraticaState';
-import { GestorePratiche, type ClientEdgeCdf } from '../../services/GestorePratiche';
+import {
+  GestorePratiche,
+  invocaEdgeFunctionPost,
+  type ClientEdgeCdf,
+} from '../../services/GestorePratiche';
 import {
   ErroreCrittografiaHsm,
   ServizioHSMKeystoreLocale,
@@ -654,5 +659,37 @@ describe('GestorePratiche: presa in carico della segnalazione (RF_GCDF_03 / UC_C
       2,
       expect.objectContaining({ idPratica: ID_PRATICA, azione: 'PRESA_IN_CARICO', esito: 'ERRORE' }),
     );
+  });
+
+  it('invocaEdgeFunctionPost converte in ErrorePresaInCarico leggibile anche 403/MFA, 404 e 500 ERRORE_AUDIT_O_PERSISTENZA', async () => {
+    const casi = [
+      { status: 403, codice: 'MFA_RICHIESTA', messaggio: 'Autenticazione a due fattori (MFA) obbligatoria.' },
+      { status: 404, codice: 'PRATICA_NON_TROVATA', messaggio: 'Pratica non trovata.' },
+      { status: 409, codice: 'PRATICA_SOLA_LETTURA', messaggio: 'Pratica archiviata in sola lettura.' },
+      { status: 500, codice: 'ERRORE_AUDIT_O_PERSISTENZA', messaggio: 'Impossibile completare la presa in carico auditata.' },
+    ] as const;
+
+    for (const caso of casi) {
+      const invoke = vi.fn().mockResolvedValue({
+        data: null,
+        error: {
+          message: 'Edge Function returned a non-2xx status code',
+          context: new Response(JSON.stringify({ codice: caso.codice, messaggio: caso.messaggio }), {
+            status: caso.status,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        },
+      });
+      vi.mocked(getSupabaseClient).mockReturnValue({ functions: { invoke } } as never);
+
+      await expect(
+        invocaEdgeFunctionPost('pratica-prendi-in-carico', { idPratica: ID_PRATICA }),
+      ).rejects.toMatchObject({
+        name: 'ErrorePresaInCarico',
+        codice: caso.codice,
+        message: caso.messaggio,
+        status: caso.status,
+      });
+    }
   });
 });

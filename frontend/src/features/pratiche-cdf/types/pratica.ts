@@ -144,9 +144,18 @@ export type CodiceErrorePresaInCarico =
   | 'PRATICA_GIA_PRESA_IN_CARICO'
   | 'PRATICA_SOLA_LETTURA'
   | 'TRANSIZIONE_NON_VALIDA'
-  | 'ERRORE_PERSISTENZA_O_AUDIT';
+  | 'PAYLOAD_NON_VALIDO'
+  | 'ID_PRATICA_NON_VALIDO'
+  | 'TOKEN_MANCANTE'
+  | 'SESSIONE_NON_VALIDA'
+  | 'RUOLO_NON_AUTORIZZATO'
+  | 'MFA_RICHIESTA'
+  | 'PRATICA_NON_TROVATA'
+  | 'METODO_NON_CONSENTITO'
+  | 'ERRORE_AUDIT_O_PERSISTENZA'
+  | 'ERRORE_INTERNO';
 
-  export class ErrorePresaInCarico extends Error {
+export class ErrorePresaInCarico extends Error {
   public readonly codice: CodiceErrorePresaInCarico;
   public readonly status?: number;
 
@@ -161,4 +170,4 @@ export type CodiceErrorePresaInCarico =
     this.codice = parametri.codice;
     this.status = parametri.status;
   }
-} 
+}
