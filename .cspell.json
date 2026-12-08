@@ -209,11 +209,9 @@
     "deduplica",
     "hasnt",
     "wrappato",
-<<<<<<< HEAD
-<<<<<<< HEAD
-    "unwrappata",
     "unwrappata",
     "inputtext",
+<<<<<<< HEAD
     "inputtext",
     "inputtext",
 <<<<<<< HEAD
@@ -243,6 +241,12 @@
 =======
 >>>>>>> 09a9e5d (fix: Risolto conflitto cspell)
 >>>>>>> 84ced5e (fix: Risolto conflitto cspell)
+=======
+    "msdownload",
+    "noopener",
+    "noreferrer"
+    
+>>>>>>> 04e7889 (fix: Risolto conflitto cspell)
   ],
   "ignorePaths": [
     "docs/out/**",
