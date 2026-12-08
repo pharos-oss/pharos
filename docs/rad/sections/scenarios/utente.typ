@@ -38,7 +38,7 @@ Gli identificativi degli scenari riportano la gestione di appartenenza: Scenario
   + Giulia allega lo screenshot di un messaggio ricevuto in chat.
   + Il sistema verifica che i campi obbligatori siano compilati e che l’allegato rispetti formato e dimensione consentiti.
   + Il sistema salva l’evento in forma cifrata, registra la data e l’ora di inserimento e lo mostra nel diario.
-  + Il sistema chiede a Giulia se desidera segnalare l’evento al Consigliere di Fiducia. Giulia sceglie di non farlo per il momento: l’evento resta salvato nel diario e il sistema la riporta alla Home.
+  + Il sistema chiede a Giulia se desidera segnalare l’evento al Consigliere di Fiducia. Giulia sceglie di non farlo per il momento: l’evento resta salvato nel diario e il sistema la lascia nella sezione del diario.
 ]
 
   #v(0.3em)

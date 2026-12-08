@@ -15,9 +15,9 @@ SELECT has_table('public', 'bozza_segnalazione', 'Tabella public.bozza_segnalazi
 SELECT ok(
   EXISTS (
     SELECT 1 FROM storage.buckets
-    WHERE id = 'allegati-diario' AND public = false AND file_size_limit = 52428800
+    WHERE id = 'allegati-diario' AND public = false AND file_size_limit = 52428816
   ),
-  'Bucket privato allegati-diario configurato con limite 50 MiB'
+  'Bucket privato allegati-diario configurato per file da 50 MiB più il tag AES-GCM'
 );
 
 -- 2. Preparazione utenti di test (2 UTENTE + 1 CDF)

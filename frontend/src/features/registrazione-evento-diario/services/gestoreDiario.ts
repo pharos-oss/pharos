@@ -16,7 +16,8 @@ import { MAX_ALLEGATO_BYTES, validaAllegato } from '../domain/allegatoValidator'
 import type { EventoDiarioInChiaro, RegistraEventoInput } from '../types/diario.types';
 
 const BUCKET_ALLEGATI_DIARIO = 'allegati-diario';
-const MAX_ALLEGATO_CIFRATO_BYTES = MAX_ALLEGATO_BYTES;
+const AES_GCM_TAG_BYTES = 16;
+const MAX_ALLEGATO_CIFRATO_BYTES = MAX_ALLEGATO_BYTES + AES_GCM_TAG_BYTES;
 
 export interface EventoDiarioVisualizzato extends EventoDiarioInChiaro {
   id: string;
@@ -37,11 +38,15 @@ function generaUuid(): string {
   return globalThis.crypto.randomUUID();
 }
 
-function estraiContenutoEvento(json: string): Pick<EventoDiarioInChiaro, 'luogo' | 'descrizione'> {
+function estraiContenutoEvento(json: string): EventoDiarioInChiaro {
   const contenuto: unknown = JSON.parse(json);
   if (
     typeof contenuto !== 'object' ||
     contenuto === null ||
+    !('data' in contenuto) ||
+    typeof contenuto.data !== 'string' ||
+    !('ora' in contenuto) ||
+    typeof contenuto.ora !== 'string' ||
     !('luogo' in contenuto) ||
     typeof contenuto.luogo !== 'string' ||
     !('descrizione' in contenuto) ||
@@ -49,7 +54,12 @@ function estraiContenutoEvento(json: string): Pick<EventoDiarioInChiaro, 'luogo'
   ) {
     throw new Error('Contenuto dell’evento del diario non valido.');
   }
-  return { luogo: contenuto.luogo, descrizione: contenuto.descrizione };
+  return {
+    data: contenuto.data,
+    ora: contenuto.ora,
+    luogo: contenuto.luogo,
+    descrizione: contenuto.descrizione,
+  };
 }
 
 export class GestoreDiario {
@@ -97,8 +107,6 @@ export class GestoreDiario {
       eventi.push({
         ...estraiContenutoEvento(json),
         id: evento.id,
-        data: evento.dataEvento,
-        ora: evento.oraEvento,
         stato: evento.stato,
         syncStatus: evento.syncStatus,
       });
@@ -136,8 +144,6 @@ export class GestoreDiario {
       id: generaUuid(),
       idUtente: input.idUtente,
       idDiario: input.diarioId,
-      dataEvento: input.evento.data,
-      oraEvento: input.evento.ora,
       payload_cifrato: payload.payload_cifrato,
       iv: payload.iv,
       versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
@@ -186,6 +192,7 @@ export class GestoreDiario {
   private creaHandlerSincronizzazione(): SyncHandler {
     let client: SupabaseClient | undefined;
     let idUtenteAutenticato: string | undefined;
+    let idDiarioRemoto: string | undefined;
 
     return async (voce) => {
       client ??= this.clientProvider();
@@ -202,7 +209,13 @@ export class GestoreDiario {
       }
 
       if (voce.entityType === 'evento') {
-        await this.sincronizzaEvento(client, voce.entityId, idUtenteAutenticato);
+        idDiarioRemoto ??= await this.ottieniIdDiarioRemoto(client, idUtenteAutenticato);
+        await this.sincronizzaEvento(
+          client,
+          voce.entityId,
+          idUtenteAutenticato,
+          idDiarioRemoto
+        );
         return;
       }
 
@@ -215,10 +228,27 @@ export class GestoreDiario {
     };
   }
 
+  private async ottieniIdDiarioRemoto(
+    client: SupabaseClient,
+    idUtente: string
+  ): Promise<string> {
+    const { data, error } = await client
+      .from('diario')
+      .select('id')
+      .eq('owner_id', idUtente)
+      .maybeSingle();
+
+    if (error || !data?.id) {
+      throw new Error('Diario remoto non disponibile per la sincronizzazione.');
+    }
+    return data.id;
+  }
+
   private async sincronizzaEvento(
     client: SupabaseClient,
     id: string,
-    idUtente: string
+    idUtente: string,
+    idDiarioRemoto: string
   ): Promise<void> {
     const evento = await this.archivio.ottieniEventoLocale({ id });
     if (!evento || evento.idUtente !== idUtente) {
@@ -228,10 +258,8 @@ export class GestoreDiario {
     const { error } = await client.from('evento_diario').upsert(
       {
         id: evento.id,
-        diario_id: evento.idDiario,
+        diario_id: idDiarioRemoto,
         owner_id: idUtente,
-        data_evento: evento.dataEvento,
-        ora_evento: evento.oraEvento,
         stato: evento.stato,
         payload_cifrato: evento.payload_cifrato,
         iv: evento.iv,

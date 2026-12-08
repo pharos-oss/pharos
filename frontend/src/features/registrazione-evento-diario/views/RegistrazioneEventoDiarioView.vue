@@ -3,17 +3,14 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
+import { useRouter } from 'vue-router';
 import { useSessioneStore } from '../../../core/stores/sessione';
 import NuovoEventoDiarioForm from '../components/NuovoEventoDiarioForm.vue';
 import { GestoreDiario, type EventoDiarioVisualizzato } from '../services/gestoreDiario';
 
 const sessione = useSessioneStore();
+const router = useRouter();
 const gestoreDiario = new GestoreDiario();
-
-const emit = defineEmits<{
-  (e: 'vai-a-segnalazione', eventoId: string): void;
-  (e: 'torna-home'): void;
-}>();
 
 const idUtente = computed(() => sessione.idUtente ?? '');
 const diarioId = computed(() => sessione.idDiario ?? '');
@@ -28,7 +25,6 @@ const diarioDisponibile = computed(
 const eventi = ref<EventoDiarioVisualizzato[]>([]);
 const erroreCaricamento = ref<string | null>(null);
 const mostraDialogPostSalvataggio = ref(false);
-const ultimoEventoId = ref<string | null>(null);
 
 async function aggiornaEventi(): Promise<void> {
   if (!diarioDisponibile.value) {
@@ -54,21 +50,22 @@ async function sincronizzaEventi(): Promise<void> {
   }
 }
 
-function onEventoSalvato(eventoId: string): void {
-  ultimoEventoId.value = eventoId;
+function onEventoSalvato(): void {
   mostraDialogPostSalvataggio.value = true;
   void aggiornaEventi();
 }
 
-function procediConSegnalazione(): void {
-  if (!ultimoEventoId.value) return;
-  mostraDialogPostSalvataggio.value = false;
-  emit('vai-a-segnalazione', ultimoEventoId.value);
+async function procediConSegnalazione(): Promise<void> {
+  try {
+    await router.push({ name: 'nuova-segnalazione' });
+    mostraDialogPostSalvataggio.value = false;
+  } catch {
+    erroreCaricamento.value = 'Impossibile aprire il modulo di segnalazione.';
+  }
 }
 
-function mantieniSoloNelDiario(): void {
+function mantieniNelDiario(): void {
   mostraDialogPostSalvataggio.value = false;
-  emit('torna-home');
 }
 
 watch(
@@ -154,9 +151,9 @@ onUnmounted(() => window.removeEventListener('online', sincronizzaEventi));
       <div class="flex flex-wrap gap-3 justify-end">
         <Button
           type="button"
-          label="No, torna alla Home"
+          label="No, resta nel diario"
           severity="secondary"
-          @click="mantieniSoloNelDiario"
+          @click="mantieniNelDiario"
         />
         <Button
           type="button"

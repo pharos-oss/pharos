@@ -30,6 +30,8 @@ import type {
 export const BUCKET_ALLEGATI_SEGNALAZIONI = 'allegati-segnalazioni'
 
 interface ContenutoEventoDecifrato {
+  data: string
+  ora: string
   titolo?: string
   luogo?: string
   descrizione?: string
@@ -187,8 +189,8 @@ export class LettoreDiarioLocale implements LettoreDiarioPort {
 
       risultato.push({
         id: record.id,
-        dataEvento: record.dataEvento,
-        oraEvento: record.oraEvento,
+        dataEvento: contenuto.data,
+        oraEvento: contenuto.ora,
         titolo: contenuto.titolo,
         luogo: contenuto.luogo ?? '',
         descrizione: contenuto.descrizione ?? '',

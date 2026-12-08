@@ -67,8 +67,6 @@ export interface RecordEventoDiarioCifrato {
   id: string // UUIDv4
   idUtente: string
   idDiario: string
-  dataEvento: string // YYYY-MM-DD
-  oraEvento: string // HH:mm
   payload_cifrato: string // Base64 AES-256-GCM
   iv: string // Base64 96 bit
   versione_algoritmo: typeof VERSIONE_ALGORITMO_DIARIO
@@ -180,6 +178,24 @@ class PharosOfflineDB extends Dexie {
       sync_queue: '++queueId, idUtente, entityType, entityId, nextRetryAt',
       servizi_territoriali: 'id, tipologia, nome',
     })
+    this.version(2)
+      .stores({
+        diario_key_bundle: 'idUtente, syncStatus, updatedAt',
+        eventi_diario: 'id, idUtente, idDiario, stato, syncStatus, updatedAt',
+        allegati_diario: 'id, idUtente, idEntita, tipoEntita, syncStatus, updatedAt',
+        bozze_segnalazione: 'id, idUtente, syncStatus, updatedAt',
+        sync_queue: '++queueId, idUtente, entityType, entityId, nextRetryAt',
+        servizi_territoriali: 'id, tipologia, nome',
+      })
+      .upgrade((transaction) =>
+        transaction
+          .table('eventi_diario')
+          .toCollection()
+          .modify((record) => {
+            Reflect.deleteProperty(record, 'dataEvento')
+            Reflect.deleteProperty(record, 'oraEvento')
+          })
+      )
   }
 }
 
@@ -245,8 +261,7 @@ export class ArchivioOfflineLocale {
     return this.db.eventi_diario
       .where('idUtente')
       .equals(filtro.idUtente)
-      .reverse()
-      .sortBy('dataEvento')
+      .toArray()
   }
 
   async rimuoviEventoLocale(riferimento: RiferimentoRecord): Promise<void> {

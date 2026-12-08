@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import PrimeVue from 'primevue/config';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
@@ -13,10 +14,18 @@ import { ArchivioOfflineLocale } from '../../../../core/storage/archivioOfflineL
 import { MAX_ALLEGATO_BYTES, validaAllegato } from '../../domain/allegatoValidator';
 import { GestoreDiario } from '../../services/gestoreDiario';
 import NuovoEventoDiarioForm from '../../components/NuovoEventoDiarioForm.vue';
+import { LettoreDiarioLocale } from '../../../segnalazione/services/adattatoriSegnalazioneSupabase';
+import RegistrazioneEventoDiarioView from '../../views/RegistrazioneEventoDiarioView.vue';
+import { useSessioneStore } from '../../../../core/stores/sessione';
+
+const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 
 vi.mock('../../../../core/supabase/client', () => ({
   getSupabaseClient: vi.fn(),
   supabase: null,
+}));
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: routerPush }),
 }));
 
 const ID_UTENTE = '11111111-1111-4111-8111-111111111111';
@@ -84,7 +93,14 @@ function creaMockSupabase() {
     data: { user: { id: ID_UTENTE } },
     error: null,
   }));
+  const maybeSingleDiario = vi.fn(async () => ({
+    data: { id: ID_DIARIO },
+    error: null,
+  }));
+  const eqDiario = vi.fn(() => ({ maybeSingle: maybeSingleDiario }));
+  const selectDiario = vi.fn(() => ({ eq: eqDiario }));
   const from = vi.fn((table: string) => {
+    if (table === 'diario') return { select: selectDiario };
     if (table === 'evento_diario') return { upsert: upsertEvento };
     if (table === 'allegato_diario') return { upsert: upsertAllegato };
     throw new Error(`Tabella inattesa: ${table}`);
@@ -100,7 +116,17 @@ function creaMockSupabase() {
     },
   } as unknown as SupabaseClient;
 
-  return { client, from, getUser, upsertEvento, upsertAllegato, upload };
+  return {
+    client,
+    from,
+    getUser,
+    selectDiario,
+    eqDiario,
+    maybeSingleDiario,
+    upsertEvento,
+    upsertAllegato,
+    upload,
+  };
 }
 
 function inputEvento(allegati: File[] = []) {
@@ -119,6 +145,7 @@ function inputEvento(allegati: File[] = []) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  routerPush.mockReset();
   impostaOnline(true);
 });
 
@@ -152,19 +179,22 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
       supabase: remoto.client,
     });
 
-    const salvato = await gestore.registraEvento(inputEvento());
+    const salvato = await gestore.registraEvento({
+      ...inputEvento(),
+      diarioId: '33333333-3333-4333-8333-333333333333',
+    });
 
     expect(salvato.stato).toBe('REGISTRATO');
     expect(salvato.syncStatus).toBe('synced');
     expect(salvato.payload_cifrato).not.toContain('Testo riservato');
+    expect(remoto.selectDiario).toHaveBeenCalledWith('id');
+    expect(remoto.eqDiario).toHaveBeenCalledWith('owner_id', ID_UTENTE);
     expect(remoto.from).toHaveBeenCalledWith('evento_diario');
     expect(remoto.upsertEvento).toHaveBeenCalledWith(
       expect.objectContaining({
         id: salvato.id,
         diario_id: ID_DIARIO,
         owner_id: ID_UTENTE,
-        data_evento: '2026-12-06',
-        ora_evento: '10:30',
         stato: 'REGISTRATO',
         payload_cifrato: salvato.payload_cifrato,
         iv: IV_EVENTO,
@@ -172,6 +202,8 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
       }),
       { onConflict: 'id' }
     );
+    expect(remoto.upsertEvento.mock.calls[0][0]).not.toHaveProperty('data_evento');
+    expect(remoto.upsertEvento.mock.calls[0][0]).not.toHaveProperty('ora_evento');
     expect(remoto.upsertEvento.mock.calls[0][0]).not.toHaveProperty('data_creazione');
   });
 
@@ -280,6 +312,100 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
 
     expect(cifratore.cifraLocaleAES).not.toHaveBeenCalled();
     expect(remoto.from).not.toHaveBeenCalled();
+  });
+});
+
+describe('integrazione con la selezione degli eventi in segnalazione', () => {
+  it('recupera data e ora dalla parte cifrata dell’evento', async () => {
+    const archivio = creaArchivio();
+    const contenuto = JSON.stringify({
+      data: '2026-12-06',
+      ora: '10:30',
+      luogo: 'Laboratorio',
+      descrizione: 'Testo riservato',
+    });
+    await archivio.salvaEventoLocale({
+      id: 'evento-selezionabile',
+      idUtente: ID_UTENTE,
+      idDiario: ID_DIARIO,
+      payload_cifrato: bytesToBase64(encoder.encode(contenuto)),
+      iv: IV_EVENTO,
+      versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
+      stato: 'REGISTRATO',
+      allegatiIds: [],
+      dataCreazione: '2026-12-06T10:30:00.000Z',
+      updatedAt: '2026-12-06T10:30:00.000Z',
+      syncStatus: 'synced',
+    });
+    const cifratore = creaMockCifratura();
+    vi.spyOn(cifratore, 'isSbloccato').mockReturnValue(true);
+    const lettore = new LettoreDiarioLocale({ archivio, cifratore });
+
+    await expect(lettore.ottieniTuttiEventi(ID_UTENTE)).resolves.toEqual([
+      expect.objectContaining({
+        id: 'evento-selezionabile',
+        dataEvento: '2026-12-06',
+        oraEvento: '10:30',
+        luogo: 'Laboratorio',
+        descrizione: 'Testo riservato',
+      }),
+    ]);
+  });
+});
+
+describe('views/RegistrazioneEventoDiarioView.vue', () => {
+  function montaVistaDiario() {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const sessione = useSessioneStore(pinia);
+    sessione.idUtente = ID_UTENTE;
+    sessione.idDiario = ID_DIARIO;
+    sessione.ruolo = 'UTENTE';
+    sessione.diarioSbloccato = true;
+    vi.spyOn(GestoreDiario.prototype, 'ottieniEventi').mockResolvedValue([]);
+    vi.spyOn(GestoreDiario.prototype, 'sincronizzaPendenti').mockResolvedValue();
+
+    return mount(RegistrazioneEventoDiarioView, {
+      global: {
+        plugins: [PrimeVue, pinia],
+        stubs: {
+          Dialog: { template: '<div><slot /></div>' },
+          NuovoEventoDiarioForm: {
+            emits: ['evento-salvato'],
+            template:
+              '<button type="button" @click="$emit(\'evento-salvato\', \'evento-1\')">Salva</button>',
+          },
+        },
+      },
+    });
+  }
+
+  it('apre la rotta di nuova segnalazione su conferma', async () => {
+    const wrapper = montaVistaDiario();
+
+    await wrapper.find('button').trigger('click');
+    const avviaSegnalazione = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('Sì, avvia segnalazione'));
+    if (!avviaSegnalazione) throw new Error('Pulsante di avvio segnalazione non trovato.');
+    await avviaSegnalazione.trigger('click');
+
+    expect(routerPush).toHaveBeenCalledWith({ name: 'nuova-segnalazione' });
+    wrapper.unmount();
+  });
+
+  it('resta nel diario se l’utente sceglie di non segnalare', async () => {
+    const wrapper = montaVistaDiario();
+
+    await wrapper.find('button').trigger('click');
+    const restaNelDiario = wrapper
+      .findAll('button')
+      .find((button) => button.text().includes('No, resta nel diario'));
+    if (!restaNelDiario) throw new Error('Pulsante di ritorno al diario non trovato.');
+    await restaNelDiario.trigger('click');
+
+    expect(routerPush).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 });
 

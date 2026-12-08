@@ -23,8 +23,8 @@
   },
   "storage": {
     "enabled": true,
-    // Limite massimo allegati: 50 MiB (RNF_U_02 / SC_U_07)
-    "file_size_limit": "50MiB"
+    // 50 MiB di file originale + 16 byte del tag AES-GCM
+    "file_size_limit": "51MiB"
   },
   "auth": {
     "enabled": true,
