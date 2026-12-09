@@ -16,10 +16,10 @@
 // No "Versione" row: the template adds it from the last revision-history entry.
 #let metadata = (
   ("Riferimento", "TP_Pharos"),
-  ("Data", "30/11/2026"),
-  ("Destinatario", ""),
-  ("Presentato da", ""),
-  ("Approvato da", ""),
+  ("Data", "09/12/2026"),
+  ("Destinatario", "Stakeholder di progetto"),
+  ("Presentato da", "Team Member"),
+  ("Approvato da", "Project Manager"),
 )
 
 // One row per change: (date, version, description, authors).
@@ -29,7 +29,7 @@
   ("03/12/2026", "0.2", "Stesura sezioni: feature da testare e pass/fail criteria", "Gianmarco Raimondi, Leonardo Trotta"),
   ("03/12/2026", "0.3", "Stesura sezioni: Approccio, Sospensione e rimessa in attività, Test deliverables, Materiale di testing", "Carmine Saggese, Alessia D'Amico"),
   ("08/12/2026", "0.4", "Allineamento codici esito e regola nota conclusiva in FT_08 (RF_GCDF_06)", "Gianmarco Raimondi, Francesco Imbriaco"),
-
+  ("09/12/2026", "0.5", "Aggiunta sezioni Ruoli e Responsabilità, Attività e Pianificazione Temporale, Rischi e Piani di Contingenza; allineamento a RAD v1.3, SDD v1.5, ADR-004, TCS e componenti MVP", "Gianmarco Raimondi"),
 )
 
 #show: doc-template.with(
@@ -77,3 +77,15 @@
 #pagebreak(weak: true)
 
 #include "sections/materiale_testing.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/ruoli_responsabilita.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/pianificazione_attivita.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/rischi_contingenze.typ"

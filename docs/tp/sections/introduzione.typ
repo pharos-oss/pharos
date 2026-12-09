@@ -6,7 +6,7 @@ Il presente Test Plan Document (`TP_Pharos`) definisce l'organizzazione, la stra
 == Obiettivo del documento
 Il Test Plan stabilisce un quadro metodologico e operativo condiviso per dimostrare, in modo tracciabile e ripetibile, che l'MVP di Pharos soddisfi i requisiti funzionali, di sicurezza, di riservatezza, di affidabilità e di accessibilità stabiliti a monte.
 
-In conformità con `SDD_Pharos` (v1.0) e con l'architettura formalizzata in `ADR-002`, la campagna di testing esercita i sottosistemi dell'MVP distribuiti su tre livelli:
+In conformità con `SDD_Pharos` (v1.5) e con l'architettura formalizzata in `ADR-002` e `ADR-004`, la campagna di testing esercita i sottosistemi dell'MVP distribuiti su tre livelli:
 - *Livello di Presentazione:* Applicazione Web Utente (PWA) e Applicazione Web CDF (Vue 3 + TypeScript, PrimeVue, Tailwind CSS, `vite-plugin-pwa`/Workbox, Dexie.js su IndexedDB e Web Crypto API).
 
 - *Livello Applicativo:* Controllo Accessi e Sicurezza (`auth-guard`, `cdf-recupera-keystore`, `log-tecnico`), Gestione Utente (`MO_GU`), Gestione CDF (`MO_GCDF`), Reportistica CUG e Gestione Notifiche (realizzati tramite Supabase Edge Functions in TypeScript/Deno e RPC PostgreSQL `SECURITY DEFINER`).
@@ -104,15 +104,17 @@ La tabella seguente raccoglie la terminologia specifica delle attività di Verif
 
 - *Statement of Work (SoW / Scope Statement) – Progetto Pharos:* Documento fondativo del progetto; definisce _scope_, suddivisione modulare iniziale, vincoli, esclusioni originarie e obiettivi concordati.
 
-- *Requirements Analysis Document (`RAD_Pharos`), v1.1:* Specifica dei requisiti funzionali e non funzionali, degli scenari e dei casi d'uso costituenti l'oracolo primario per i test di sistema e di accettazione.
+- *Requirements Analysis Document (`RAD_Pharos`), v1.3:* Specifica dei requisiti funzionali e non funzionali, degli scenari, del diagramma `STD_01` e dei casi d'uso costituenti l'oracolo primario per i test di sistema e di accettazione.
 
-- *System Design Document (`SDD_Pharos`), v1.0:* Documento di progettazione architetturale del sistema e dei sottosistemi, riferimento per la definizione dei test di integrazione.
+- *System Design Document (`SDD_Pharos`), v1.5:* Documento di progettazione architetturale del sistema e dei sottosistemi, riferimento per la definizione dei test di integrazione e delle firme dei metodi.
 
 - *Design Pattern Document (`DPD_Pharos`), v1.0:* Documento di sintesi dei design pattern e dei vincoli strutturali adottati, riferimento per i test di unità e la verifica del disaccoppiamento.
 
 - *Minuta n. 7 (`C09_Minuta_2026-11-27`):* Verbale di riunione di progetto che formalizza la riduzione controllata dello _scope_ per l'MVP, rimuovendo il Modulo IA di Triage (e il relativo sottosistema Triage Guidato) per vincoli temporali.
 
 - *`ADR-002` – Architettura Tecnologica, Sicurezza, Infrastruttura, UI e Strategia di Testing per l'MVP di Pharos:* Formalizza lo stack tecnologico definitivo dell'MVP, il modello crittografico e di autenticazione, le deviazioni controllate rispetto a `SDD_Pharos` e le cinque batterie di test automatizzati.
+
+- *`ADR-003` e `ADR-004` – Struttura Repository, Infrastruttura Docker e Pipeline CI:* Definiscono il workflow di branching/PR, la containerizzazione riproducibile dello stack MVP e i controlli automatici eseguiti in `GitHub Actions`.
 
 - *Object-Oriented Software Engineering: Using UML, Patterns, and Java:* Bruegge, B., & Dutoit, A. H. (2013). Pearson, 3ª Edizione. Testo accademico adottato come linea guida metodologica per la strategia di testing e la strutturazione del Test Plan. ISBN: 978-1292024011.
 
@@ -131,9 +133,9 @@ Il documento si rivolge al team di sviluppo e qualità, ai docenti del corso e a
 
 Il testo è strutturato per accompagnare progressivamente il lettore dalla definizione del perimetro di verifica fino alla pianificazione operativa delle campagne di test. Le prime sezioni sono organizzate come segue:
 
-- @introduzione *Introduzione:* Presenta gli obiettivi del piano, il perimetro e i moduli dell'MVP soggetti a verifica, le esclusioni formali, i ruoli coinvolti nella V&V, il glossario di testing e di dominio, i riferimenti documentali/tecnologici e la presente struttura.
+- @introduzione *Introduzione:* Presenta gli obiettivi del piano, il perimetro e i moduli dell'MVP soggetti a verifica, il glossario di testing e di dominio, i riferimenti documentali/tecnologici e la presente struttura.
 
-- @relazione_documenti *Relazione con Altri Documenti:* Colloca il TPD nell'ecosistema documentale di progetto, esplicitando le dipendenze a monte (SoW, `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos`, Minuta n. 7, `ADR-002`) e gli artefatti prodotti a valle (TCS, TIR, TSR).
+- @relazione_documenti *Relazione con Altri Documenti:* Colloca il TPD nell'ecosistema documentale di progetto, esplicitando le dipendenze a monte (SoW, `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos`, Minuta n. 7, `ADR-002`, `ADR-003`, `ADR-004`) e gli artefatti prodotti a valle (`TCS`, `TIR`, `TSR`).
 
 - @panoramica_sistema *Panoramica del Sistema:* Sintetizza l'architettura Client/Server a tre livelli del SUT, lo stack tecnologico, tutti i sottosistemi funzionali e di persistenza, i ruoli applicativi, i flussi `[F1]`–`[F4]` e i confini del sistema con le relative esclusioni.
 
@@ -141,10 +143,16 @@ Il testo è strutturato per accompagnare progressivamente il lettore dalla defin
 
 - @criteri_pass_fail *Criteri di Pass/Fail:* Stabilisce i livelli di oracolo di test, gli esiti dei singoli Test Case (`PASS`, `FAIL`, `BLOCKED`), la classificazione delle severità dei difetti (`S1`–`S4`), le soglie minime di _line coverage_ (Vitest, Deno Test) e di sicurezza (pgTAP), nonché i criteri oggettivi di accettazione complessiva (`Global PASS`) per il rilascio dell'MVP.
 
-- @approccio *Approccio:* Revisione del codice (analisi statica e Pull Request su GitHub), strategie per unità, integrazione e sistema (functional e acceptance testing), strumenti e regressione.
+- @approccio *Approccio:* Revisione del codice (analisi statica e Pull Request su GitHub), strategie per unità, integrazione e sistema (_Category-Partition_, functional e acceptance testing), strumenti e regressione.
 
 - @criteri_sospensione_ripresa *Sospensione e rimessa in attività:* Condizioni misurabili di sospensione (`CS_01`–`CS_04`), gestione dei blocchi e modalità di ripresa post-risoluzione (`RR_01`–`RR_03`).
 
 - @deliverable_test *Test Deliverables:* Deliverable documentali IEEE Std 829-1998 (`TPD`, `TCS`, `TIR`, `TSR`).
 
-- @materiale_testing *Materiale di Testing:*  Ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.
+- @materiale_testing *Materiale di Testing:* Ambienti locale e condivisi (`CI`, Staging UE), requisiti hardware/software, configurazioni, isolamento/mock, dataset sintetici e procedura riproducibile.
+
+- @ruoli_responsabilita *Ruoli e Responsabilità:* Definisce i ruoli organizzativi del team di testing (`PM`, Test Designer, Test Engineer, Ambiente/CI, Executor/TIR), la matrice RACI delle attività di V&V e il fabbisogno di competenze.
+
+- @pianificazione_attivita *Attività e Pianificazione Temporale:* Pianifica le attività di V&V (`T1`–`T9`), le dipendenze, i responsabili e le milestone allineate alle consegne dell'MVP.
+
+- @rischi_contingenze *Rischi e Piani di Contingenza:* Analizza i rischi specifici della campagna di testing (`R_T01`–`R_T07`) con probabilità, impatto, azioni preventive e piani di contingenza.

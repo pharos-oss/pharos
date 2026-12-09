@@ -273,7 +273,8 @@
     "Estendibilità",
     "describedby",
     "tracc",
-    "webp"
+    "webp",
+    "RACI"
   ],
   "ignorePaths": [
     "docs/out/**",
