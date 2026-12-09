@@ -34,7 +34,7 @@ La tabella seguente riepiloga le quattro aree sottoposte a _Category-Partition_,
   #set par(justify: false)
   #set text(hyphenate: false, size: 8.5pt)
   #table(
-    columns: (14%, 10%, 45%, 12%, 22%),
+    columns: (14%, 15%, 45%, 12%, 22%),
     ..table-style(palette-primary),
     inset: 6pt,
     align: horizon,
