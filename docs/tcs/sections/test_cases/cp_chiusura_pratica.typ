@@ -3,7 +3,7 @@
 
 == Area: Chiusura formale della pratica <area_chiusura>
 
-Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vincoli, i 16 Test Frame completi (`TF_CHI_01`--`TF_CHI_16`) e le corrispondenti 16 schede di caso di test di sistema (`TC-SYS-301`--`TC-SYS-316`) per la chiusura formale della pratica da parte del CDF (`FT_08`, flusso `[F3]`).
+Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vincoli, i 16 Test Frame completi (`TF_CHI_01`--`TF_CHI_16`) e le corrispondenti 16 schede di caso di test di sistema (`TC-SYS-301`--`TC-SYS-316`) con relative *Output specifications* per la chiusura formale della pratica da parte del CDF (`FT_08`, flusso `[F3]`).
 
 === Riferimenti architetturali e firma del metodo
 
@@ -13,11 +13,11 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
 
   - Sottosistema `Gestione CDF` (`MO_GCDF`): `GestorePratiche.chiudiPratica(richiesta: RichiestaChiusuraPratica): RispostaChiusuraPraticaDTO` (delega a `Pratica.chiudi(...)` e persiste `EsitoPratica` con `notaConclusivaCifrata: Base64`, `iv: Base64`, `versioneAlgoritmo: String`; `esito` ∈ {`RISOLTA_PROCEDURA_INFORMALE`, `AVVIATA_PROCEDURA_FORMALE`, `NON_PROCEDIBILE`}).
 
-  - Edge Functions / RPC MVP: `pratica-chiudi`, `rpc_cdf_chiudi_pratica`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
+  - Edge Functions / RPC MVP: `pratica-chiudi` (`POST`), `rpc_cdf_chiudi_pratica`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
 
 - *Pre-condizioni generali:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`elena.bianchi@unisa.it`, seed `supabase/seed.sql`, MFA TOTP `aal2` e sblocco keystore `RSA-OAEP` tramite `cdf-recupera-keystore`); pratica in uno stato attivo post-presa in carico (`PRESA_IN_CARICO`, `IN_LAVORAZIONE` o `IN_ATTESA_INTEGRAZIONI`) assegnata al CDF chiamante, con guardia `[esito definito]` soddisfatta (`STD_01`; lo stato `BOZZA` è escluso lato client); sottosistema `Audit Log Immodificabile` operativo (`DPD_Pharos` v1.0, `RNF_L_02`).
 
-- *Post-condizioni nominali:* transizione atomica della `Pratica` allo stato operativo terminale `CHIUSA` (`sola_lettura = true`, distinto da `ARCHIVIATA` in `STD_01`, entrambi con `entry / rendiSolaLettura()`); persistenza immutabile di `EsitoPratica` (`esito` e eventuale `notaConclusivaCifrata`, obbligatoria per `NON_PROCEDIBILE`); attivazione del vincolo di sola lettura applicativo (pattern _State_) e di database (trigger PostgreSQL `RNF_A_02`); registrazione sincrona su `StoricoTransizione` e `VoceAudit` (`CHIUSURA_PRATICA`) con _hash-chaining_; invio disaccoppiato di notifica cieca conclusiva (`entry / notificaUtente()`, `RF_GU_07`).
+- *Post-condizioni nominali:* transizione atomica della `Pratica` allo stato operativo terminale `CHIUSA` (`sola_lettura = true`, distinto da `ARCHIVIATA` in `STD_01`, entrambi con `entry / rendiSolaLettura()`); persistenza immutabile di `EsitoPratica` (`esito` e eventuale `notaConclusivaCifrata`, obbligatoria per `NON_PROCEDIBILE`); attivazione del vincolo di sola lettura applicativo (pattern _State_) e di database (trigger PostgreSQL `RNF_A_02`); registrazione sincrona su `storico_transizione` e `voce_audit` (`CHIUSURA_PRATICA`) con _hash-chaining_; invio disaccoppiato di notifica cieca conclusiva `CHIUSURA` (`entry / notificaUtente()`, `RF_GU_07`).
 
 === Parametri, categorie e scelte
 
@@ -168,8 +168,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La pratica transita in `CHIUSA` (`sola_lettura = true`), `EsitoPratica` e nota cifrata sono salvati, i trigger DB rifiutano `UPDATE`/`DELETE` (`RNF_A_02`), `VoceAudit` e `StoricoTransizione` sono scritti in ACID e viene inviata la notifica cieca conclusiva.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* modale chiuso; messaggio di conferma «Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.»; stato `CHIUSA`, controlli di modifica/chiusura disabilitati.
+    - *API:* `POST pratica-chiudi` restituisce HTTP `200` `{ idPratica, codicePratica, statoPrecedente: "IN_LAVORAZIONE", statoCorrente: "CHIUSA", solaLettura: true, idEsito, esitoPratica: "RISOLTA_PROCEDURA_INFORMALE", dataChiusura, idTransizione, auditId, notificaInviata: true }` (senza `owner_id`).
+    - *Postcondizioni:* `pratica` in `CHIUSA` (`sola_lettura = true`); 1 riga in `esito_pratica` con nota cifrata E2EE e IV a 96 bit; trigger DB rifiutano `UPDATE`/`DELETE` su `pratica`/`esito_pratica` (`RNF_A_02`); `storico_transizione` e `voce_audit` (`CHIUSURA_PRATICA`, `OK`) scritti in ACID; notifica cieca `CHIUSURA` inviata.
+    - *Criterio Pass/Fail:* `PASS` se UI, HTTP `200`, immutabilità DB, E2EE, audit ACID e notifica coincidono integralmente; `FAIL` (`S1` su mutabilità post-chiusura, testo in chiaro o audit mancante).
+  ],
 )
 
 #test-case(
@@ -186,8 +191,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La pratica transita in `CHIUSA` (`sola_lettura = true`) con esito `AVVIATA_PROCEDURA_FORMALE` e nota cifrata, vincoli di sola lettura DB attivi, `VoceAudit` scritta in ACID e notifica cieca conclusiva inviata.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* conferma «Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.»; esito «Avviata procedura formale» visibile in sola lettura.
+    - *API:* HTTP `200` `RispostaChiusuraDto` con `statoCorrente: "CHIUSA"`, `solaLettura: true`, `esitoPratica: "AVVIATA_PROCEDURA_FORMALE"`, `notificaInviata: true`.
+    - *Postcondizioni:* come `TC-SYS-301` con `esito_pratica.esito = 'AVVIATA_PROCEDURA_FORMALE'` e `nota_conclusiva_cifrata` opaca, trigger di sola lettura attivi, `voce_audit` ACID e notifica cieca `CHIUSURA`.
+    - *Criterio Pass/Fail:* `PASS` su verifica integrale di UI, API e DB; `FAIL` (`S1` su violazione immutabilità/E2EE/audit).
+  ],
 )
 
 #test-case(
@@ -204,8 +214,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La pratica transita in `CHIUSA` (`sola_lettura = true`) con esito `NON_PROCEDIBILE` e motivazione cifrata persistita in `EsitoPratica`, `VoceAudit` scritta in ACID e notifica cieca conclusiva inviata.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* conferma «Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.»; pratica in sola lettura con esito «Non procedibile» e motivazione decifrabile dall'utente.
+    - *API:* HTTP `200` `RispostaChiusuraDto` con `statoCorrente: "CHIUSA"`, `solaLettura: true`, `esitoPratica: "NON_PROCEDIBILE"`, `notificaInviata: true`.
+    - *Postcondizioni:* come `TC-SYS-301` con `esito_pratica.esito = 'NON_PROCEDIBILE'` e `nota_conclusiva_cifrata` non nulla (cifrata E2EE), `voce_audit` ACID e notifica cieca `CHIUSURA` priva di dettagli.
+    - *Criterio Pass/Fail:* `PASS` su verifica integrale; `FAIL` (`S1` su violazione immutabilità/E2EE/audit, `S2` su esito errato).
+  ],
 )
 
 #test-case(
@@ -222,8 +237,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La pratica transita in `CHIUSA` (`sola_lettura = true`) con `nota_conclusiva_cifrata = null`, `VoceAudit` e `StoricoTransizione` scritti in ACID e notifica cieca conclusiva inviata.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* conferma «Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.»; pratica in sola lettura senza errori di validazione sulla nota facoltativa.
+    - *API:* HTTP `200` `RispostaChiusuraDto` con `statoCorrente: "CHIUSA"`, `solaLettura: true`, `esitoPratica: "RISOLTA_PROCEDURA_INFORMALE"`, `notificaInviata: true`.
+    - *Postcondizioni:* `pratica` in `CHIUSA` (`sola_lettura = true`), `esito_pratica` salvato con `nota_conclusiva_cifrata = NULL` e `iv = NULL`, `storico_transizione` e `voce_audit` (`OK`) in ACID, notifica cieca `CHIUSURA`.
+    - *Criterio Pass/Fail:* `PASS` se la chiusura senza nota facoltativa riesce integralmente; `FAIL` (`S2` se la nota viene erroneamente richiesta come obbligatoria, `S1` su violazioni sicurezza/audit).
+  ],
 )
 
 #test-case(
@@ -240,8 +260,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La pratica transita in `CHIUSA` (`sola_lettura = true`) con `nota_conclusiva_cifrata = null`, `VoceAudit` scritta in ACID e notifica cieca conclusiva inviata.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* conferma «Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.»; vista in sola lettura.
+    - *API:* HTTP `200` `RispostaChiusuraDto` con `statoCorrente: "CHIUSA"`, `solaLettura: true`, `esitoPratica: "AVVIATA_PROCEDURA_FORMALE"`, `notificaInviata: true`.
+    - *Postcondizioni:* `pratica` in `CHIUSA` (`sola_lettura = true`), `esito_pratica` con `nota_conclusiva_cifrata = NULL`, `voce_audit` (`OK`) in ACID e notifica cieca `CHIUSURA`.
+    - *Criterio Pass/Fail:* `PASS` se tutte le postcondizioni sono verificate; `FAIL` (`S2` su blocco indebito della nota facoltativa, `S1` su violazione audit/immutabilità).
+  ],
 )
 
 #test-case(
@@ -258,8 +283,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La chiusura da `PRESA_IN_CARICO` è ammessa (`STD_01`): la pratica transita in `CHIUSA` (`sola_lettura = true`), `VoceAudit` viene registrata in ACID e la notifica cieca conclusiva viene inviata.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* conferma «Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.»; vista in sola lettura.
+    - *API:* HTTP `200` `RispostaChiusuraDto` con `statoPrecedente: "PRESA_IN_CARICO"`, `statoCorrente: "CHIUSA"`, `solaLettura: true`, `notificaInviata: true`.
+    - *Postcondizioni:* transizione `PRESA_IN_CARICO → CHIUSA` registrata in `storico_transizione`, `pratica.sola_lettura = true`, `esito_pratica` e `voce_audit` (`OK`) in ACID, notifica cieca `CHIUSURA`.
+    - *Criterio Pass/Fail:* `PASS` se la chiusura da `PRESA_IN_CARICO` è consentita secondo `STD_01` con tutte le postcondizioni; `FAIL` (`S2` se rifiutata indebitamente, `S1` su violazione audit/immutabilità).
+  ],
 )
 
 #test-case(
@@ -276,8 +306,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La chiusura da `IN_ATTESA_INTEGRAZIONI` è ammessa (`STD_01`): la pratica transita in `CHIUSA` (`sola_lettura = true`), `EsitoPratica` e `VoceAudit` sono persistiti in ACID e la notifica cieca conclusiva viene inviata.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* conferma «Pratica chiusa formalmente in sola lettura. L’utente è stato notificato in forma riservata.»; vista in sola lettura.
+    - *API:* HTTP `200` `RispostaChiusuraDto` con `statoPrecedente: "IN_ATTESA_INTEGRAZIONI"`, `statoCorrente: "CHIUSA"`, `solaLettura: true`, `notificaInviata: true`.
+    - *Postcondizioni:* transizione `IN_ATTESA_INTEGRAZIONI → CHIUSA` su `storico_transizione`, `esito_pratica` cifrato, `voce_audit` (`OK`) in ACID, trigger sola lettura attivi, notifica cieca `CHIUSURA`.
+    - *Criterio Pass/Fail:* `PASS` se la chiusura da `IN_ATTESA_INTEGRAZIONI` riesce con tutte le postcondizioni; `FAIL` (`S2` se rifiutata indebitamente, `S1` su violazione audit/E2EE).
+  ],
 )
 
 #test-case(
@@ -294,8 +329,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene invocata l'operazione `pratica-chiudi` sulla pratica in stato `INVIATA`.],
-  oracolo: [La chiusura è rifiutata (`409 PRATICA_NON_PRESA_IN_CARICO`); lo stato rimane `INVIATA`, viene registrato il tentativo negato su audit e non viene inviata alcuna notifica.],
+  azione-finale: [Viene verificata la vista dettaglio e invocata `POST pratica-chiudi` sulla pratica in `INVIATA`.],
+  oracolo: [
+    - *UI:* il pulsante di chiusura non è attivo sullo stato `INVIATA` (su conflitto di stato: avviso «Operazione non consentita: la pratica deve essere presa in carico prima della chiusura.»).
+    - *API:* `POST pratica-chiudi` risponde HTTP `409` `{ error: { codice: "PRATICA_NON_PRESA_IN_CARICO", messaggio: "Operazione non consentita: la pratica deve essere presa in carico prima della chiusura." } }`.
+    - *Postcondizioni:* `pratica.stato_corrente` resta `INVIATA` (`sola_lettura = false`), 0 righe in `esito_pratica`, `storico_transizione` e `notifica`; `voce_audit` registrata con `esito = 'NEGATO'` (`RNF_L_02`).
+    - *Criterio Pass/Fail:* `PASS` se il tentativo è bloccato con `409`, audit `NEGATO` e stato immutato; `FAIL` (`S2` se consente la chiusura diretta da `INVIATA`).
+  ],
 )
 
 #test-case(
@@ -312,8 +352,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene invocata l'operazione `pratica-chiudi` sulla pratica già chiusa.],
-  oracolo: [La chiusura è rifiutata (`409 PRATICA_SOLA_LETTURA`); lo stato terminale (`State`) e il trigger DB (`RNF_A_02`) preservano invariato l'`EsitoPratica` esistente e non viene emessa alcuna notifica.],
+  azione-finale: [Viene verificata la vista dettaglio e invocata `POST pratica-chiudi` sulla pratica già chiusa.],
+  oracolo: [
+    - *UI:* pulsante chiusura nascosto/disabilitato; vista in sola lettura (su conflitto API: avviso «Operazione non consentita: la pratica è già chiusa o archiviata (sola lettura).»).
+    - *API:* `POST pratica-chiudi` risponde HTTP `409` `{ error: { codice: "PRATICA_SOLA_LETTURA", messaggio: "Operazione non consentita: la pratica è già chiusa o archiviata (sola lettura)." } }`.
+    - *Postcondizioni:* `pratica` ed `esito_pratica` originari restano immutati (pattern _State_ + trigger DB `RNF_A_02`); `voce_audit` registrata con `esito = 'NEGATO'`; nessuna nuova notifica.
+    - *Criterio Pass/Fail:* `PASS` se immutabilità, `409` e audit `NEGATO` sono rispettati; `FAIL` (`S1` critico/bloccante se `esito_pratica` o `pratica` subiscono modifiche).
+  ],
 )
 
 #test-case(
@@ -330,8 +375,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene invocata l'operazione `pratica-chiudi` sulla pratica archiviata.],
-  oracolo: [La chiusura è rifiutata (`409 PRATICA_SOLA_LETTURA`); lo stato terminale (`State`) e il trigger DB (`RNF_A_02`) mantengono invariato il record e non viene inviata alcuna notifica.],
+  azione-finale: [Viene verificata la vista dettaglio e invocata `POST pratica-chiudi` sulla pratica archiviata.],
+  oracolo: [
+    - *UI:* controlli di chiusura non disponibili; informativa di pratica archiviata in sola lettura.
+    - *API:* `POST pratica-chiudi` risponde HTTP `409` `{ error: { codice: "PRATICA_SOLA_LETTURA", messaggio: "Operazione non consentita: la pratica è già chiusa o archiviata (sola lettura)." } }`.
+    - *Postcondizioni:* `pratica` resta `ARCHIVIATA` (immutabile per _State_ + trigger DB `RNF_A_02`), 0 righe in `esito_pratica` e `notifica`; `voce_audit` registrata con `esito = 'NEGATO'`.
+    - *Criterio Pass/Fail:* `PASS` se immutabilità, `409` e audit `NEGATO` sono verificati; `FAIL` (`S1` critico/bloccante su qualsiasi mutazione della pratica archiviata).
+  ],
 )
 
 #test-case(
@@ -348,8 +398,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` tenta di confermare la chiusura della pratica.],
-  oracolo: [La guardia `[esito definito]` (`STD_01`) non è soddisfatta (`400 ESITO_NON_SELEZIONATO`); la pratica resta `IN_LAVORAZIONE` e non viene inviata alcuna notifica.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura» (e viene verificata la chiamata diretta API).],
+  oracolo: [
+    - *UI:* alert `[data-testid="errore-validazione-chiusura"]` (`role="alert"`): «Seleziona un esito finale prima di procedere alla chiusura.»; modale aperto e nota inserita preservata.
+    - *API:* nessuna chiamata dal form; su chiamata diretta `POST pratica-chiudi` con `esito` mancante: HTTP `400` `{ error: { codice: "ESITO_NON_SELEZIONATO", messaggio: "Selezionare un esito finale prima di chiudere la pratica." } }`.
+    - *Postcondizioni:* `pratica.stato_corrente` resta `IN_LAVORAZIONE` (`sola_lettura = false`), 0 righe in `esito_pratica`, `storico_transizione` e `notifica`.
+    - *Criterio Pass/Fail:* `PASS` se la guardia `[esito definito]` (`STD_01`) blocca UI e API senza modifiche DB; `FAIL` (`S2` se consente chiusura senza esito).
+  ],
 )
 
 #test-case(
@@ -366,8 +421,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` tenta di confermare la chiusura della pratica.],
-  oracolo: [La chiusura è rifiutata (`400 NOTA_OBBLIGATORIA_NON_PROCEDIBILE`) con messaggio accessibile sulla nota motivata obbligatoria (`SC_CDF_03`); la pratica rimane aperta e non viene inviata alcuna notifica.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura» (e viene verificata la chiamata diretta API).],
+  oracolo: [
+    - *UI:* alert `[data-testid="errore-validazione-chiusura"]` (`role="alert"`): «Per l'esito "Non procedibile" è obbligatorio inserire una nota conclusiva motivata.»; modale aperto e selezione esito preservata.
+    - *API:* nessuna chiamata dal form; su chiamata diretta `POST pratica-chiudi`: HTTP `400` `{ error: { codice: "NOTA_OBBLIGATORIA_NON_PROCEDIBILE", messaggio: "Per l’esito \"Non procedibile\" è obbligatorio inserire una nota conclusiva motivata." } }`.
+    - *Postcondizioni:* `pratica.stato_corrente` resta `IN_LAVORAZIONE`, 0 righe in `esito_pratica`, `storico_transizione` e `notifica`.
+    - *Criterio Pass/Fail:* `PASS` se il vincolo `SC_CDF_03` blocca sia UI sia API senza effetti collaterali; `FAIL` (`S2` se chiude `NON_PROCEDIBILE` senza motivazione).
+  ],
 )
 
 #test-case(
@@ -384,15 +444,20 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene inviata la chiamata HTTP verso `pratica-chiudi`.],
-  oracolo: [L'operazione è negata (`403 RUOLO_NON_AUTORIZZATO` / policy RLS); lo stato della pratica rimane `IN_LAVORAZIONE` e non viene emessa alcuna notifica.],
+  azione-finale: [Viene inviata la chiamata HTTP `POST pratica-chiudi` con il JWT `UTENTE`.],
+  oracolo: [
+    - *UI:* l'area CDF e il modale di chiusura non sono accessibili al ruolo `UTENTE`.
+    - *API:* `POST pratica-chiudi` risponde HTTP `403` `{ error: { codice: "RUOLO_NON_AUTORIZZATO", ... } }`.
+    - *Postcondizioni:* `pratica` resta `IN_LAVORAZIONE` (`sola_lettura = false`), 0 righe in `esito_pratica`, `storico_transizione` e `notifica`; policy RLS _default-deny_ intatte (`RNF_S_01`).
+    - *Criterio Pass/Fail:* `PASS` se la richiesta viene negata con `403` senza mutazioni; `FAIL` (`S1` critico/bloccante su qualsiasi bypass RBAC/RLS).
+  ],
 )
 
 #test-case(
   id: "TC-SYS-314",
   titolo: "Errore sicurezza: nota conclusiva in chiaro o con IV non valido",
   test-frame: "TF_CHI_14: STP1, ESI1, NTA4, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2`; la pratica è in `IN_LAVORAZIONE`. Il payload inviato a `pratica-chiudi` è alterato con nota in chiaro o priva di IV valido a 96 bit.],
+  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2`; la pratica è in `IN_LAVORAZIONE`. Il payload inviato a `pratica-chiudi` è alterato con nota priva di IV valido a 96 bit (lunghezza ≠ 16 Base64) o versione algoritmo non conforme.],
   azione-input: [Viene trasmesso un payload con nota non conforme al formato cifrato:],
   input-rows: (
     ("Stato pratica (STP1)", "`IN_LAVORAZIONE`"),
@@ -403,7 +468,12 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
   azione-finale: [La richiesta alterata viene inviata all'endpoint `pratica-chiudi`.],
-  oracolo: [Il payload è rifiutato (`400 PAYLOAD_NOTA_NON_VALIDO`); la pratica resta aperta (`IN_LAVORAZIONE`), nessun `EsitoPratica` viene salvato e nessuna notifica viene inviata.],
+  oracolo: [
+    - *UI:* alert `[data-testid="errore-server-chiusura"]` (`role="alert"`) nel modale senza chiudere la pratica.
+    - *API:* `POST pratica-chiudi` risponde HTTP `400` `{ error: { codice: "PAYLOAD_NOTA_NON_VALIDO", messaggio: "La nota conclusiva cifrata deve includere payload e IV valido a 96 bit." } }`.
+    - *Postcondizioni:* `pratica` resta `IN_LAVORAZIONE`, 0 righe in `esito_pratica`, `storico_transizione` e `notifica`; nessun testo in chiaro persistito (`RNF_A_01`).
+    - *Criterio Pass/Fail:* `PASS` se il server risponde `400` senza salvare la nota; `FAIL` (`S1` critico/bloccante se accetta nota non conforme o in chiaro).
+  ],
 )
 
 #test-case(
@@ -420,8 +490,13 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD2)", "`rpc_registra_voce_audit` forzata in errore (`[ERROR]`)"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [Si verifica il rollback transazionale ACID (`DPD_Pharos` v1.0, `RNF_L_02`): la pratica resta `IN_LAVORAZIONE`, nessun `EsitoPratica` è persistito, nessuna notifica è inviata e viene restituito errore `500` al `CDF`.],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* alert `[data-testid="errore-server-chiusura"]` (`role="alert"`): «Impossibile completare la chiusura auditata della pratica.»; pratica ancora aperta.
+    - *API:* `POST pratica-chiudi` risponde HTTP `500` `{ error: { codice: "ERRORE_AUDIT_O_PERSISTENZA", messaggio: "Impossibile completare la chiusura auditata della pratica." } }`.
+    - *Postcondizioni:* *rollback transazionale ACID completo* (`DPD_Pharos` v1.0, `RNF_L_02`): `pratica.stato_corrente` resta `IN_LAVORAZIONE` (`sola_lettura = false`), 0 righe in `esito_pratica`, `storico_transizione`, `voce_audit` e `notifica`.
+    - *Criterio Pass/Fail:* `PASS` se HTTP `500` e rollback integrale sono verificati; `FAIL` (`S1` critico/bloccante se la pratica risulta `CHIUSA` senza voce audit).
+  ],
 )
 
 #test-case(
@@ -438,6 +513,11 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT2)", "`notifica-invia-cieca` simulata in errore `500` (`[ERROR]` isolato)"),
   ),
-  azione-finale: [Il `CDF` conferma la chiusura formale della pratica.],
-  oracolo: [La pratica transita comunque in `CHIUSA` (`sola_lettura = true`) con `EsitoPratica` e `VoceAudit` registrati; l'errore di notifica è gestito con log/fallback senza rollback della chiusura (`DPD_Pharos` v1.0).],
+  azione-finale: [Il `CDF` clicca su «Conferma chiusura».],
+  oracolo: [
+    - *UI:* modale chiuso; conferma «Pratica chiusa formalmente in sola lettura. L’invio della notifica all’utente non è al momento disponibile.» (oppure conferma notifica riservata se riesce il fallback DB in-app).
+    - *API:* `POST pratica-chiudi` risponde comunque HTTP `200` `RispostaChiusuraDto` con `statoCorrente: "CHIUSA"`, `solaLettura: true`, `auditId` valorizzato e `notificaInviata: false` (o `true` su fallback DB riuscito).
+    - *Postcondizioni:* chiusura, `esito_pratica`, `storico_transizione` e `voce_audit` (`OK`) consolidati senza rollback (`DPD_Pharos` v1.0, isolamento _Observer_); errore gestito con fallback/log privo di PII.
+    - *Criterio Pass/Fail:* `PASS` se la pratica è chiusa in sola lettura con audit integro nonostante il guasto notifiche; `FAIL` (`S2` se il guasto provoca rollback o `500` bloccante).
+  ],
 )

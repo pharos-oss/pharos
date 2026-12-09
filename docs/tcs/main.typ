@@ -17,6 +17,7 @@
   ("09/12/2026", "0.2", "Raffinamento derivazione Category-Partition (vincoli [PROPERTY], [IF], [SINGLE], allineamento RF_GCDF_06) e aggiornamento catalogo identificativi", "Gianmarco Raimondi, Alessia D'Amico"),
   ("09/12/2026", "0.3", "Revisione su soli casi di test di sistema Category-Partition (48 Test Frame completi con tutte le scelte e 48 schede 1:1); rimozione sezioni unità, integrazione e accessibilità", "Gianmarco Raimondi"),
   ("09/12/2026", "0.4", "Aggiunta degli elementi oggetto di test (feature, componenti, tracciabilità RAD/SDD/DPD/ADR-002, versioni e configurazione) a tutte le schede dei casi di test di sistema", "Carmine Saggese"),
+  ("09/12/2026", "0.5", "Formalizzazione delle Output specifications (UI, API, postcondizioni DB/Audit/Notifiche, rollback e criteri oggettivi Pass/Fail allineati al TPD) per tutti i 48 casi di test", "Gianmarco Raimondi, Mario Senatore"),
 )
 
 #show: doc-template.with(
