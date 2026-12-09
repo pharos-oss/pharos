@@ -1,18 +1,26 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
+
 #set text(hyphenate: false)
 #set par(justify: false)
+
+#show raw: set text(ligatures: false, features: (calt: 0, liga: 0), tracking: 0pt)
 
 #let k(testo) = box(raw(testo))
 
 #show "e-mail": box
 
 = A cosa serve questa guida
+
 Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Git e pochi comandi: database, servizi e sito web partono insieme, dentro dei contenitori (container) già pronti. Non devi installare nient'altro.
 
 = Cosa ti serve
+
 - Un computer in cui funzioni Docker (Linux, oppure macOS con Docker Desktop o Colima), con almeno 2 CPU, 8 GB di RAM e 15 GB di spazio libero.
-- *Docker Engine* con il plugin *Docker Compose* (versione 2 o successiva) e *Git*. Su Linux il tuo utente deve poter usare Docker senza `sudo`: se non è così, esegui `sudo usermod -aG docker $USER` e riapri il terminale.
+- *Docker Engine* con il plugin *Docker Compose* (versione 2 o successiva) e *Git*. Su Linux il tuo utente deve poter usare Docker senza `sudo`: se non è così, esegui questo comando e riapri il terminale:
+  ```bash
+  sudo usermod -aG docker $USER
+  ```
 - Il programma `openssl`, già presente su Linux e macOS.
 - Una connessione a Internet per il primo avvio, che scarica tutto il necessario.
 
@@ -22,8 +30,8 @@ Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Gi
   ```bash
   git clone https://github.com/pharos-oss/pharos.git
   cd pharos
-
   ```
+
 + Crea il file con le impostazioni e le chiavi di sicurezza locali. Copia e incolla questo blocco intero nel terminale: genera chiavi nuove, valide solo sul tuo computer, e le scrive in un file chiamato `.env.docker`.
   ```bash
   cp .env.docker.example .env.docker
@@ -49,10 +57,20 @@ Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Gi
   docker compose --env-file .env.docker up -d --build --wait
   ```
   Il primo avvio richiede alcuni minuti. Quando il comando finisce senza errori, Pharos è pronto.
-
+  
 + Apri il browser su #k("http://localhost:8080").
 
-Per spegnere Pharos scrivi `docker compose --env-file .env.docker down`; per riaccenderlo ripeti il comando del punto 3 (le chiavi del punto 2 si creano una volta sola). Se hai installato il programma `just`, gli stessi comandi sono `just docker-up` e `just docker-down`.
+#block(breakable: false)[
+Per spegnere Pharos scrivi:
+```bash
+docker compose --env-file .env.docker down
+```
+Per riaccenderlo ripeti il comando del punto 3 (le chiavi del punto 2 si creano una volta sola). Se hai installato il programma `just`, in alternativa puoi usare questi due comandi, uno per accendere e uno per spegnere:
+```bash
+just docker-up
+just docker-down
+```
+]
 
 Pharos usa queste porte, che devono essere libere: `8080` (sito), `54321` (servizi), `54322` (database), `54324` (e-mail di prova).
 
@@ -90,6 +108,7 @@ All'avvio vengono creati quattro account per provare Pharos. Si entra dalla pagi
   [#k("dpo.audit@unisa.it")], [Responsabile della protezione dei dati], [#k("PharosTest2026!")],
 )
 
+#block(breakable: false)[
 Per provare tutto il percorso servono anche queste chiavi di prova:
 
 #table(
@@ -101,6 +120,7 @@ Per provare tutto il percorso servono anche queste chiavi di prova:
   [Consigliere di Fiducia], [Sblocca la chiave per leggere le segnalazioni (passphrase)], [#k("PharosSblocco2026-Demo")],
   [Utente (Giulia)], [Sblocca il diario di prova (password del diario)], [#k("DiarioDemo2026!")],
 )
+]
 
 Al primo accesso il Consigliere di Fiducia vede un codice QR da inquadrare con un'app di autenticazione (ad esempio Google Authenticator); poi Pharos chiede il codice a 6 cifre. Un nuovo utente, invece, crea il proprio diario al primo accesso e salva la chiave di recupero che Pharos mostra una sola volta.
 

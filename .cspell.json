@@ -258,7 +258,9 @@
     "regprocedure",
     "rolname",
     "pwa",
-    "monospazio"
+    "monospazio",
+    "calt",
+    "liga"
   ],
   "ignorePaths": [
     "docs/out/**",
