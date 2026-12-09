@@ -22,7 +22,7 @@ I casi di test di sistema sono eseguiti sullo stack locale containerizzato dell'
     [*Sistema operativo e container*], [Linux, macOS o Windows con WSL2; Docker Engine e Docker Compose v2.], [Su macOS il motore Docker può essere fornito da un'alternativa a Docker Desktop (vedi `SETUP.md`).],
     [*Runtime*], [Node.js 22 LTS con npm; Deno `2.1.4` (versione della pipeline CI).], [In locale può essere presente una versione di Deno più recente: per confrontare i risultati con la CI fa fede `2.1.4`.],
     [*Backend locale*], [Supabase CLI `3.5.0` (`supabase start`) con PostgreSQL 15, Auth con MFA TOTP, PostgREST, Realtime, Storage privato, Edge Runtime e Mailpit.], [Configurazione di riferimento del `TP_Pharos` e delle schede dei casi. Alternativa: `docker-compose.yml` del repository (@alternativa_compose).],
-    [*Frontend*], [PWA Vue 3 / TypeScript con Vite e PrimeVue, servita in sviluppo (`npm run dev`) o come _build_ (`npm run build`).], [Necessaria ai soli casi dell'area invio segnalazione, che passano dall'interfaccia.],
+    [*Frontend*], [PWA Vue 3 / TypeScript con Vite e PrimeVue, servita in sviluppo (`npm run dev`) o come _build_ (`npm run build`).], [Necessaria a tutti i casi scritti come flussi da interfaccia (aree invio segnalazione, richiesta integrazioni, chiusura e notifiche, compresa la campanella in tempo reale).],
     [*Strumento di test*], [Playwright (`@playwright/test` 1.50 o successivo) con i browser installati (`npx playwright install`).], [Vedi @scostamenti_ambiente sui browser configurati.],
   )
 ]
@@ -42,7 +42,7 @@ I casi di test di sistema sono eseguiti sullo stack locale containerizzato dell'
     [API Supabase (Edge Functions su `/functions/v1/`, PostgREST, Auth)], [`54321`], [Chiamate alle funzioni `pratica-prendi-in-carico`, `pratica-aggiorna-stato`, `pratica-chiudi`, `invia-segnalazione` e `notifica-invia-cieca`; autenticazione degli utenti di prova.],
     [PostgreSQL], [`54322`], [Verifica degli effetti sui dati (`pratica`, `storico_transizione`, `voce_audit`, `esito_pratica`, `nota_cdf`, `notifica`).],
     [Mailpit (interfaccia e API HTTP)], [`54324`], [Lettura delle e-mail recapitate (`/api/v1/messages`) e svuotamento della casella prima di ogni caso.],
-    [Frontend], [`5173` (sviluppo)], [Esecuzione dei casi dell'area invio segnalazione.],
+    [Frontend], [`5173` (sviluppo)], [Esecuzione dei casi da interfaccia (tutte le aree).],
   )
 ]
 
@@ -77,7 +77,7 @@ Per le aree richiesta di integrazioni, chiusura e notifiche, ogni caso richiede 
 
 === Simulazione dei guasti <simulazione_guasti>
 
-I casi `TC-SYS-202`, `TC-SYS-316` e `TC-SYS-409` richiedono un guasto del servizio di notifica durante la chiamata, mentre `TC-SYS-210` e `TC-SYS-315` richiedono il fallimento della scrittura su `VoceAudit` dentro la transazione. Non sono ottenibili dall'esterno con una semplice chiamata: servono rispettivamente l'interruzione del servizio SMTP (per esempio fermando Mailpit o impostando un `SMTP_HOST` non raggiungibile) e un'alterazione di prova dello schema (per esempio un vincolo o un permesso che faccia fallire `rpc_registra_voce_audit`). Tali alterazioni vanno applicate solo a un database locale usa e getta e ripristinate al termine (`supabase db reset`).
+I casi `TC-SYS-202` e `TC-SYS-316` richiedono che l'endpoint `notifica-invia-cieca` risponda con errore HTTP `500`: si ottiene fermando il servizio delle funzioni (per esempio interrompendo `supabase functions serve`) o sostituendolo con un simulatore che risponda `500`. Fermare Mailpit non basta, perché la funzione intercetta l'errore SMTP, lo registra in `errore_notifica` e risponde comunque `200`. Il caso `TC-SYS-409` richiede invece proprio l'interruzione del servizio SMTP (per esempio fermando Mailpit o impostando un `SMTP_HOST` non raggiungibile). I casi `TC-SYS-210` e `TC-SYS-315` richiedono il fallimento della scrittura su `VoceAudit` dentro la transazione: serve un'alterazione di prova dello schema (per esempio un vincolo o un permesso che faccia fallire `rpc_registra_voce_audit`). Tali alterazioni vanno applicate solo a un database locale usa e getta e ripristinate al termine (`supabase db reset`).
 
 == Esigenze che differiscono dall'ambiente standard del Test Plan <scostamenti_ambiente>
 
@@ -96,13 +96,13 @@ I casi `TC-SYS-202`, `TC-SYS-316` e `TC-SYS-409` richiedono un guasto del serviz
     [Fattore TOTP registrato a ogni esecuzione], [Il `CDF` di prova deve completare il secondo fattore; i fattori precedenti vanno eliminati.], [Richiede la chiave _service role_.],
     [Alterazioni di prova dello schema e dell'SMTP], [Simulare i guasti dei casi di @simulazione_guasti.], [Solo su database locale usa e getta; i casi non sono eseguibili su CI condivisa senza isolamento.],
     [Browser configurati], [Il `TP_Pharos` prevede Chromium, Firefox e WebKit, in versione desktop e mobile; `playwright.config.ts` definisce oggi il solo progetto Chromium.], [Incongruenza aperta: i casi sono eseguibili su Chromium; gli altri browser vanno aggiunti alla configurazione.],
-    [Porte libere (`54321`, `54322`, `54324`)], [Un altro stack locale già attivo le occupa e impedisce l'avvio.], [Fermare lo stack precedente prima di avviare quello di test.],
+    [Porte libere (`54321`, `54322`, `54323`, `54324`)], [Un altro stack locale già attivo le occupa e impedisce l'avvio.], [Fermare lo stack precedente prima di avviare quello di test.],
   )
 ]
 
 === Configurazione alternativa con `docker-compose.yml` <alternativa_compose>
 
-Il repository contiene anche un `docker-compose.yml` che avvia lo stesso backend con immagini fissate (PostgreSQL 15.20, Supabase Auth 2.199, PostgREST 16.6, Realtime 2.181, Storage 1.103, Edge Runtime 1.80, Kong 2.8, Mailpit 1.31) e il frontend. Il `TP_Pharos` e le schede dei casi fanno riferimento alla Supabase CLI: questa configurazione è equivalente ma non è quella di riferimento. Nel servizio delle funzioni la variabile `SUPABASE_PUBLISHABLE_KEY` deve essere impostata esplicitamente (la CLI la fornisce da sola); senza di essa `notifica-invia-cieca` risponde con errore. Nel `docker-compose.yml` l'SMTP è raggiunto tramite il nome del servizio, non tramite l'indirizzo IP.
+Il repository contiene anche un `docker-compose.yml` che avvia lo stesso backend con immagini fissate (PostgreSQL 15.20, Supabase Auth 2.199, PostgREST 16.6, Realtime 2.181, Storage 1.103, Edge Runtime 1.80, Kong 2.8, Mailpit 1.31) e il frontend. Il `TP_Pharos` e le schede dei casi fanno riferimento alla Supabase CLI: questa configurazione è alternativa e non è quella di riferimento. Nel servizio delle funzioni la variabile `SUPABASE_PUBLISHABLE_KEY` deve essere impostata esplicitamente (la CLI la fornisce da sola); senza di essa `notifica-invia-cieca` risponde con errore. Il popolamento iniziale (utenti di prova e pratica `PH-2026-DEMO01`) in questa configurazione non è applicato per impostazione predefinita: va avviata con `APPLY_SEED=true`, e il ripristino dei dati si fa ricreando i volumi (`docker compose down -v`) invece di `supabase db reset`. Il frontend è raggiungibile su `http://localhost:8080` e non su `5173`. Nel `docker-compose.yml` l'SMTP è raggiunto tramite il nome del servizio, non tramite l'indirizzo IP.
 
 == Procedura di preparazione <preparazione_ambiente>
 
