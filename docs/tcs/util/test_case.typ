@@ -19,7 +19,7 @@
   input-rows: (),      // Coppie ((input, valore), ...) per la tabella interna INPUT | VALORE
   azione-finale: "",   // Passo 2 del flusso di eventi (es. "L'utente invia la segnalazione.")
   passi-extra: (),     // Eventuali passi numerati aggiuntivi (3, 4, ...) dopo azione-finale
-  oracolo: [],         // Risultato atteso verificabile
+  oracolo: [],         // Output specifications: UI, API, persistenza/postcondizioni e criterio Pass/Fail
   esempio: false,      // Se true, esclude l'ID dal controllo di unicità (riservato a TC-SYS-000)
 ) = {
   // Elementi oggetto di test: obbligatori per ogni scheda (assert a tempo di compilazione)
@@ -38,7 +38,7 @@
   let inner-input-table = if input-rows.len() > 0 {
     table(
       columns: (40%, 60%),
-      inset: (x: 6pt, y: 3.2pt),
+      inset: (x: 6pt, y: 3pt),
       align: (left + horizon, left + horizon),
       stroke: 0.4pt + white,
       fill: (x, y) => {
@@ -67,15 +67,16 @@
 
   let scheda = block(
     breakable: false,
-    above: 0.75em,
-    below: 0.75em,
+    above: 0.7em,
+    below: 0.7em,
     {
       titolo-block
-      set par(justify: false, leading: 0.52em)
-      set text(hyphenate: false, size: 8.3pt)
+      set par(justify: false, leading: 0.48em)
+      set list(spacing: 2.8pt, indent: 2pt, body-indent: 4pt)
+      set text(hyphenate: false, size: 8.2pt)
       table(
         columns: (17%, 17%, 16%, 50%),
-        inset: (x: 6pt, y: 4pt),
+        inset: (x: 6pt, y: 3.8pt),
         align: left + horizon,
         stroke: border,
         fill: (x, y) => {
@@ -87,7 +88,7 @@
         text(fill: white, weight: "bold")[Test Case ID],
         text(weight: "bold")[#id],
         text(fill: white, weight: "bold")[Test Frame],
-        text(weight: "bold", size: 8pt)[#test-frame],
+        text(weight: "bold", size: 7.9pt)[#test-frame],
 
         table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Elementi oggetto di test]],
         table.cell(colspan: 4, inset: (x: 8pt, y: 6pt))[#elementi],
@@ -96,12 +97,12 @@
         table.cell(colspan: 4)[#precondizione],
 
         table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Flusso di eventi]],
-        table.cell(colspan: 4, inset: (x: 7pt, y: 4.5pt))[
+        table.cell(colspan: 4, inset: (x: 7pt, y: 4.2pt))[
           *1.* #_render-markup(azione-input)
           #if inner-input-table != none [
-            #v(3pt)
+            #v(2.5pt)
             #inner-input-table
-            #v(3pt)
+            #v(2.5pt)
           ] else [
             #v(2pt)
           ]
@@ -111,8 +112,8 @@
           ]
         ],
 
-        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Oracolo]],
-        table.cell(colspan: 4)[#oracolo],
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Oracolo (Output atteso e criteri Pass/Fail)]],
+        table.cell(colspan: 4, inset: (x: 7pt, y: 4.2pt))[#oracolo],
       )
     },
   )

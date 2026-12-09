@@ -14,7 +14,7 @@ Per ciascuna delle quattro aree, la derivazione segue un processo sistematico in
 
 + *Test Frame completi (`TF_<AREA>_<NN>`):* ogni Test Frame è una *tupla completa* che elenca *tutte le scelte*, esattamente una per ciascuna categoria dell'area, senza omissioni né costruzioni progressive «a piramide». Esempio per *Invio segnalazione*: `TF_INV_01` = `TIP1, DES1, EVE1, ALL1, CIF1, ORI1, CAN1`.
 
-+ *Scheda del caso di test (`1:1`):* ogni Test Frame è istanziato nella corrispondente scheda `TC-SYS-<NNN>`, sostituendo ciascuna scelta astratta con un valore concreto nella tabella `INPUT | VALORE`, specificando pre-condizione, flusso di eventi e oracolo verificabile.
++ *Scheda del caso di test (`1:1`):* ogni Test Frame è istanziato nella corrispondente scheda `TC-SYS-<NNN>`, sostituendo ciascuna scelta astratta con un valore concreto nella tabella `INPUT | VALORE`, specificando pre-condizione, flusso di eventi e *Output specifications* strutturate (`UI`, `API`, postcondizioni e criteri `PASS`/`FAIL`, cfr. @specifiche_output).
 
 === Annotazioni e vincoli adottati
 
@@ -49,12 +49,12 @@ La tabella seguente riepiloga le quattro aree sottoposte a _Category-Partition_,
     [`MO_GU` \ _Observer_],
     [`GestoreSegnalazione.inviaSegnalazione(datiCifrati: Byte[], metadati: MetadatoStatistico, allegati: List<Allegato>): Segnalazione`],
     [`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `RNF_U_02`, `UC_03`, `SC_U_01`],
-    [`allegati-prepara-upload`, `invia-segnalazione`, `notifica-invia-cieca`],
+    [Storage `allegati-segnalazioni`, `invia-segnalazione`, `rpc_invia_segnalazione`],
     [*Richiesta integrazioni* \ (`FT_06`, 11 TC)],
     [`MO_GCDF` \ _State_, _Observer_],
     [`GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void`],
     [`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`],
-    [`pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`],
+    [`pratica-aggiorna-stato`, `rpc_cdf_aggiorna_pratica`, `rpc_registra_voce_audit`, `notifica-invia-cieca`],
     [*Chiusura formale pratica* \ (`FT_08`, 16 TC)],
     [`MO_GCDF` \ _State_, _Observer_],
     [`GestorePratiche.chiudiPratica(richiesta: RichiestaChiusuraPratica): RispostaChiusuraPraticaDTO`],
@@ -64,9 +64,11 @@ La tabella seguente riepiloga le quattro aree sottoposte a _Category-Partition_,
     [`Gestione Notifiche` \ _Observer_],
     [`GestoreNotifiche.inviaNotificaStato(idDestinatario: String, tipo: String, messaggioGenerico: String): Notifica`],
     [`RF_GU_07`, `RF_GCDF_03`--`06`, `RNF_A_01`, `SC_U_03`, `UC_01`],
-    [`notifica-invia-cieca`, Supabase Realtime, Mailpit (_opt-in_)],
+    [`notifica-invia-cieca`, `errore_notifica`, Supabase Realtime, Mailpit (_opt-in_)],
   )
 ]
+
+_Nota di allineamento MVP (`ADR-002`/`TPD`):_ rispetto ai nomi originariamente ipotizzati in progettazione, nell'MVP il caricamento cifrato degli allegati avviene direttamente sul bucket privato `allegati-segnalazioni` (in sostituzione di `allegati-prepara-upload`) e la richiesta di integrazioni lato `CDF` è accorpata in `pratica-aggiorna-stato` (in sostituzione di `pratica-richiedi-integrazioni`).
 
 #pagebreak(weak: true)
 
