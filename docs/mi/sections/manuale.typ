@@ -32,6 +32,7 @@ Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Gi
   sed -i.bak "s|^JWT_SECRET=.*|JWT_SECRET=$JWT|" .env.docker
   sed -i.bak "s|^ANON_KEY=.*|ANON_KEY=$ANON|" .env.docker
   sed -i.bak "s|^SERVICE_ROLE_KEY=.*|SERVICE_ROLE_KEY=$SERVICE|" .env.docker
+  rm -f .env.docker.bak
   ```
 + Avvia tutto con un solo comando:
   ```bash
@@ -41,7 +42,10 @@ Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Gi
 
 + Apri il browser su `http://localhost:8080`.
 
-Per spegnere Pharos scrivi `docker compose --env-file .env.docker down`; per riaccenderlo ripeti il comando del punto 3 (le chiavi del punto 2 si creano una volta sola). Se hai installato il programma `just`, gli stessi comandi sono `just docker-up` e `just docker-down`.
+#[
+  #set par(justify: false)
+  Per spegnere Pharos scrivi `docker compose --env-file .env.docker down`; per riaccenderlo ripeti il comando del punto 3 (le chiavi del punto 2 si creano una volta sola). Se hai installato il programma `just`, gli stessi comandi sono `just docker-up` e `just docker-down`.
+]
 
 Pharos usa queste porte, che devono essere libere: `8080` (sito), `54321` (servizi), `54322` (database), `54324` (e-mail di prova).
 
