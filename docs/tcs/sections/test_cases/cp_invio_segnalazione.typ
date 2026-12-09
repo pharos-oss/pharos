@@ -3,7 +3,7 @@
 
 == Area: Invio segnalazione <area_invio>
 
-Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vincoli, i 12 Test Frame completi (`TF_INV_01`--`TF_INV_12`) e le corrispondenti 12 schede di caso di test di sistema (`TC-SYS-101`--`TC-SYS-112`) con relative *Output specifications* per la composizione e l'inoltro cifrato End-to-End di una segnalazione al CDF (`FT_04`, flusso `[F3]`).
+Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vincoli, i 12 Test Frame completi (`TF_INV_01`--`TF_INV_12`) e le corrispondenti 12 schede di caso di test di sistema (`TC-SYS-101`--`TC-SYS-112`) con le relative *Input e Output specifications* per la composizione e l'inoltro cifrato End-to-End di una segnalazione al CDF (`FT_04`, flusso `[F3]`).
 
 === Riferimenti architetturali e firma del metodo
 
@@ -23,7 +23,7 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
 
   - Componenti implementativi MVP: caricamento diretto dei blob cifrati sul bucket privato Supabase Storage `allegati-segnalazioni` con percorso opaco `<owner_id>/<uuid>.enc` (`CaricatoreAllegatiSupabase`, in sostituzione della Edge Function `allegati-prepara-upload` originariamente ipotizzata in `ADR-002`/`TPD`), Edge Function `invia-segnalazione` (`POST`) e RPC atomica `rpc_invia_segnalazione` (che inserisce anche la notifica cieca `NUOVA_SEGNALAZIONE` per ogni `CDF` attivo).
 
-- *Pre-condizioni generali:* utente autenticato con ruolo `UTENTE` su dominio istituzionale ammesso (`giulia.rossi@studenti.unisa.it`, seed `supabase/seed.sql`, componente accademica `STUDENTE`); chiave simmetrica `DEK_Pratica` generata lato client (`Web Crypto API`, `AES-256-GCM`) e cifrata tramite Envelope Encryption (`RSA-OAEP` SHA-256) per il `CDF` (`elena.bianchi@unisa.it`) e per l'`UTENTE`; segnalazione avviata da stato iniziale `[*]` o da bozza cifrata in stato `BOZZA` (`STD_01`, `RF_GU_04`).
+- *Pre-condizioni generali:* database inizializzato tramite `supabase db reset` (`supabase/seed.sql`, cfr. @specifiche_input); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`, UUID `10000000-0000-4000-8000-000000000001`, password `PharosTest2026!`) autenticato con Diario cifrato sbloccato (`DiarioDemo2026!`); chiave pubblica `CDF` attiva `cdf-key-2026-v1` caricata nel client (`VITE_CDF_PUBLIC_KEY_SPKI`); segnalazione avviata da stato `[*]` o da bozza cifrata `BOZZA` (`STD_01`, `RF_GU_04`).
 
 - *Post-condizioni nominali:* transizione atomica alla creazione della pratica in stato `INVIATA` (`[*] --> Inviata` o `Bozza --> Inviata` in `STD_01`, con `entry / assegnaCodice()` e `entry / notificaCDF()`); persistenza del payload cifrato e associazione degli eventi e degli allegati cifrati su bucket privato `allegati-segnalazioni` con nomi UUID opachi; creazione atomica del record anonimo `MetadatoStatistico` privo di chiavi esterne verso utente o pratica; eliminazione dell'eventuale bozza (`bozzaId`); emissione di notifica cieca `NUOVA_SEGNALAZIONE` verso i `CDF` attivi.
 
@@ -44,9 +44,9 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
       [*Vincoli*],
     ),
     [*`tipologia`* \ _(in `metadati`)_],
-    [Selezione della tipologia di segnalazione],
+    [Selezione della tipologia di segnalazione (`ENUM`)],
     [
-      - `TIP1`: Valida (selezionata tra le tipologie previste)
+      - `TIP1`: Valida (selezionata tra le 8 tipologie `ENUM` ammesse)
       - `TIP2`: Non selezionata (`null`)
     ],
     [
@@ -54,9 +54,9 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
       - `[ERROR]`
     ],
     [*`descrizione`* \ _(in `datiCifrati`)_],
-    [Contenuto testuale della descrizione (min. 10 caratteri)],
+    [Contenuto testuale della descrizione (`trim().length >= 10`)],
     [
-      - `DES1`: Compilata (testo valido cifrato con `DEK_Pratica`)
+      - `DES1`: Compilata (≥ 10 caratteri, cifrata con `DEK_Pratica`)
       - `DES2`: Vuota, soli spazi o inferiore a 10 caratteri
     ],
     [
@@ -64,9 +64,9 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
       - `[ERROR]`
     ],
     [*`eventiIds`*],
-    [Cardinalità e stato degli eventi del diario allegati],
+    [Cardinalità e stato degli eventi del diario allegati (`UUID[]`)],
     [
-      - `EVE1`: Nessun evento (`0` elementi)
+      - `EVE1`: Nessun evento (`0` elementi, `[]`)
       - `EVE2`: Un solo evento valido (`1` elemento)
       - `EVE3`: Più eventi validi (`> 1` elementi)
       - `EVE4`: Almeno un evento già associato a un'altra segnalazione
@@ -78,11 +78,11 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
       - `[ERROR]`
     ],
     [*Allegati degli eventi*],
-    [Presenza e conformità dei file allegati (`RNF_U_02`)],
+    [Presenza e conformità dei file allegati (`RNF_U_02`, 1 B – 50 MiB)],
     [
-      - `ALL1`: Nessun allegato
-      - `ALL2`: Almeno un allegato valido (MIME ammesso, ≤ 50 MB)
-      - `ALL3`: Almeno un allegato non conforme (MIME vietato o > 50 MB)
+      - `ALL1`: Nessun allegato (`[]`)
+      - `ALL2`: Almeno un allegato valido (MIME ammesso, ≤ `52_428_800` B)
+      - `ALL3`: Almeno un allegato non conforme (MIME vietato, 0 B o > 50 MiB)
     ],
     [
       - --
@@ -92,7 +92,7 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
     [*Cifratura payload*],
     [Forma di `datiCifrati` ricevuto dal server (`verificaTransitoCifrato`)],
     [
-      - `CIF1`: Payload cifrato E2EE (`Byte[]` opaco)
+      - `CIF1`: Payload cifrato E2EE (`AES-256-GCM`, `iv` 16 char Base64)
       - `CIF2`: Payload in chiaro o non conforme al formato cifrato
     ],
     [
@@ -100,7 +100,7 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
       - `[ERROR]`
     ],
     [*`bozzaId`*],
-    [Origine della compilazione (`STD_01`)],
+    [Origine della compilazione (`STD_01`, `UUID v4 | null`)],
     [
       - `ORI1`: Nuova segnalazione (`bozzaId == null`, da `[*]`)
       - `ORI2`: Bozza salvata riaperta (`bozzaId != null`, da `Bozza`)
@@ -162,18 +162,19 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-101",
   titolo: "Invio segnalazione nuova con 0 eventi e nessun allegato",
   test-frame: "TF_INV_01: TIP1, DES1, EVE1, ALL1, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` (`UTENTE`, componente `STUDENTE`) ha effettuato l'accesso, ha sbloccato il Diario e si trova nella schermata «Nuova segnalazione». Il backend locale Supabase e Mailpit sono attivi.],
-  azione-input: [L'utente compila il modulo di segnalazione con i seguenti valori:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`, UUID `10000000-0000-4000-8000-000000000001`, password `PharosTest2026!`) autenticato con Diario sbloccato (`DiarioDemo2026!`), chiave pubblica CDF `cdf-key-2026-v1` attiva, `IndexedDB` privo di bozze aperte e vista «Nuova segnalazione» attiva. Stack Supabase e Mailpit operativi.],
+  azione-input: [L'utente compila il modulo di segnalazione con i seguenti valori tipizzati:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE1)", "Nessun evento selezionato (`0` elementi)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE automatica lato client (`AES-256-GCM` + `RSA-OAEP`)"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Chiamata reale a `invia-segnalazione` (risposta `2xx`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE1)", "`eventiSelezionatiIds = []` (`UUID[]`, `0` elementi)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []` (nessun `File` selezionato)"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`E2EE-AES256GCM-RSAOAEP-SHA256-v1`, `iv` 16 char Base64)"),
+    ("Origine (ORI1)", "`idBozza = null` (avvio da «Nuova segnalazione»)"),
+    ("Canale di persistenza (CAN1)", "Nessun mock: `POST /functions/v1/invia-segnalazione` reale (`2xx`)"),
   ),
-  azione-finale: [L'utente conferma il riepilogo e invia la segnalazione.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione» per aprire il riepilogo pre-invio.],
+  passi-extra: ("Nel dialog di riepilogo l'utente conferma l'invio definitivo della segnalazione.",),
   oracolo: [
     - *UI:* schermata «Segnalazione inoltrata con successo», badge «Inviata» e codice pratica univoco `PH-YYYY-XXXXXX` (`[data-testid="codice-pratica"]`).
     - *API:* `POST invia-segnalazione` restituisce HTTP `201` `{ idSegnalazione, idPratica, codicePratica, stato: "INVIATA", dataInvio }`; il corpo della richiesta HTTP non contiene testo in chiaro.
@@ -186,18 +187,19 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-102",
   titolo: "Invio segnalazione nuova con 1 evento del Diario senza allegati",
   test-frame: "TF_INV_02: TIP1, DES1, EVE2, ALL1, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario contenente almeno l'evento libero «E1» (privo di allegati e non associato ad altre segnalazioni) e si trova in «Nuova segnalazione».],
-  azione-input: [L'utente compila il modulo di segnalazione:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato (`DiarioDemo2026!`) contenente l'evento libero `E1` (`eeeeeeee-eeee-4eee-8eee-000000000001`, privo di allegati e non associato ad altre segnalazioni); vista «Nuova segnalazione» attiva.],
+  azione-input: [L'utente compila il modulo e seleziona l'evento `E1`:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE2)", "Evento «E1» del Diario (`1` elemento valido)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE automatica lato client"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Chiamata reale a `invia-segnalazione` (`2xx`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE2)", "`UUID[]` (`1` elemento): `[eeeeeeee-eeee-4eee-8eee-000000000001]` (`E1`)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []` (nessun `File` selezionato)"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`E2EE-AES256GCM-RSAOAEP-SHA256-v1`, `iv` 16 char Base64)"),
+    ("Origine (ORI1)", "`idBozza = null` (nuova segnalazione)"),
+    ("Canale di persistenza (CAN1)", "Chiamata reale `POST /functions/v1/invia-segnalazione` (`2xx`)"),
   ),
-  azione-finale: [L'utente conferma il riepilogo e invia la segnalazione.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  passi-extra: ("Nel riepilogo verifica `numeroEventiDiario = 1` e conferma l'invio definitivo.",),
   oracolo: [
     - *UI:* conferma «Segnalazione inoltrata con successo», badge «Inviata» e codice pratica `PH-YYYY-XXXXXX`.
     - *API:* HTTP `201` con `stato: "INVIATA"` e `codicePratica`; corpo richiesta privo di contenuti dell'evento «E1» in chiaro.
@@ -210,18 +212,19 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-103",
   titolo: "Invio segnalazione nuova con 1 evento e allegati conformi",
   test-frame: "TF_INV_03: TIP1, DES1, EVE2, ALL2, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario contenente l'evento libero «E1» e dispone dei file conformi da allegare.],
-  azione-input: [L'utente compila il modulo di segnalazione:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato contenente l'evento libero `E1` (`eeeeeeee-eeee-4eee-8eee-000000000001`); fixture locali pronte (`testimonianza.pdf` e `screenshot.png`); vista «Nuova segnalazione» attiva.],
+  azione-input: [L'utente compila il modulo, seleziona `E1` e allega due file conformi (`RNF_U_02`):],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE2)", "Evento «E1» del Diario (`1` elemento valido)"),
-    ("Allegati (ALL2)", "`testimonianza.pdf` (~200 KB) e `screenshot.png` (~1 MB), entro 50 MB"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE automatica lato client di payload e allegati"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Upload su Storage `allegati-segnalazioni` + `invia-segnalazione` (`2xx`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE2)", "`UUID[]` (`1` elemento): `[eeeeeeee-eeee-4eee-8eee-000000000001]` (`E1`)"),
+    ("Allegati (ALL2)", "`testimonianza.pdf` (`application/pdf`, `204_800` B) + `screenshot.png` (`image/png`, `1_048_576` B), entrambi ≤ `52_428_800` B"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`AES-256-GCM` + `RSA-OAEP` su payload e binari allegati)"),
+    ("Origine (ORI1)", "`idBozza = null` (nuova segnalazione)"),
+    ("Canale di persistenza (CAN1)", "Upload reale su Storage privato `allegati-segnalazioni` + `POST invia-segnalazione` (`2xx`)"),
   ),
-  azione-finale: [L'utente conferma il riepilogo e invia la segnalazione.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  passi-extra: ("Nel riepilogo verifica `numeroEventiDiario = 1` e `numeroAllegatiTotali = 2`, poi conferma l'invio.",),
   oracolo: [
     - *UI:* conferma «Segnalazione inoltrata con successo», badge «Inviata» e codice pratica `PH-YYYY-XXXXXX`.
     - *API:* upload cifrati `200` su bucket privato `allegati-segnalazioni` (`application/octet-stream`) + `POST invia-segnalazione` HTTP `201` (`stato: "INVIATA"`).
@@ -234,18 +237,19 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-104",
   titolo: "Invio segnalazione nuova con più eventi del Diario senza allegati",
   test-frame: "TF_INV_04: TIP1, DES1, EVE3, ALL1, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario contenente gli eventi liberi «E1», «E2» ed «E3» (privi di allegati) e si trova in «Nuova segnalazione».],
-  azione-input: [L'utente compila il modulo di segnalazione:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato contenente gli eventi liberi `E1`, `E2` (da seed) e `E3` (`eeeeeeee-eeee-4eee-8eee-000000000003`, inserito tramite fixture/UI Diario), tutti privi di allegati; vista «Nuova segnalazione» attiva.],
+  azione-input: [L'utente compila il modulo e seleziona i 3 eventi del Diario:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE3)", "Eventi «E1», «E2» ed «E3» del Diario (`> 1` elementi validi)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE automatica lato client"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Chiamata reale a `invia-segnalazione` (`2xx`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE3)", "`UUID[]` (`3` elementi): `E1`, `E2`, `E3` (`eeeeeeee-eeee-4eee-8eee-000000000001..03`)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []` (nessun `File` selezionato)"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`E2EE-AES256GCM-RSAOAEP-SHA256-v1`, `iv` 16 char Base64)"),
+    ("Origine (ORI1)", "`idBozza = null` (nuova segnalazione)"),
+    ("Canale di persistenza (CAN1)", "Chiamata reale `POST /functions/v1/invia-segnalazione` (`2xx`)"),
   ),
-  azione-finale: [L'utente conferma il riepilogo e invia la segnalazione.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  passi-extra: ("Nel riepilogo verifica i 3 eventi elencati e conferma l'invio definitivo.",),
   oracolo: [
     - *UI:* conferma «Segnalazione inoltrata con successo», badge «Inviata» e codice pratica `PH-YYYY-XXXXXX`.
     - *API:* HTTP `201` con `stato: "INVIATA"`; nessuna esposizione in chiaro dei testi degli eventi nella richiesta.
@@ -258,18 +262,19 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-105",
   titolo: "Invio segnalazione nuova con più eventi e allegati conformi",
   test-frame: "TF_INV_05: TIP1, DES1, EVE3, ALL2, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario contenente gli eventi liberi «E1», «E2» ed «E3» e dispone degli allegati conformi.],
-  azione-input: [L'utente compila il modulo di segnalazione:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato contenente gli eventi liberi `E1`, `E2` ed `E3`; fixture locali `testimonianza.pdf` e `screenshot.png` disponibili; vista «Nuova segnalazione» attiva.],
+  azione-input: [L'utente compila il modulo, seleziona `E1`, `E2`, `E3` e allega i file conformi:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE3)", "Eventi «E1», «E2» ed «E3» del Diario (`> 1` elementi validi)"),
-    ("Allegati (ALL2)", "`testimonianza.pdf` (~200 KB) e `screenshot.png` (~1 MB), entro 50 MB"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE automatica lato client di payload e allegati"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Upload su Storage `allegati-segnalazioni` + `invia-segnalazione` (`2xx`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE3)", "`UUID[]` (`3` elementi): `E1`, `E2`, `E3` (`eeeeeeee-eeee-4eee-8eee-000000000001..03`)"),
+    ("Allegati (ALL2)", "`testimonianza.pdf` (`application/pdf`, `204_800` B) + `screenshot.png` (`image/png`, `1_048_576` B)"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`AES-256-GCM` + `RSA-OAEP` su payload e allegati)"),
+    ("Origine (ORI1)", "`idBozza = null` (nuova segnalazione)"),
+    ("Canale di persistenza (CAN1)", "Upload su Storage `allegati-segnalazioni` + `POST invia-segnalazione` (`2xx`)"),
   ),
-  azione-finale: [L'utente conferma il riepilogo e invia la segnalazione.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  passi-extra: ("Nel riepilogo verifica 3 eventi e 2 allegati, poi conferma l'invio definitivo.",),
   oracolo: [
     - *UI:* conferma «Segnalazione inoltrata con successo», badge «Inviata» e codice pratica `PH-YYYY-XXXXXX`.
     - *API:* upload cifrati `200` su Storage privato + `POST invia-segnalazione` HTTP `201` (`stato: "INVIATA"`).
@@ -282,18 +287,19 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-106",
   titolo: "Invio segnalazione da bozza cifrata riaperta",
   test-frame: "TF_INV_06: TIP1, DES1, EVE2, ALL2, CIF1, ORI2, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha salvato in precedenza una bozza cifrata in stato `BOZZA` (`RF_GU_04`) su `IndexedDB` contenente l'evento «E1» e allegati conformi e la riapre dall'elenco bozze.],
-  azione-input: [L'utente verifica i dati caricati dalla bozza riaperta:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato; in `IndexedDB` (`ArchivioOfflineLocale`) esiste una bozza cifrata in stato `BOZZA` (`idBozza = bbbbbbbb-bbbb-4bbb-8bbb-000000000001`, `RF_GU_04`) con tipologia `MOLESTIE_MORALI_MOBBING`, componente `STUDENTE`, descrizione valida ed evento `E1`; l'utente la riapre dall'elenco bozze e riseleziona i binari allegati.],
+  azione-input: [L'utente verifica i dati caricati dalla bozza riaperta e allega i binari conformi:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE2)", "Evento «E1» del Diario (`1` elemento valido)"),
-    ("Allegati (ALL2)", "`testimonianza.pdf` (~200 KB) e `screenshot.png` (~1 MB)"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE automatica lato client"),
-    ("Origine (ORI2)", "Bozza cifrata riaperta dall'elenco bozze (`bozzaId != null`, `[SINGLE]`)"),
-    ("Canale di persistenza (CAN1)", "Upload Storage + `invia-segnalazione` con `idBozza` (`2xx`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente: `STUDENTE` (caricati da bozza)"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE2)", "`UUID[]` (`1` elemento): `[eeeeeeee-eeee-4eee-8eee-000000000001]` (`E1`)"),
+    ("Allegati (ALL2)", "`testimonianza.pdf` (`application/pdf`, `204_800` B) + `screenshot.png` (`image/png`, `1_048_576` B)"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`E2EE-AES256GCM-RSAOAEP-SHA256-v1`)"),
+    ("Origine (ORI2)", "`idBozza = bbbbbbbb-bbbb-4bbb-8bbb-000000000001` (`UUID v4`, `[SINGLE]`)"),
+    ("Canale di persistenza (CAN1)", "Upload su Storage `allegati-segnalazioni` + `POST invia-segnalazione` (`2xx`)"),
   ),
-  azione-finale: [L'utente conferma l'invio definitivo della bozza.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  passi-extra: ("Nel riepilogo conferma l'invio definitivo della bozza (`Bozza --> Inviata`).",),
   oracolo: [
     - *UI:* conferma «Segnalazione inoltrata con successo», badge «Inviata», codice pratica `PH-YYYY-XXXXXX`; la bozza scompare dall'elenco bozze.
     - *API:* `POST invia-segnalazione` (con `idBozza`) restituisce HTTP `201` (`stato: "INVIATA"`).
@@ -306,18 +312,18 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-107",
   titolo: "Errore validazione: invio segnalazione senza tipologia selezionata",
   test-frame: "TF_INV_07: TIP2, DES1, EVE1, ALL1, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario e si trova in «Nuova segnalazione».],
-  azione-input: [L'utente compila il modulo omettendo la tipologia:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato (`DiarioDemo2026!`) nella vista «Nuova segnalazione».],
+  azione-input: [L'utente compila il modulo omettendo la selezione di `tipologia`:],
   input-rows: (
-    ("Tipologia (TIP2)", "Nessuna tipologia selezionata (`null`, `[ERROR]`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE1)", "Nessun evento selezionato (`0` elementi)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE attiva"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
+    ("Tipologia (TIP2)", "`null` / `\"\"` — nessuna voce selezionata (`[ERROR]`); componente: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE1)", "`eventiSelezionatiIds = []` (`0` elementi)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []`"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo"),
+    ("Origine (ORI1)", "`idBozza = null`"),
     ("Canale di persistenza (CAN1)", "Backend operativo"),
   ),
-  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione» senza selezionare la tipologia.],
   oracolo: [
     - *UI:* blocco dell'invio con errore accessibile (`#err-tipologia`, `role="alert"`): «Selezionare una tipologia di segnalazione valida.»; la descrizione e gli altri campi restano invariati nel modulo.
     - *API:* nessuna chiamata HTTP inviata a `invia-segnalazione` (su chiamata API diretta: HTTP `400` `{ error: "Tipologia di segnalazione non valida." }`).
@@ -328,20 +334,20 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
 
 #test-case(
   id: "TC-SYS-108",
-  titolo: "Errore validazione: invio segnalazione con descrizione vuota o troppo breve",
+  titolo: "Errore validazione: invio segnalazione con descrizione vuota o inferiore a 10 caratteri",
   test-frame: "TF_INV_08: TIP1, DES2, EVE1, ALL1, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario e si trova in «Nuova segnalazione».],
-  azione-input: [L'utente compila il modulo lasciando vuota la descrizione:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato nella vista «Nuova segnalazione».],
+  azione-input: [L'utente compila il modulo inserendo una descrizione non valida (casi limite `0` char, soli spazi, `9` char):],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES2)", "Campo vuoto, soli spazi o testo inferiore a 10 caratteri (`[ERROR]`)"),
-    ("Eventi del Diario (EVE1)", "Nessun evento selezionato (`0` elementi)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE attiva"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES2)", "`\"\"` (0 char); varianti limite: `\"     \"` (soli spazi) e `\"123456789\"` (9 char, inferiore a 10) (`[ERROR]`)"),
+    ("Eventi del Diario (EVE1)", "`eventiSelezionatiIds = []` (`0` elementi)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []`"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo"),
+    ("Origine (ORI1)", "`idBozza = null`"),
     ("Canale di persistenza (CAN1)", "Backend operativo"),
   ),
-  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione» per ciascuna variante di `DES2`.],
   oracolo: [
     - *UI:* blocco dell'invio con errore accessibile (`#err-descrizione`, `role="alert"`): «Inserire una descrizione dei fatti di almeno 10 caratteri.»; tipologia e componente selezionate restano preservate.
     - *API:* nessuna chiamata HTTP inviata a `invia-segnalazione`.
@@ -354,18 +360,18 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-109",
   titolo: "Errore integrità: evento del Diario già associato a un'altra pratica",
   test-frame: "TF_INV_09: TIP1, DES1, EVE4, ALL1, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso; nel Diario è presente un evento «E1» già associato a una pratica esistente (predisposto tramite fixture).],
-  azione-input: [L'utente compila una nuova segnalazione selezionando l'evento già associato:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato; l'evento `E1` (`eeeeeeee-eeee-4eee-8eee-000000000001`) è già presente in `segnalazione.eventi_diario_ids` della pratica `PH-2026-DEMO01` (predisposto tramite fixture SQL); vista «Nuova segnalazione» attiva.],
+  azione-input: [L'utente compila una nuova segnalazione selezionando l'evento `E1` già associato:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE4)", "Evento «E1» già associato a una pratica esistente (`[ERROR]`)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE attiva"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Backend operativo"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE4)", "`UUID[]`: `[eeeeeeee-eeee-4eee-8eee-000000000001]` (`E1` già associato a `PH-2026-DEMO01`, `[ERROR]`)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []`"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo"),
+    ("Origine (ORI1)", "`idBozza = null`"),
+    ("Canale di persistenza (CAN1)", "Chiamata reale `POST /functions/v1/invia-segnalazione`"),
   ),
-  azione-finale: [L'utente tenta di inviare la segnalazione.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione» e tenta la conferma finale.],
   oracolo: [
     - *UI:* avviso di errore esplicito (`role="alert"`) che segnala l'impossibilità di associare un evento già collegato a un'altra segnalazione, preservando i campi inseriti.
     - *API:* rifiuto dell'operazione (`4xx` su `invia-segnalazione`, oppure impedimento preventivo della selezione in UI).
@@ -378,18 +384,19 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-110",
   titolo: "Errore di trasporto/server 5xx durante l'invio con salvataggio di ripiego in bozza",
   test-frame: "TF_INV_10: TIP1, DES1, EVE1, ALL1, CIF1, ORI1, CAN2",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario e si trova in «Nuova segnalazione». La route verso `invia-segnalazione` è intercettata per simulare errore `500`.],
-  azione-input: [L'utente compila il modulo con canale di persistenza in errore:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato nella vista «Nuova segnalazione»; `IndexedDB` vuoto di bozze; intercettazione Playwright attiva su `**/functions/v1/invia-segnalazione` con risposta simulata HTTP `500`.],
+  azione-input: [L'utente compila il modulo con il canale di persistenza configurato in errore `500`:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE1)", "Nessun evento selezionato (`0` elementi)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE attiva"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN2)", "`page.route` su `**/functions/v1/invia-segnalazione` risponde `500` (`[ERROR]`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE1)", "`eventiSelezionatiIds = []` (`0` elementi)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []`"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`E2EE-AES256GCM-RSAOAEP-SHA256-v1`)"),
+    ("Origine (ORI1)", "`idBozza = null`"),
+    ("Canale di persistenza (CAN2)", "`page.route('**/functions/v1/invia-segnalazione')` → HTTP `500` `{ error: \"Errore interno\" }` (`[ERROR]`)"),
   ),
-  azione-finale: [L'utente conferma il riepilogo e invia la segnalazione.],
+  azione-finale: [L'utente clicca su «Rivedi e invia segnalazione».],
+  passi-extra: ("Nel riepilogo conferma l'invio, innescando la risposta `500` simulata.",),
   oracolo: [
     - *UI:* avviso non distruttivo (`role="alert"`): «Impossibile inviare la segnalazione al momento. I dati sono stati salvati al sicuro in bozza locale.»; il modulo non perde il testo inserito.
     - *API:* `POST invia-segnalazione` restituisce HTTP `500` `{ error: "Errore interno durante la registrazione della segnalazione." }`.
@@ -402,18 +409,18 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
   id: "TC-SYS-111",
   titolo: "Errore sicurezza: rifiuto di payload in chiaro o non cifrato E2EE",
   test-frame: "TF_INV_11: TIP1, DES1, EVE1, ALL1, CIF2, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso e si trova in «Nuova segnalazione». Un'intercettazione di rete sostituisce il payload cifrato con JSON in chiaro (es. campo `descrizione` in chiaro) prima dell'invio al server.],
-  azione-input: [L'utente compila il modulo e la richiesta viene alterata in transito:],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con JWT valido nella vista «Nuova segnalazione»; intercettazione di rete Playwright configurata per alterare il corpo JSON della `POST /functions/v1/invia-segnalazione` iniettando il campo proibito `descrizione` in chiaro (oppure sostituendo `payloadCifrato.iv` con stringa ≠ 16 char).],
+  azione-input: [L'utente compila il modulo e il corpo HTTP viene alterato prima dell'inoltro al server:],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE1)", "Nessun evento selezionato (`0` elementi)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF2)", "Payload sostituito con JSON in chiaro non cifrato (`[ERROR]`)"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Chiamata verso `invia-segnalazione`"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE1)", "`eventiSelezionatiIds = []` (`0` elementi)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []`"),
+    ("Cifratura payload (CIF2)", "JSON alterato con campo in chiaro `\"descrizione\": \"testo in chiaro\"` o `iv: \"corto\"` (`[ERROR]`)"),
+    ("Origine (ORI1)", "`idBozza = null`"),
+    ("Canale di persistenza (CAN1)", "Inoltro reale verso `POST /functions/v1/invia-segnalazione`"),
   ),
-  azione-finale: [L'utente invia la segnalazione con payload alterato.],
+  azione-finale: [L'utente conferma l'invio nel riepilogo facendo partire la richiesta alterata.],
   oracolo: [
     - *UI:* l'invio fallisce con messaggio di errore non distruttivo (`role="alert"`) senza confermare la creazione della pratica.
     - *API:* `POST invia-segnalazione` rifiuta il payload con HTTP `400` `{ error: 'Campo sensibile in chiaro non ammesso: "...". Trasmettere solo payload cifrati E2EE.' }` (oppure errore strutturale su `payloadCifrato`).
@@ -424,20 +431,20 @@ Il vincolo `[IF: ha_eventi]` impedisce combinazioni inconsistenti prive di event
 
 #test-case(
   id: "TC-SYS-112",
-  titolo: "Errore allegato non conforme: formato/MIME vietato o dimensione superiore a 50 MB",
+  titolo: "Errore allegato non conforme: formato/MIME vietato, file vuoto o dimensione > 50 MiB",
   test-frame: "TF_INV_12: TIP1, DES1, EVE2, ALL3, CIF1, ORI1, CAN1",
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` ha effettuato l'accesso, ha sbloccato il Diario contenente l'evento «E1» e si trova in «Nuova segnalazione».],
-  azione-input: [L'utente compila il modulo allegando un file non conforme (`RNF_U_02`):],
+  precondizione: [DB inizializzato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) autenticato con Diario sbloccato contenente l'evento `E1` (`eeeeeeee-eeee-4eee-8eee-000000000001`); fixture file non conformi predisposte (`script.exe`, `vuoto.pdf` da `0` B, `oltre_limite.pdf` da `52_428_801` B); vista «Nuova segnalazione» attiva.],
+  azione-input: [L'utente compila il modulo, seleziona `E1` e carica un allegato non conforme (`RNF_U_02`):],
   input-rows: (
-    ("Tipologia (TIP1)", "`MOLESTIE_MORALI_MOBBING` (componente: `STUDENTE`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE2)", "Evento «E1» del Diario (`1` elemento, soddisfa `[IF: ha_eventi]`)"),
-    ("Allegati (ALL3)", "`script.exe` (formato vietato) oppure file da 51 MB (> 50 MB) (`[ERROR]`)"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE attiva"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
+    ("Tipologia (TIP1)", "`ENUM`: `MOLESTIE_MORALI_MOBBING`; componente accademica: `STUDENTE`"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE2)", "`UUID[]` (`1` elemento): `[eeeeeeee-eeee-4eee-8eee-000000000001]` (`E1`, soddisfa `[IF: ha_eventi]`)"),
+    ("Allegati (ALL3)", "`script.exe` (`application/x-msdownload`, `1_024` B); varianti limite: `vuoto.pdf` (`0` B) e `oltre_limite.pdf` (`52_428_801` B = 50 MiB + 1 B) (`[ERROR]`)"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo"),
+    ("Origine (ORI1)", "`idBozza = null`"),
     ("Canale di persistenza (CAN1)", "Backend operativo"),
   ),
-  azione-finale: [L'utente seleziona il file non conforme nel campo allegati e tenta di procedere.],
+  azione-finale: [L'utente seleziona il file non conforme nell'input `#segnalazione-allegati` e tenta di proseguire.],
   oracolo: [
     - *UI:* alert accessibile non distruttivo (`role="alert"`): «Formato "..." non ammesso per "script.exe". Formati consentiti: immagini (JPG, PNG, WebP), PDF, testo, audio e video MP4/WebM.» oppure «L'allegato "..." supera il limite massimo consentito di 50 MB.»; file scartato dalla lista e restanti dati del modulo preservati (`RNF_U_02`).
     - *API:* nessun upload verso `allegati-segnalazioni` e nessuna chiamata a `invia-segnalazione` (su chiamata API diretta con `dimensioneBytes > 52_428_800`: HTTP `400` `{ error: "dimensioneBytes allegato non valida (1 byte - 50 MiB)." }`).

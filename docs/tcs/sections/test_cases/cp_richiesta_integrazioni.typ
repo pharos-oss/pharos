@@ -3,7 +3,7 @@
 
 == Area: Richiesta integrazioni <area_richiesta>
 
-Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vincoli, gli 11 Test Frame completi (`TF_RIC_01`--`TF_RIC_11`) e le corrispondenti 11 schede di caso di test di sistema (`TC-SYS-201`--`TC-SYS-211`) con relative *Output specifications* per la richiesta di integrazioni da parte del CDF (`FT_06` lato CDF, flusso `[F3]`).
+Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vincoli, gli 11 Test Frame completi (`TF_RIC_01`--`TF_RIC_11`) e le corrispondenti 11 schede di caso di test di sistema (`TC-SYS-201`--`TC-SYS-211`) con le relative *Input e Output specifications* per la richiesta di integrazioni da parte del CDF (`FT_06` lato CDF, flusso `[F3]`).
 
 === Riferimenti architetturali e firma del metodo
 
@@ -15,7 +15,7 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
 
   - Componenti implementativi MVP: Edge Function `pratica-aggiorna-stato` (`POST` con `nuovoStato: "IN_ATTESA_INTEGRAZIONI"` e `nota: { payloadCifrato, iv, visibileUtente: true }`, che nell'MVP accorpa le transizioni CDF sostituendo l'endpoint separato `pratica-richiedi-integrazioni` originariamente ipotizzato in `ADR-002`/`TPD`), RPC `rpc_cdf_aggiorna_pratica`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
 
-- *Pre-condizioni generali:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (`elena.bianchi@unisa.it`, seed `supabase/seed.sql`, con MFA TOTP `aal2` e sblocco keystore `RSA-OAEP` tramite `cdf-recupera-keystore`); pratica nello stato `IN_LAVORAZIONE` (unico stato da cui `STD_01` ammette `InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni [testo della richiesta presente]`; lo stato `BOZZA` è confinato lato client e inaccessibile al `CDF`); sottosistema `Audit Log Immodificabile` operativo per scrittura sincrona e vincolante (`DPD_Pharos` v1.0, `RNF_L_02`).
+- *Pre-condizioni generali:* database inizializzato tramite `supabase db reset` (`supabase/seed.sql`, cfr. @specifiche_input); sessione `CDF` autenticata (`elena.bianchi@unisa.it`, UUID `20000000-0000-4000-8000-000000000001`, password `PharosTest2026!`, MFA TOTP `aal2`) con keystore `cdf-key-2026-v1` sbloccato (`PharosSblocco2026-Demo`); pratica demo `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) predisposta nello stato iniziale previsto dal caso (`IN_LAVORAZIONE` nei casi nominali; `STD_01`); sottosistema `Audit Log Immodificabile` operativo (`DPD_Pharos` v1.0, `RNF_L_02`).
 
 - *Post-condizioni nominali:* transizione atomica della `Pratica` allo stato `IN_ATTESA_INTEGRAZIONI`; salvataggio di `richiestaCifrata` in `nota_cdf` (`visibile_utente = true`, cifrata E2EE con `DEK_Pratica`) e registrazione su `storico_transizione` e `voce_audit` nella stessa transazione ACID; emissione disaccoppiata della notifica cieca `INTEGRAZIONI_RICHIESTE` all'utente (`entry / notificaUtente()` in `STD_01`, `ConcreteObserver 1`).
 
@@ -54,11 +54,11 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
       - `[ERROR]`
     ],
     [*`richiestaCifrata`*],
-    [Contenuto della richiesta di integrazione],
+    [Contenuto della richiesta di integrazione (1–2000 char)],
     [
-      - `RIC1`: Compilata (testo non vuoto cifrato E2EE)
-      - `RIC2`: Vuota o composta da soli spazi
-      - `RIC3`: In chiaro (non cifrata)
+      - `RIC1`: Compilata (1–2000 char, cifrata E2EE, `iv` 16 char Base64)
+      - `RIC2`: Vuota (`""`) o composta da soli spazi (`"   "`)
+      - `RIC3`: In chiaro (non Base64) o `iv` ≠ 16 char
     ],
     [
       - --
@@ -68,7 +68,7 @@ Questa sezione formalizza i parametri, le categorie, i codici di scelta, i vinco
     [*`sessione.ruolo`* \ _(ambiente)_],
     [Autorizzazione RBAC (`GestoreAccessiSicurezza`)],
     [
-      - `RUO1`: `RuoloSistema.CDF` autenticato (MFA TOTP)
+      - `RUO1`: `RuoloSistema.CDF` autenticato (MFA TOTP `aal2`)
       - `RUO2`: Ruolo non `CDF` (`UTENTE` o token manomesso)
     ],
     [
@@ -137,16 +137,17 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-201",
   titolo: "Richiesta integrazioni valida da stato IN_LAVORAZIONE",
   test-frame: "TF_RIC_01: STP1, RIC1, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` (`elena.bianchi@unisa.it`) è autenticato con MFA TOTP `aal2`, ha sbloccato il keystore `RSA-OAEP` e visualizza il dettaglio di una pratica portata in stato `IN_LAVORAZIONE`. Servizi Audit Log e Notifiche attivi.],
-  azione-input: [Il `CDF` compila il pannello di avanzamento selezionando «In attesa di integrazioni»:],
+  precondizione: [DB inizializzato (`supabase db reset`); `CDF` `elena.bianchi@unisa.it` (UUID `20000000-0000-4000-8000-000000000001`, password `PharosTest2026!`) autenticato con MFA TOTP `aal2` e keystore `cdf-key-2026-v1` sbloccato (`PharosSblocco2026-Demo`); pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) portata in `IN_LAVORAZIONE` e aperta nella vista dettaglio. Audit Log e Notifiche attivi.],
+  azione-input: [Nel pannello «Avanzamento dell’iter e note» il `CDF` inserisce i seguenti input:],
   input-rows: (
-    ("Stato pratica (STP1)", "`IN_LAVORAZIONE` (pratica presa in carico e avviata)"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE, visibile utente)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
-    ("Gestore Audit Log (AUD1)", "Operativo (`rpc_registra_voce_audit` attivo)"),
-    ("Gestore Notifiche (NOT1)", "Operativo (`notifica-invia-cieca` e Mailpit attivi)"),
+    ("Stato pratica (STP1)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `IN_LAVORAZIONE`; `nuovoStato = \"IN_ATTESA_INTEGRAZIONI\"`"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char, 1–2000): «Si prega di indicare data e luogo dell'episodio.» (`visibileUtente = true`, cifrata E2EE, `iv` 16 char Base64)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`app_metadata.ruolo = \"CDF\"`, `aal2`)"),
+    ("Gestore Audit Log (AUD1)", "`rpc_registra_voce_audit` attivo (nessun guasto simulato)"),
+    ("Gestore Notifiche (NOT1)", "`notifica-invia-cieca` e Mailpit (`http://localhost:54324`) attivi"),
   ),
-  azione-finale: [Il `CDF` clicca su «Salva aggiornamento».],
+  azione-finale: [Il `CDF` seleziona «In attesa di integrazioni» in `[data-testid="select-stato"]` e compila `[data-testid="testo-nota"]`.],
+  passi-extra: ("Il `CDF` clicca su «Salva aggiornamento» (`POST /functions/v1/pratica-aggiorna-stato`).",),
   oracolo: [
     - *UI:* conferma `[data-testid="conferma-avanzamento"]`: «Stato aggiornato a «In attesa di integrazioni». L’utente è stato avvisato in forma riservata.»; la nota compare in «Note registrate» con etichetta «Visibile all’utente» ed è leggibile lato utente dopo decifratura client-side.
     - *API:* `POST pratica-aggiorna-stato` restituisce HTTP `200` `{ idPratica, codicePratica, statoPrecedente: "IN_LAVORAZIONE", statoCorrente: "IN_ATTESA_INTEGRAZIONI", idTransizione, idNota, auditId, dataAggiornamento, notificaInviata: true }` (assenza di `owner_id` nel DTO).
@@ -159,16 +160,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-202",
   titolo: "Richiesta integrazioni con errore temporaneo del servizio notifiche (guasto isolato)",
   test-frame: "TF_RIC_02: STP1, RIC1, RUO1, AUD1, NOT2",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2` e visualizza una pratica in stato `IN_LAVORAZIONE`. L'endpoint `notifica-invia-cieca` (e l'eventuale recapito esterno) è simulato in errore HTTP `500`.],
-  azione-input: [Il `CDF` compila la richiesta con il servizio notifiche degradato:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato (`PharosSblocco2026-Demo`); pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) in stato `IN_LAVORAZIONE`; servizio `notifica-invia-cieca` configurato/intercettato in errore HTTP `500`.],
+  azione-input: [Il `CDF` predispone la richiesta con il servizio notifiche in stato di errore:],
   input-rows: (
-    ("Stato pratica (STP1)", "`IN_LAVORAZIONE`"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
-    ("Gestore Audit Log (AUD1)", "Operativo"),
-    ("Gestore Notifiche (NOT2)", "`notifica-invia-cieca` simulata in errore `500` (`[ERROR]` isolato)"),
+    ("Stato pratica (STP1)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `IN_LAVORAZIONE`; `nuovoStato = \"IN_ATTESA_INTEGRAZIONI\"`"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char): «Si prega di indicare data e luogo dell'episodio.» (`visibileUtente = true`, cifrata E2EE)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
+    ("Gestore Audit Log (AUD1)", "`rpc_registra_voce_audit` attivo"),
+    ("Gestore Notifiche (NOT2)", "`notifica-invia-cieca` restituisce HTTP `500` (`[ERROR]` isolato)"),
   ),
-  azione-finale: [Il `CDF` clicca su «Salva aggiornamento».],
+  azione-finale: [Il `CDF` seleziona «In attesa di integrazioni», compila la nota e clicca su «Salva aggiornamento».],
   oracolo: [
     - *UI:* conferma `[data-testid="conferma-avanzamento"]`: «Stato aggiornato a «In attesa di integrazioni». L’avviso all’utente non è al momento disponibile.» (oppure conferma avviso riservato se riesce il ripiego in-app).
     - *API:* `POST pratica-aggiorna-stato` restituisce comunque HTTP `200` con `statoCorrente: "IN_ATTESA_INTEGRAZIONI"`, `idTransizione`, `idNota`, `auditId` e `notificaInviata: false` (o `true` su fallback in-app riuscito).
@@ -181,16 +182,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-203",
   titolo: "Transizione vietata: richiesta integrazioni da stato PRESA_IN_CARICO",
   test-frame: "TF_RIC_03: STP2, RIC1, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2`; la pratica `PH-2026-DEMO01` è stata presa in carico ma la lavorazione non è ancora stata avviata (`PRESA_IN_CARICO`).],
-  azione-input: [Il `CDF` tenta di richiedere integrazioni dallo stato `PRESA_IN_CARICO`:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) presa in carico dal `CDF` ma non avviata (stato DB `PRESA_IN_CARICO`).],
+  azione-input: [Viene predisposto il tentativo di richiesta integrazioni dallo stato `PRESA_IN_CARICO`:],
   input-rows: (
-    ("Stato pratica (STP2)", "`PRESA_IN_CARICO` (`[ERROR]` secondo `STD_01`)"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
+    ("Stato pratica (STP2)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `PRESA_IN_CARICO` (`[ERROR]` secondo `STD_01`)"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char): «Si prega di indicare data e luogo dell'episodio.» (`visibileUtente = true`, cifrata E2EE)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene invocata la richiesta di integrazioni (`pratica-aggiorna-stato` con `nuovoStato: "IN_ATTESA_INTEGRAZIONI"`).],
+  azione-finale: [Si verifica il selettore UI in `PannelloAvanzamentoIterCdf` e si invoca `POST /functions/v1/pratica-aggiorna-stato` con `nuovoStato: "IN_ATTESA_INTEGRAZIONI"`.],
   oracolo: [
     - *UI:* l'opzione «In attesa di integrazioni» non è consentita da `PRESA_IN_CARICO` oppure viene mostrato l'avviso di conflitto `[data-testid="conflitto-avanzamento"]` (`role="alert"`): «Transizione di stato non ammessa dallo stato attuale della pratica.».
     - *API:* `POST pratica-aggiorna-stato` risponde HTTP `409` `{ error: { codice: "TRANSIZIONE_NON_AMMESSA", messaggio: "Transizione di stato non ammessa dallo stato attuale della pratica." } }`.
@@ -203,16 +204,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-204",
   titolo: "Transizione vietata: richiesta integrazioni da stato INVIATA",
   test-frame: "TF_RIC_04: STP3, RIC1, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2`; la pratica `PH-2026-DEMO01` è nello stato iniziale `INVIATA` (non ancora presa in carico).],
-  azione-input: [Il `CDF` tenta di richiedere integrazioni su pratica non presa in carico:],
+  precondizione: [DB inizializzato (`supabase db reset`); `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) nello stato iniziale di seed `INVIATA` (non presa in carico).],
+  azione-input: [Viene predisposto il tentativo di richiesta integrazioni su pratica in stato `INVIATA`:],
   input-rows: (
-    ("Stato pratica (STP3)", "`INVIATA` (`[ERROR]`)"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
+    ("Stato pratica (STP3)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `INVIATA` (`[ERROR]`)"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char): «Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE, `iv` 16 char Base64)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene verificato il pannello UI e invocata `pratica-aggiorna-stato` sulla pratica in `INVIATA`.],
+  azione-finale: [Si verifica il pannello dettaglio in UI e si invoca `POST /functions/v1/pratica-aggiorna-stato` con `nuovoStato: "IN_ATTESA_INTEGRAZIONI"`.],
   oracolo: [
     - *UI:* il form di avanzamento è nascosto e `[data-testid="avanzamento-non-disponibile"]` mostra: «Prendi in carico la segnalazione per poterne gestire l’avanzamento.».
     - *API:* `POST pratica-aggiorna-stato` risponde HTTP `409` `{ error: { codice: "PRATICA_NON_PRESA_IN_CARICO", messaggio: "Operazione non consentita: la pratica deve prima essere presa in carico." } }`.
@@ -225,16 +226,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-205",
   titolo: "Richiesta duplicata: pratica già in stato IN_ATTESA_INTEGRAZIONI",
   test-frame: "TF_RIC_05: STP4, RIC1, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2`; la pratica è già in stato `IN_ATTESA_INTEGRAZIONI` con una precedente richiesta registrata.],
-  azione-input: [Il `CDF` tenta di ripetere la transizione verso `IN_ATTESA_INTEGRAZIONI`:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) già portata in stato `IN_ATTESA_INTEGRAZIONI` con una precedente nota di richiesta registrata.],
+  azione-input: [Viene predisposto un secondo invio verso `IN_ATTESA_INTEGRAZIONI`:],
   input-rows: (
-    ("Stato pratica (STP4)", "`IN_ATTESA_INTEGRAZIONI` (`[ERROR]`)"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
+    ("Stato pratica (STP4)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `IN_ATTESA_INTEGRAZIONI` (`[ERROR]`)"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char): «Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene verificato il pannello UI e invocata `pratica-aggiorna-stato` con `nuovoStato: "IN_ATTESA_INTEGRAZIONI"`.],
+  azione-finale: [Si verifica l'assenza di stati selezionabili in UI e si invoca `POST /functions/v1/pratica-aggiorna-stato` con `nuovoStato: "IN_ATTESA_INTEGRAZIONI"`.],
   oracolo: [
     - *UI:* il selettore di cambio stato non è presente e `[data-testid="attesa-integrazioni"]` informa: «La pratica è in attesa delle integrazioni dell’utente: lo stato cambierà quando le invierà.».
     - *API:* `POST pratica-aggiorna-stato` risponde HTTP `409` `{ error: { codice: "TRANSIZIONE_NON_AMMESSA", messaggio: "Transizione di stato non ammessa dallo stato attuale della pratica." } }`.
@@ -247,16 +248,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-206",
   titolo: "Blocco sola lettura: richiesta integrazioni su pratica terminale CHIUSA",
   test-frame: "TF_RIC_06: STP5, RIC1, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2`; la pratica è stata chiusa formalmente in stato terminale `CHIUSA` (`sola_lettura = true`).],
-  azione-input: [Il `CDF` tenta di richiedere integrazioni sulla pratica chiusa:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) chiusa formalmente in stato terminale `CHIUSA` (`sola_lettura = true`).],
+  azione-input: [Viene predisposto il tentativo di modifica su pratica terminale `CHIUSA`:],
   input-rows: (
-    ("Stato pratica (STP5)", "`CHIUSA` (`[ERROR]`, stato terminale sola lettura)"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
+    ("Stato pratica (STP5)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `CHIUSA`, `sola_lettura = true` (`[ERROR]`)"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char): «Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene verificata la vista dettaglio e invocata `pratica-aggiorna-stato` sulla pratica chiusa.],
+  azione-finale: [Si verifica il blocco sola lettura in UI e si invoca `POST /functions/v1/pratica-aggiorna-stato` sulla pratica chiusa.],
   oracolo: [
     - *UI:* form non renderizzato e `[data-testid="avanzamento-sola-lettura"]` mostra: «Pratica chiusa: è in sola lettura e non è consentita alcuna modifica.».
     - *API:* `POST pratica-aggiorna-stato` risponde HTTP `409` `{ error: { codice: "PRATICA_SOLA_LETTURA", messaggio: "Operazione non consentita: la pratica è chiusa o archiviata (sola lettura), nessuna modifica è ammessa." } }`.
@@ -269,16 +270,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-207",
   titolo: "Blocco sola lettura: richiesta integrazioni su pratica terminale ARCHIVIATA",
   test-frame: "TF_RIC_07: STP6, RIC1, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2`; la pratica è in stato terminale `ARCHIVIATA` (predisposta tramite fixture SQL).],
-  azione-input: [Il `CDF` tenta di richiedere integrazioni sulla pratica archiviata:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) impostata in stato terminale `ARCHIVIATA` (`sola_lettura = true`) tramite fixture SQL.],
+  azione-input: [Viene predisposto il tentativo di richiesta integrazioni su pratica `ARCHIVIATA`:],
   input-rows: (
-    ("Stato pratica (STP6)", "`ARCHIVIATA` (`[ERROR]`, stato terminale sola lettura)"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
+    ("Stato pratica (STP6)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `ARCHIVIATA`, `sola_lettura = true` (`[ERROR]`)"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char): «Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene verificata la vista dettaglio e invocata `pratica-aggiorna-stato` sulla pratica archiviata.],
+  azione-finale: [Si verifica il blocco sola lettura in UI e si invoca `POST /functions/v1/pratica-aggiorna-stato` sulla pratica archiviata.],
   oracolo: [
     - *UI:* form non renderizzato e `[data-testid="avanzamento-sola-lettura"]` mostra: «Pratica archiviata: è in sola lettura e non è consentita alcuna modifica.».
     - *API:* `POST pratica-aggiorna-stato` risponde HTTP `409` `{ error: { codice: "PRATICA_SOLA_LETTURA", messaggio: "Operazione non consentita: la pratica è chiusa o archiviata (sola lettura), nessuna modifica è ammessa." } }`.
@@ -291,16 +292,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-208",
   titolo: "Errore validazione: testo della richiesta di integrazioni vuoto",
   test-frame: "TF_RIC_08: STP1, RIC2, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2` e visualizza il dettaglio di una pratica in stato `IN_LAVORAZIONE`.],
-  azione-input: [Il `CDF` seleziona «In attesa di integrazioni» lasciando vuoto il campo testo:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) in stato `IN_LAVORAZIONE` aperta nella vista dettaglio.],
+  azione-input: [Il `CDF` seleziona «In attesa di integrazioni» lasciando il testo vuoto o di soli spazi:],
   input-rows: (
-    ("Stato pratica (STP1)", "`IN_LAVORAZIONE`"),
-    ("Richiesta integrazioni (RIC2)", "Campo vuoto oppure soli spazi (`[ERROR]`)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
+    ("Stato pratica (STP1)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `IN_LAVORAZIONE`; `nuovoStato = \"IN_ATTESA_INTEGRAZIONI\"`"),
+    ("Richiesta integrazioni (RIC2)", "`\"\"` (0 char) o `\"     \"` (soli spazi); su API diretta: `nota = null` (`[ERROR]`)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` tenta di inviare la richiesta di integrazioni (e viene verificata la chiamata diretta API).],
+  azione-finale: [Il `CDF` tenta di inviare il form (pulsante disabilitato) e si verifica la chiamata diretta `POST /functions/v1/pratica-aggiorna-stato` con `nota: null`.],
   oracolo: [
     - *UI:* alert `[data-testid="errore-richiesta-integrazioni"]` (`role="alert"`): «Indica quali informazioni o documenti servono: l’utente li leggerà aprendo la segnalazione.»; pulsante «Salva aggiornamento» disabilitato (`disabled`).
     - *API:* nessuna chiamata inviata dal form; su chiamata diretta `POST pratica-aggiorna-stato` priva di nota visibile: HTTP `400` `{ error: { codice: "RICHIESTA_NON_VALIDA", messaggio: "Per richiedere integrazioni indica cosa serve all’utente con una nota visibile all’utente." } }`.
@@ -313,16 +314,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-209",
   titolo: "Violazione RBAC/RLS: richiesta integrazioni invocata con ruolo UTENTE",
   test-frame: "TF_RIC_09: STP1, RIC1, RUO2, AUD1, NOT1",
-  precondizione: [Esiste una pratica in stato `IN_LAVORAZIONE`. La chiamata viene effettuata con sessione/token JWT dell'utente `giulia.rossi@studenti.unisa.it` (ruolo `UTENTE`).],
-  azione-input: [Viene inviata una richiesta verso `pratica-aggiorna-stato` con ruolo non autorizzato:],
+  precondizione: [DB inizializzato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) in stato `IN_LAVORAZIONE`; sessione autenticata come `giulia.rossi@studenti.unisa.it` (`UTENTE`, UUID `10000000-0000-4000-8000-000000000001`, password `PharosTest2026!`) con relativo Bearer JWT.],
+  azione-input: [Viene preparata la chiamata HTTP verso `pratica-aggiorna-stato` con token `UTENTE`:],
   input-rows: (
-    ("Stato pratica (STP1)", "`IN_LAVORAZIONE`"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO2)", "`giulia.rossi@studenti.unisa.it` (`UTENTE`, `[ERROR]`)"),
+    ("Stato pratica (STP1)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `IN_LAVORAZIONE`; `nuovoStato = \"IN_ATTESA_INTEGRAZIONI\"`"),
+    ("Richiesta integrazioni (RIC1)", "`nota = { payloadCifrato: <Base64>, iv: <16 char Base64>, visibileUtente: true }`"),
+    ("Ruolo sessione (RUO2)", "Bearer JWT di `giulia.rossi@studenti.unisa.it` (`app_metadata.ruolo = \"UTENTE\"`, `[ERROR]`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Viene eseguita la chiamata HTTP `POST pratica-aggiorna-stato` con il JWT `UTENTE`.],
+  azione-finale: [Viene eseguita la richiesta `POST /functions/v1/pratica-aggiorna-stato` con il JWT `UTENTE`.],
   oracolo: [
     - *UI:* le rotte `/cdf/*` sono inaccessibili all'utente `UTENTE` (guardia di navigazione/ruolo).
     - *API:* `POST pratica-aggiorna-stato` nega l'operazione con HTTP `403` `{ error: { codice: "RUOLO_NON_AUTORIZZATO", ... } }`.
@@ -335,16 +336,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-210",
   titolo: "Rollback ACID su errore simulato di scrittura dell'Audit Log",
   test-frame: "TF_RIC_10: STP1, RIC1, RUO1, AUD2, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2` e visualizza una pratica in `IN_LAVORAZIONE`. Una fixture di test forza in errore `rpc_registra_voce_audit`.],
-  azione-input: [Il `CDF` compila la richiesta di integrazioni con Audit Log in errore:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) in stato `IN_LAVORAZIONE`; fixture SQL di test attiva che forza un'eccezione in `rpc_registra_voce_audit`.],
+  azione-input: [Il `CDF` compila la richiesta di integrazioni con Audit Log configurato in errore:],
   input-rows: (
-    ("Stato pratica (STP1)", "`IN_LAVORAZIONE`"),
-    ("Richiesta integrazioni (RIC1)", "«Si prega di indicare data e luogo dell'episodio.» (cifrata E2EE)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
-    ("Gestore Audit Log (AUD2)", "`rpc_registra_voce_audit` forzata in errore (`[ERROR]`)"),
+    ("Stato pratica (STP1)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `IN_LAVORAZIONE`; `nuovoStato = \"IN_ATTESA_INTEGRAZIONI\"`"),
+    ("Richiesta integrazioni (RIC1)", "`string` (48 char): «Si prega di indicare data e luogo dell'episodio.» (`visibileUtente = true`, cifrata E2EE)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
+    ("Gestore Audit Log (AUD2)", "`rpc_registra_voce_audit` forzata in errore SQL (`[ERROR]`)"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [Il `CDF` clicca su «Salva aggiornamento».],
+  azione-finale: [Il `CDF` seleziona «In attesa di integrazioni», compila la nota e clicca su «Salva aggiornamento».],
   oracolo: [
     - *UI:* alert `[data-testid="errore-avanzamento"]` (`role="alert"`): «Salvataggio non riuscito: lo stato della pratica è rimasto invariato.».
     - *API:* `POST pratica-aggiorna-stato` risponde HTTP `500` `{ error: { codice: "ERRORE_AUDIT_O_PERSISTENZA", messaggio: "Salvataggio non riuscito: lo stato della pratica è rimasto invariato." } }`.
@@ -357,16 +358,16 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
   id: "TC-SYS-211",
   titolo: "Errore sicurezza: rifiuto di richiesta integrazioni in chiaro (non cifrata E2EE)",
   test-frame: "TF_RIC_11: STP1, RIC3, RUO1, AUD1, NOT1",
-  precondizione: [Il `CDF` è autenticato con MFA TOTP `aal2` e visualizza una pratica in `IN_LAVORAZIONE`. Il payload inviato a `pratica-aggiorna-stato` è alterato in transito sostituendo `nota.payloadCifrato` / `nota.iv` con testo in chiaro non Base64 o IV errato.],
-  azione-input: [Viene trasmesso un payload non cifrato:],
+  precondizione: [DB inizializzato; `CDF` `elena.bianchi@unisa.it` autenticato (`aal2`) con keystore sbloccato; pratica `PH-2026-DEMO01` (`60000000-0000-4000-8000-000000000001`) in stato `IN_LAVORAZIONE`; intercettazione Playwright su `**/functions/v1/pratica-aggiorna-stato` che sostituisce `nota.payloadCifrato` con testo in chiaro non Base64 o `nota.iv` con stringa ≠ 16 char.],
+  azione-input: [Viene trasmesso un payload con campo `nota` non cifrato / malformato:],
   input-rows: (
-    ("Stato pratica (STP1)", "`IN_LAVORAZIONE`"),
-    ("Richiesta integrazioni (RIC3)", "Payload sostituito con testo in chiaro non cifrato o IV errato (`[ERROR]`)"),
-    ("Ruolo sessione (RUO1)", "`elena.bianchi@unisa.it` (`CDF`, MFA TOTP `aal2`)"),
+    ("Stato pratica (STP1)", "`idPratica = 60000000-0000-4000-8000-000000000001`, stato DB `IN_LAVORAZIONE`; `nuovoStato = \"IN_ATTESA_INTEGRAZIONI\"`"),
+    ("Richiesta integrazioni (RIC3)", "`nota = { payloadCifrato: \"testo in chiaro!\", iv: \"corto\", visibileUtente: true }` (`[ERROR]`)"),
+    ("Ruolo sessione (RUO1)", "JWT `elena.bianchi@unisa.it` (`CDF`, `aal2`)"),
     ("Gestore Audit Log (AUD1)", "Operativo"),
     ("Gestore Notifiche (NOT1)", "Operativo"),
   ),
-  azione-finale: [La richiesta alterata viene inviata all'endpoint `pratica-aggiorna-stato`.],
+  azione-finale: [La richiesta alterata viene inviata all'endpoint `POST /functions/v1/pratica-aggiorna-stato`.],
   oracolo: [
     - *UI:* alert `[data-testid="errore-avanzamento"]` (`role="alert"`) che segnala il rifiuto e conferma che lo stato è rimasto invariato.
     - *API:* `POST pratica-aggiorna-stato` rifiuta il payload con HTTP `400` `{ error: { codice: "RICHIESTA_NON_VALIDA", messaggio: "Contenuto cifrato della nota non valido." | "IV della nota non valido." } }`.
