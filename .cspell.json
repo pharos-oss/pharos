@@ -6,6 +6,12 @@
   "language": "it,en",
   "words": [
     "Typst",
+    "istanziano",
+    "istanziata",
+    "istanziato",
+    "istanziazione",
+    "tupla",
+    "tuple",
     "DPIA",
     "decifratura",
     "pseudonimizzazione",
@@ -200,6 +206,8 @@
     "Audita",
     "riprovabile",
     "lmcm",
+    "dgst",
+    "usermod",
     "sottocartella",
     "Validatore",
     "committati",
@@ -255,7 +263,15 @@
     "Hmac",
     "regprocedure",
     "rolname",
-    "pwa"
+    "pwa",
+    "monospazio",
+    "calt",
+    "liga",
+    "selez",
+    "istanzia",
+    "loggato",
+    "Estendibilità",
+    "describedby"
   ],
   "ignorePaths": [
     "docs/out/**",

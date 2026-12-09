@@ -37,7 +37,7 @@ export function creaContestoSupabaseCdf(endpoint: string): ContestoSupabaseCdf {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const secretKey = risolviSecretKeySupabase((chiave) => Deno.env.get(chiave));
   const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false },
+    auth: { persistSession: false, autoRefreshToken: false },
   });
 
   return {

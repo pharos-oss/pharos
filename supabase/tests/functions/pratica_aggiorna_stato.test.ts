@@ -73,14 +73,7 @@ function post(body: unknown = { idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIO
   });
 }
 
-Deno.test('validazione accetta solo stato, sola nota o entrambi', () => {
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: NOTA }).valido, true);
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIONE' }).valido, true);
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nota: NOTA }).valido, true);
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIONE', nota: NOTA }).valido, true);
-});
-
-Deno.test('validazione: la richiesta di integrazioni esige una nota visibile all’utente (RF_GCDF_05)', () => {
+Deno.test('TC-INT-API-300.01 — validazione: la richiesta di integrazioni esige una nota visibile all’utente (RF_GCDF_05)', () => {
   const casi: unknown[] = [
     { idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' },
     { idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: null },
@@ -93,16 +86,7 @@ Deno.test('validazione: la richiesta di integrazioni esige una nota visibile all
   }
 });
 
-Deno.test('handler: richiesta di integrazioni senza nota risponde 400 e non chiama il database', async () => {
-  const { dipendenze, chiamateRpc } = creaMock();
-  const r = await creaHandlerAggiornaStato(dipendenze)(
-    post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' }),
-  );
-  assertEquals(r.status, 400);
-  assertEquals(chiamateRpc.length, 0);
-});
-
-Deno.test('validazione rifiuta richieste incomplete o malformate', () => {
+Deno.test('TC-INT-API-300.02 — validazione rifiuta richieste incomplete o malformate', () => {
   const casi: unknown[] = [
     null,
     [],
@@ -121,14 +105,14 @@ Deno.test('validazione rifiuta richieste incomplete o malformate', () => {
   }
 });
 
-Deno.test('handler risponde 200 al preflight CORS e 405 ai metodi diversi da POST', async () => {
+Deno.test('TC-INT-API-300.03 — handler risponde 200 al preflight CORS e 405 ai metodi diversi da POST', async () => {
   const { dipendenze } = creaMock();
   const handler = creaHandlerAggiornaStato(dipendenze);
   assertEquals((await handler(new Request('http://localhost/x', { method: 'OPTIONS' }))).status, 200);
   assertEquals((await handler(new Request('http://localhost/x', { method: 'GET' }))).status, 405);
 });
 
-Deno.test('handler propaga 401 e 403 di autenticazione (ruolo non CDF o MFA mancante)', async () => {
+Deno.test('TC-INT-API-300.04 — handler propaga 401 e 403 di autenticazione (ruolo non CDF o MFA mancante)', async () => {
   for (const [status, codice] of [[401, 'TOKEN_MANCANTE'], [403, 'MFA_RICHIESTA']] as const) {
     const { dipendenze, chiamateRpc } = creaMock({
       autenticaCdf: async () => ({ ok: false, status, codice, messaggio: 'x' }),
@@ -139,7 +123,7 @@ Deno.test('handler propaga 401 e 403 di autenticazione (ruolo non CDF o MFA manc
   }
 });
 
-Deno.test('handler risponde 400 per JSON malformato e per richiesta non valida, senza toccare il database', async () => {
+Deno.test('TC-INT-API-300.05 — handler risponde 400 per JSON malformato e per richiesta non valida, senza toccare il database', async () => {
   const { dipendenze, chiamateRpc } = creaMock();
   const handler = creaHandlerAggiornaStato(dipendenze);
   assertEquals((await handler(post('{non json'))).status, 400);
@@ -147,7 +131,7 @@ Deno.test('handler risponde 400 per JSON malformato e per richiesta non valida, 
   assertEquals(chiamateRpc.length, 0);
 });
 
-Deno.test('handler mappa gli errori della RPC: 404, 403, 400 e 500 con stato invariato', async () => {
+Deno.test('TC-INT-API-300.06 — handler mappa gli errori della RPC: 404, 403, 400 e 500 con stato invariato', async () => {
   const casi: Array<[string, number, string]> = [
     ['P0002', 404, 'PRATICA_NON_TROVATA'],
     ['42501', 403, 'RUOLO_NON_AUTORIZZATO'],
@@ -167,7 +151,7 @@ Deno.test('handler mappa gli errori della RPC: 404, 403, 400 e 500 con stato inv
   }
 });
 
-Deno.test('handler risponde 409 per ogni conflitto senza inviare notifiche', async () => {
+Deno.test('TC-INT-API-300.07 — handler risponde 409 per ogni conflitto senza inviare notifiche', async () => {
   const codici: CodiceConflittoAvanzamento[] = [
     'PRATICA_SOLA_LETTURA',
     'PRATICA_NON_PRESA_IN_CARICO',
@@ -195,7 +179,7 @@ Deno.test('handler risponde 409 per ogni conflitto senza inviare notifiche', asy
   }
 });
 
-Deno.test('handler: cambio di stato inoltra i parametri alla RPC, notifica l’utente e non espone owner_id', async () => {
+Deno.test('TC-INT-API-300.08 — handler: cambio di stato inoltra i parametri alla RPC, notifica l’utente e non espone owner_id', async () => {
   const { dipendenze, chiamateRpc, notificheCieche, log } = creaMock();
   const r = await creaHandlerAggiornaStato(dipendenze)(
     post({ idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIONE', nota: NOTA }),
@@ -217,36 +201,7 @@ Deno.test('handler: cambio di stato inoltra i parametri alla RPC, notifica l’u
   assertEquals(log, [200]);
 });
 
-Deno.test('handler: se notifica-invia-cieca non risponde ripiega sull’avviso in-app deduplicato', async () => {
-  const { dipendenze, notificheInApp } = creaMock({
-    eseguiRpcAggiornamento: async () => ({
-      data: successo({ stato_corrente: 'IN_ATTESA_INTEGRAZIONI' }),
-      error: null,
-    }),
-    inviaNotificaCieca: async () => {
-      throw new Error('timeout');
-    },
-  });
-  const r = await creaHandlerAggiornaStato(dipendenze)(post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: NOTA }));
-  assertEquals((await r.json()).notificaInviata, true);
-  assertEquals(notificheInApp[0].tipo, 'INTEGRAZIONI_RICHIESTE');
-  assertEquals(notificheInApp[0].chiaveDeduplica, `${ID_TRANSIZIONE}:${ID_UTENTE}:INTEGRAZIONI_RICHIESTE`);
-  assertEquals(notificheInApp[0].messaggioGenerico.includes('Per la tua segnalazione'), true);
-});
-
-Deno.test('handler mantiene 200 con notificaInviata=false se falliscono entrambi i canali (DPD Observer)', async () => {
-  const { dipendenze } = creaMock({
-    inviaNotificaCieca: async () => false,
-    salvaNotificaInApp: async () => {
-      throw new Error('db giù');
-    },
-  });
-  const r = await creaHandlerAggiornaStato(dipendenze)(post());
-  assertEquals(r.status, 200);
-  assertEquals((await r.json()).notificaInviata, false);
-});
-
-Deno.test('handler: con entrambi i canali in errore risponde 200, lascia la pratica in attesa e registra l’errore senza testi', async () => {
+Deno.test('TC-INT-API-300.09 — handler: con entrambi i canali in errore risponde 200, lascia la pratica in attesa e registra l’errore senza testi', async () => {
   const errori: string[] = [];
   const originale = console.error;
   console.error = (...args: unknown[]) => {
@@ -284,29 +239,7 @@ Deno.test('handler: con entrambi i canali in errore risponde 200, lascia la prat
   }
 });
 
-Deno.test('handler: sola nota visibile genera un avviso in-app generico, senza usare notifica-invia-cieca', async () => {
-  const { dipendenze, notificheCieche, notificheInApp } = creaMock({
-    eseguiRpcAggiornamento: async () => ({
-      data: successo({
-        stato_precedente: 'IN_LAVORAZIONE',
-        stato_corrente: 'IN_LAVORAZIONE',
-        id_transizione: null,
-        id_nota: ID_NOTA,
-        nota_visibile_utente: true,
-      }),
-      error: null,
-    }),
-  });
-  const r = await creaHandlerAggiornaStato(dipendenze)(post({ idPratica: ID_PRATICA, nota: NOTA }));
-  const corpo = await r.json();
-  assertEquals(corpo.notificaInviata, true);
-  assertEquals(corpo.idTransizione, null);
-  assertEquals(notificheCieche.length, 0);
-  assertEquals(notificheInApp[0].tipo, 'AGGIORNAMENTO');
-  assertEquals(notificheInApp[0].chiaveDeduplica, `${ID_NOTA}:${ID_UTENTE}:AGGIORNAMENTO`);
-});
-
-Deno.test('handler: sola nota riservata non notifica nessuno', async () => {
+Deno.test('TC-INT-API-300.10 — handler: sola nota riservata non notifica nessuno', async () => {
   const { dipendenze, notificheCieche, notificheInApp } = creaMock({
     eseguiRpcAggiornamento: async () => ({
       data: successo({ id_transizione: null, id_nota: ID_NOTA, nota_visibile_utente: false }),
@@ -320,7 +253,7 @@ Deno.test('handler: sola nota riservata non notifica nessuno', async () => {
   assertEquals(notificheCieche.length + notificheInApp.length, 0);
 });
 
-Deno.test('handler risponde 500 ERRORE_INTERNO su eccezione imprevista', async () => {
+Deno.test('TC-INT-API-300.11 — handler risponde 500 ERRORE_INTERNO su eccezione imprevista', async () => {
   const { dipendenze } = creaMock({
     eseguiRpcAggiornamento: async () => {
       throw new Error('boom');

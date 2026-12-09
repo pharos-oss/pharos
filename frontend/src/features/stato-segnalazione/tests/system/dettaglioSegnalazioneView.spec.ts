@@ -76,7 +76,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     setActivePinia(createPinia())
   })
 
-  it('TC-UNIT-521.01 — mostra stato, codice, riepilogo e cronologia con le note del CDF', async () => {
+  it('TC-UNIT-603.01 — mostra stato, codice, riepilogo e cronologia con le note del CDF', async () => {
     const ottieniDettaglio = vi.fn().mockResolvedValue(creaDettaglio())
     const wrapper = monta(ottieniDettaglio)
     await flushPromises()
@@ -96,7 +96,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(voci[2].text()).toContain('Inviata')
   })
 
-  it('TC-UNIT-521.02 — indica che la nota non è leggibile quando il diario è bloccato', async () => {
+  it('TC-UNIT-603.02 — indica che la nota non è leggibile quando il diario è bloccato', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
     await flushPromises()
 
@@ -104,7 +104,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(nonLeggibile.text()).toContain('Sblocca il diario')
   })
 
-  it('TC-UNIT-610 — con note illeggibili offre lo sblocco del diario nella pagina', async () => {
+  it('TC-UNIT-603.03 — con note illeggibili offre lo sblocco del diario nella pagina', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
     await flushPromises()
 
@@ -113,7 +113,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(wrapper.find('[data-testid="sblocco-diario"]').exists()).toBe(true)
   })
 
-  it('TC-UNIT-611 — senza note illeggibili non mostra lo sblocco', async () => {
+  it('TC-UNIT-603.04 — senza note illeggibili non mostra lo sblocco', async () => {
     const dettaglio = creaDettaglio({
       cronologia: [{ id: 's1', stato: 'INVIATA', data: '2026-11-05T10:22:00Z', corrente: true, note: [] }],
     })
@@ -122,13 +122,13 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(wrapper.find('[data-testid="sblocco-note"]').exists()).toBe(false)
   })
 
-  it('TC-UNIT-521.03 — usa il singolare per un solo allegato', async () => {
+  it('TC-UNIT-603.05 — usa il singolare per un solo allegato', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio({ numeroAllegati: 1 })))
     await flushPromises()
     expect(wrapper.get('[data-testid="numero-allegati"]').text()).toBe('1 allegato')
   })
 
-  it('TC-UNIT-521.04 — segnala la sola lettura per una segnalazione archiviata', async () => {
+  it('TC-UNIT-603.06 — segnala la sola lettura per una segnalazione archiviata', async () => {
     const wrapper = monta(
       vi.fn().mockResolvedValue(creaDettaglio({ statoCorrente: 'ARCHIVIATA', solaLettura: true }))
     )
@@ -137,20 +137,20 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(wrapper.get('[data-testid="avviso-sola-lettura"]').text()).toContain('archiviata')
   })
 
-  it('TC-UNIT-521.05 — non mostra l’avviso di sola lettura per una pratica in lavorazione', async () => {
+  it('TC-UNIT-603.07 — non mostra l’avviso di sola lettura per una pratica in lavorazione', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
     await flushPromises()
     expect(wrapper.find('[data-testid="avviso-sola-lettura"]').exists()).toBe(false)
   })
 
-  it('TC-UNIT-521.06 — reindirizza all’elenco con avviso se il dettaglio non si carica (UC_04 4.a2)', async () => {
+  it('TC-UNIT-603.08 — reindirizza all’elenco con avviso se il dettaglio non si carica (UC_04 4.a2)', async () => {
     monta(vi.fn().mockRejectedValue(new Error('rete')))
     await flushPromises()
 
     expect(replace).toHaveBeenCalledWith({ name: 'pratiche-utente', query: { errore: 'dettaglio' } })
   })
 
-  it('TC-UNIT-521.07 — torna all’elenco con il pulsante indietro, senza errore', async () => {
+  it('TC-UNIT-603.09 — torna all’elenco con il pulsante indietro, senza errore', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
     await flushPromises()
 
@@ -159,7 +159,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(replace).toHaveBeenCalledWith({ name: 'pratiche-utente', query: undefined })
   })
 
-  it('TC-UNIT-521.08 — ricarica i dati con il pulsante Aggiorna', async () => {
+  it('TC-UNIT-603.10 — ricarica i dati con il pulsante Aggiorna', async () => {
     const ottieniDettaglio = vi.fn().mockResolvedValue(creaDettaglio())
     const wrapper = monta(ottieniDettaglio)
     await flushPromises()
@@ -170,7 +170,7 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(ottieniDettaglio).toHaveBeenCalledTimes(2)
   })
 
-  it('TC-UNIT-588 — mostra il modulo di risposta solo mentre la pratica è in attesa di integrazioni', async () => {
+  it('TC-UNIT-603.11 — mostra il modulo di risposta solo mentre la pratica è in attesa di integrazioni', async () => {
     const gestoreIntegrazioni = {
       inviaIntegrazione: vi.fn(),
     } as unknown as GestoreIntegrazioni

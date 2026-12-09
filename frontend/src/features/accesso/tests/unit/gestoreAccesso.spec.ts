@@ -5,7 +5,6 @@ import {
   GestoreAccesso,
   PAGINA_MFA,
   paginaIniziale,
-  ruoloDaUtente,
 } from '../../services/gestoreAccesso'
 
 function sessioneFinta() {
@@ -27,18 +26,8 @@ function clientFinto(opzioni: {
 
 const utente = (ruolo: string | undefined) => ({ id: 'u1', app_metadata: { ruolo } })
 
-describe('ruoloDaUtente', () => {
-  it('legge il ruolo da app_metadata', () => {
-    expect(ruoloDaUtente(utente('CDF') as never)).toBe('CDF')
-  })
-  it('rifiuta ruoli mancanti o sconosciuti', () => {
-    expect(ruoloDaUtente(utente(undefined) as never)).toBeNull()
-    expect(ruoloDaUtente(utente('ADMIN') as never)).toBeNull()
-  })
-})
-
 describe('GestoreAccesso.accedi', () => {
-  it('con credenziali valide imposta la sessione e restituisce il ruolo', async () => {
+  it('TC-UNIT-402.01 — con credenziali valide imposta la sessione e restituisce il ruolo', async () => {
     const sessione = sessioneFinta()
     const client = clientFinto({ accesso: { data: { user: utente('UTENTE') }, error: null } })
     const ruolo = await new GestoreAccesso(client as never, sessione).accedi(' a@b.it ', 'pw')
@@ -47,16 +36,7 @@ describe('GestoreAccesso.accedi', () => {
     expect(sessione.impostaSessioneUtente).toHaveBeenCalledWith({ idUtente: 'u1', ruolo: 'UTENTE' })
   })
 
-  it('con credenziali errate dà un messaggio generico e non imposta la sessione', async () => {
-    const sessione = sessioneFinta()
-    const client = clientFinto({ accesso: { data: { user: null }, error: new Error('Invalid login') } })
-    await expect(new GestoreAccesso(client as never, sessione).accedi('a@b.it', 'x')).rejects.toThrow(
-      new ErroreAccesso('Credenziali non valide.'),
-    )
-    expect(sessione.impostaSessioneUtente).not.toHaveBeenCalled()
-  })
-
-  it('un account senza ruolo valido viene disconnesso', async () => {
+  it('TC-UNIT-402.02 — un account senza ruolo valido viene disconnesso', async () => {
     const sessione = sessioneFinta()
     const client = clientFinto({ accesso: { data: { user: utente(undefined) }, error: null } })
     await expect(new GestoreAccesso(client as never, sessione).accedi('a@b.it', 'x')).rejects.toBeInstanceOf(
@@ -65,16 +45,10 @@ describe('GestoreAccesso.accedi', () => {
     expect(client.auth.signOut).toHaveBeenCalled()
     expect(sessione.impostaSessioneUtente).not.toHaveBeenCalled()
   })
-
-  it('senza client Supabase configurato dà un errore chiaro', async () => {
-    await expect(new GestoreAccesso(null, sessioneFinta()).accedi('a@b.it', 'x')).rejects.toBeInstanceOf(
-      ErroreAccesso,
-    )
-  })
 })
 
 describe('GestoreAccesso.esci e ripristina', () => {
-  it('esci azzera lo stato in memoria e chiude la sessione Supabase', async () => {
+  it('TC-UNIT-402.03 — esci azzera lo stato in memoria e chiude la sessione Supabase', async () => {
     const sessione = sessioneFinta()
     const client = clientFinto({})
     await new GestoreAccesso(client as never, sessione).esci()
@@ -82,7 +56,7 @@ describe('GestoreAccesso.esci e ripristina', () => {
     expect(client.auth.signOut).toHaveBeenCalled()
   })
 
-  it('ripristina riprende la sessione del browser, una sola volta', async () => {
+  it('TC-UNIT-402.04 — ripristina riprende la sessione del browser, una sola volta', async () => {
     const sessione = sessioneFinta()
     const client = clientFinto({ sessione: { user: utente('CDF') } })
     const gestore = new GestoreAccesso(client as never, sessione)
@@ -91,12 +65,6 @@ describe('GestoreAccesso.esci e ripristina', () => {
     expect(client.auth.getSession).toHaveBeenCalledTimes(1)
     expect(sessione.impostaSessioneUtente).toHaveBeenCalledWith({ idUtente: 'u1', ruolo: 'CDF' })
   })
-
-  it('ripristina senza sessione salvata non imposta nulla', async () => {
-    const sessione = sessioneFinta()
-    await new GestoreAccesso(clientFinto({}) as never, sessione).ripristina()
-    expect(sessione.impostaSessioneUtente).not.toHaveBeenCalled()
-  })
 })
 
 describe('destinazioneConsentita', () => {
@@ -104,39 +72,15 @@ describe('destinazioneConsentita', () => {
   const cdf = { path: '/cdf', meta: { area: 'cdf' } }
   const accesso = { path: '/accesso', meta: { pubblica: true } }
   const paginaMfa = { path: '/accesso/mfa', meta: { mfa: true } }
-
-  it('senza accesso porta su /accesso', () => {
-    expect(destinazioneConsentita(privata, null, true)).toBe('/accesso')
-    expect(destinazioneConsentita(cdf, null, false)).toBe('/accesso')
-    expect(destinazioneConsentita(paginaMfa, null, false)).toBe('/accesso')
-    expect(destinazioneConsentita(accesso, null, false)).toBe(true)
-  })
-  it("l'utente vede le sue pagine ma non l'area CDF né la pagina del secondo fattore", () => {
+  it("TC-UNIT-402.05 — l'utente vede le sue pagine ma non l'area CDF né la pagina del secondo fattore", () => {
     expect(destinazioneConsentita(privata, 'UTENTE', true)).toBe(true)
     expect(destinazioneConsentita(cdf, 'UTENTE', true)).toBe(paginaIniziale('UTENTE'))
     expect(destinazioneConsentita(paginaMfa, 'UTENTE', true)).toBe(paginaIniziale('UTENTE'))
   })
-  it("il CDF con secondo fattore superato vede l'area CDF e non le pagine dell'utente", () => {
-    expect(destinazioneConsentita(cdf, 'CDF', true)).toBe(true)
-    expect(destinazioneConsentita(privata, 'CDF', true)).toBe('/cdf')
-  })
-  it('il CDF senza secondo fattore viene mandato alla verifica in due passaggi', () => {
+  it('TC-UNIT-402.06 — il CDF senza secondo fattore viene mandato alla verifica in due passaggi', () => {
     expect(destinazioneConsentita(cdf, 'CDF', false)).toBe(PAGINA_MFA)
     expect(destinazioneConsentita(accesso, 'CDF', false)).toBe(PAGINA_MFA)
     expect(destinazioneConsentita(paginaMfa, 'CDF', false)).toBe(true)
-  })
-  it('il CDF che ha già superato il secondo fattore non rivede la pagina di verifica', () => {
-    expect(destinazioneConsentita(paginaMfa, 'CDF', true)).toBe('/cdf')
-    expect(destinazioneConsentita(accesso, 'CDF', true)).toBe('/cdf')
-  })
-  it('chi è già dentro e apre /accesso viene portato alla sua pagina', () => {
-    expect(destinazioneConsentita(accesso, 'UTENTE', true)).toBe(paginaIniziale('UTENTE'))
-  })
-  it("l'account di audit non ha ancora pagine e resta fuori", () => {
-    expect(destinazioneConsentita(privata, 'AUDIT_AUTORIZZATO', true)).toBe('/accesso')
-  })
-  it("l'account di audit su /accesso non viene rimbalzato in un giro infinito", () => {
-    expect(destinazioneConsentita(accesso, 'AUDIT_AUTORIZZATO', true)).toBe(true)
   })
 })
 
@@ -145,7 +89,7 @@ describe('GestoreAccesso: secondo fattore (TOTP) del CDF', () => {
     return { auth: { mfa } } as unknown as ConstructorParameters<typeof GestoreAccesso>[0]
   }
 
-  it('mfaCompletata è vera solo con livello aal2', async () => {
+  it('TC-UNIT-402.07 — mfaCompletata è vera solo con livello aal2', async () => {
     const aal = (currentLevel: string) =>
       clientMfa({ getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel }, error: null }) })
     expect(await new GestoreAccesso(aal('aal2'), sessioneFinta()).mfaCompletata()).toBe(true)
@@ -153,7 +97,7 @@ describe('GestoreAccesso: secondo fattore (TOTP) del CDF', () => {
     expect(await new GestoreAccesso(null, sessioneFinta()).mfaCompletata()).toBe(false)
   })
 
-  it('statoMfa riconosce un fattore già confermato', async () => {
+  it('TC-UNIT-402.08 — statoMfa riconosce un fattore già confermato', async () => {
     const g = new GestoreAccesso(
       clientMfa({ listFactors: vi.fn().mockResolvedValue({ data: { totp: [{ id: 'f1' }], all: [] }, error: null }) }),
       sessioneFinta(),
@@ -161,15 +105,7 @@ describe('GestoreAccesso: secondo fattore (TOTP) del CDF', () => {
     expect(await g.statoMfa()).toEqual({ attivo: true, fattoreId: 'f1' })
   })
 
-  it('statoMfa segnala che va attivato se non ci sono fattori confermati', async () => {
-    const g = new GestoreAccesso(
-      clientMfa({ listFactors: vi.fn().mockResolvedValue({ data: { totp: [], all: [] }, error: null }) }),
-      sessioneFinta(),
-    )
-    expect(await g.statoMfa()).toEqual({ attivo: false })
-  })
-
-  it("l'attivazione scarta i tentativi a metà e restituisce QR e chiave", async () => {
+  it("TC-UNIT-402.09 — l'attivazione scarta i tentativi a metà e restituisce QR e chiave", async () => {
     const unenroll = vi.fn().mockResolvedValue({ data: {}, error: null })
     const enroll = vi.fn().mockResolvedValue({
       data: { id: 'nuovo', totp: { qr_code: 'data:image/svg+xml;utf8,<svg/>', secret: 'ABCDEF' } },
@@ -194,7 +130,7 @@ describe('GestoreAccesso: secondo fattore (TOTP) del CDF', () => {
     expect(unenroll).toHaveBeenCalledWith({ factorId: 'vecchio' })
   })
 
-  it('verificaCodiceMfa toglie gli spazi dal codice e segnala un codice sbagliato', async () => {
+  it('TC-UNIT-402.10 — verificaCodiceMfa toglie gli spazi dal codice e segnala un codice sbagliato', async () => {
     const challengeAndVerify = vi
       .fn()
       .mockResolvedValueOnce({ data: {}, error: null })

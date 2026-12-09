@@ -1,19 +1,21 @@
 // =============================================================================
-// MAIN - Design Pattern Document (DPD_Pharos)
-// CLI: typst compile --root . dpd/main.typ
+// MAIN - Test Case Specification (TCS_Pharos)
+// CLI: typst compile --root . tcs/main.typ
 // =============================================================================
 #import "../templates/template.typ": doc-template
 
 #let metadata = (
   ("Riferimento", "TCS_Pharos"),
-  ("Data", "30/11/2026"),
+  ("Data", "09/12/2026"),
   ("Destinatario", ""),
   ("Presentato da", ""),
   ("Approvato da", ""),
 )
 
 #let revision-history = (
-  ("30/11/2026", "0.1", "Stesura sezioni: introduzione, template e convenzione nei casi di test ", "Alessia D'Amico, Gianmarco Raimondi"),
+  ("30/11/2026", "0.1", "Stesura sezioni: introduzione, template e convenzione nei casi di test", "Alessia D'Amico, Gianmarco Raimondi"),
+  ("09/12/2026", "0.2", "Raffinamento derivazione Category-Partition (vincoli [PROPERTY], [IF], [SINGLE], allineamento RF_GCDF_06) e aggiornamento catalogo identificativi", "Gianmarco Raimondi, Alessia D'Amico"),
+  ("09/12/2026", "0.3", "Revisione su soli casi di test di sistema Category-Partition (48 Test Frame completi con tutte le scelte e 48 schede 1:1); rimozione sezioni unità, integrazione e accessibilità", "Gianmarco Raimondi"),
 )
 
 #show: doc-template.with(
@@ -30,3 +32,11 @@
 #include "sections/introduzione.typ"
 
 #include "sections/template_convenzioni.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/casi_di_test.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/identificativi_casi_di_test.typ"

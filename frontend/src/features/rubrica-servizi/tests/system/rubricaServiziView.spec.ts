@@ -32,7 +32,7 @@ function monta(remoto: () => Promise<ServizioTerritoriale[]>, copia: ServizioTer
 }
 
 describe('rubricaServiziView', () => {
-  it('TC-UNIT-545 mostra schede, avviso privacy e azioni di contatto', async () => {
+  it('TC-UNIT-602.01 — mostra schede, avviso privacy e azioni di contatto', async () => {
     const w = monta(async () => [nazionale, padova])
     await flushPromises()
     expect(w.findAll('[data-testid="scheda-servizio"]')).toHaveLength(2)
@@ -41,7 +41,7 @@ describe('rubricaServiziView', () => {
     expect(w.find('[data-testid="azione-mappa"]').attributes('rel')).toBe('noopener noreferrer')
   })
 
-  it('TC-UNIT-546 la ricerca senza risultati propone i contatti nazionali', async () => {
+  it('TC-UNIT-602.02 — la ricerca senza risultati propone i contatti nazionali', async () => {
     const w = monta(async () => [nazionale, padova])
     await flushPromises()
     await w.find('[data-testid="ricerca-servizi"]').setValue('Napoli')
@@ -51,7 +51,7 @@ describe('rubricaServiziView', () => {
     expect(schede[0].text()).toContain('Linea 1522')
   })
 
-  it('TC-UNIT-547 il filtro per categoria restringe l’elenco', async () => {
+  it('TC-UNIT-602.03 — il filtro per categoria restringe l’elenco', async () => {
     const w = monta(async () => [nazionale, padova])
     await flushPromises()
     const chip = w.findAll('[data-testid="chip-categoria"]').find((c) => c.text() === 'Centri antiviolenza')!
@@ -60,7 +60,7 @@ describe('rubricaServiziView', () => {
     expect(w.findAll('[data-testid="scheda-servizio"]')).toHaveLength(1)
   })
 
-  it('TC-UNIT-548 offline mostra l’avviso e la copia salvata senza il link mappa', async () => {
+  it('TC-UNIT-602.04 — offline mostra l’avviso e la copia salvata senza il link mappa', async () => {
     const w = monta(async () => Promise.reject(new Error('offline')), [padova])
     await flushPromises()
     expect(w.find('[data-testid="avviso-offline"]').exists()).toBe(true)
@@ -68,7 +68,7 @@ describe('rubricaServiziView', () => {
     expect(w.find('[data-testid="azione-mappa"]').exists()).toBe(false)
   })
 
-  it('TC-UNIT-549 senza rete né copia mostra i numeri di emergenza', async () => {
+  it('TC-UNIT-602.05 — senza rete né copia mostra i numeri di emergenza', async () => {
     const w = monta(async () => Promise.reject(new Error('offline')))
     await flushPromises()
     expect(w.find('[data-testid="avviso-emergenza"]').exists()).toBe(true)
@@ -76,7 +76,7 @@ describe('rubricaServiziView', () => {
     expect(w.text()).toContain('112')
   })
 
-  it('TC-UNIT-606 annuncia agli screen reader il numero di risultati della ricerca', async () => {
+  it('TC-UNIT-602.06 — annuncia agli screen reader il numero di risultati della ricerca', async () => {
     const w = monta(async () => [nazionale, padova])
     await flushPromises()
     expect(w.find('[data-testid="annuncio-risultati"]').text()).toBe('2 servizi trovati.')
@@ -84,7 +84,7 @@ describe('rubricaServiziView', () => {
     expect(w.find('[data-testid="annuncio-risultati"]').text()).toBe('Nessun servizio trovato.')
   })
 
-  it('TC-UNIT-607 il sito web con schema non http(s) non diventa un link', async () => {
+  it('TC-UNIT-602.07 — il sito web con schema non http(s) non diventa un link', async () => {
     const w = monta(async () => [{ ...padova, url: 'javascript:alert(1)' }])
     await flushPromises()
     expect(w.find('[data-testid="azione-sito"]').exists()).toBe(false)

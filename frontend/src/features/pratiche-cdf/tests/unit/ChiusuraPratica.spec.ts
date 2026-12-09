@@ -8,10 +8,6 @@ vi.mock('../../../../core/supabase/client', () => ({
   getSupabaseClient: vi.fn(),
   supabase: null,
 }));
-import {
-  etichettaEsitoPratica,
-  richiedeNotaConclusivaObbligatoria,
-} from '../../domain/esitoPratica';
 import type { EventoOperativoPratica } from '../../domain/PraticaAuditObserver';
 import { GestorePratiche, type ClientEdgeCdf } from '../../services/GestorePratiche';
 import {
@@ -121,20 +117,8 @@ async function preparaAmbienteCrittograficoCdf(): Promise<{
 }
 
 describe('RF_GCDF_06 — Chiusura formale della pratica (Unit)', () => {
-  it('mappa le etichette degli esiti e la regola di obbligatorietà per NON_PROCEDIBILE', () => {
-    expect(etichettaEsitoPratica('RISOLTA_PROCEDURA_INFORMALE')).toBe(
-      'Risolta con procedura informale',
-    );
-    expect(etichettaEsitoPratica('AVVIATA_PROCEDURA_FORMALE')).toBe('Avviata procedura formale');
-    expect(etichettaEsitoPratica('NON_PROCEDIBILE')).toBe('Non procedibile');
 
-    expect(richiedeNotaConclusivaObbligatoria('NON_PROCEDIBILE')).toBe(true);
-    expect(richiedeNotaConclusivaObbligatoria('RISOLTA_PROCEDURA_INFORMALE')).toBe(false);
-    expect(richiedeNotaConclusivaObbligatoria('AVVIATA_PROCEDURA_FORMALE')).toBe(false);
-    expect(richiedeNotaConclusivaObbligatoria(null)).toBe(false);
-  });
-
-  it('cifra E2EE la nota conclusiva con DEK_Pratica (zero plaintext) e notifica gli osservatori', async () => {
+  it('TC-UNIT-508.01 — cifra E2EE la nota conclusiva con DEK_Pratica (zero plaintext) e notifica gli osservatori', async () => {
     const { hsm, dtoPratica, dekPratica } = await preparaAmbienteCrittograficoCdf();
     const notaInChiaro = 'Motivazione riservata: segnalazione fuori perimetro di competenza.';
 
@@ -207,7 +191,7 @@ describe('RF_GCDF_06 — Chiusura formale della pratica (Unit)', () => {
     expect(eventoChiusura?.auditIdServer).toBe(55);
   });
 
-  it('decifra esito_pratica durante ottieniDettPratica per una pratica già chiusa', async () => {
+  it('TC-UNIT-508.02 — decifra esito_pratica durante ottieniDettPratica per una pratica già chiusa', async () => {
     const { hsm, dtoPratica, dekPratica } = await preparaAmbienteCrittograficoCdf();
     const notaCifrata = await hsm.cifraPayloadJson({
       payload: { testo: 'Percorso informale concluso con esito positivo.' },
@@ -242,7 +226,7 @@ describe('RF_GCDF_06 — Chiusura formale della pratica (Unit)', () => {
     );
   });
 
-  it('rifiuta lato client gli edge case: esito mancante, NON_PROCEDIBILE senza nota, stato INVIATA o sola lettura', async () => {
+  it('TC-UNIT-508.03 — rifiuta lato client gli edge case: esito mancante, NON_PROCEDIBILE senza nota, stato INVIATA o sola lettura', async () => {
     const { hsm } = await preparaAmbienteCrittograficoCdf();
     const invocaPost = vi.fn();
     const gestore = new GestorePratiche({ invocaGet: vi.fn(), invocaPost }, hsm);

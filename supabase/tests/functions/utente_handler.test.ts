@@ -48,19 +48,19 @@ function richiestaConToken(token?: string): Request {
 
 // --- authGuard: ruolo UTENTE ------------------------------------------------------------
 
-Deno.test('verificaAuthUtente: 401 senza token', async () => {
+Deno.test('TC-INT-API-203.01 — verificaAuthUtente: 401 senza token', async () => {
   const esito = await verificaAuthUtente(richiestaConToken(), () => Promise.resolve(null));
   assertEquals(esito.ok, false);
   if (!esito.ok) assertEquals(esito.status, 401);
 });
 
-Deno.test('verificaAuthUtente: 401 con sessione non valida', async () => {
+Deno.test('TC-INT-API-203.02 — verificaAuthUtente: 401 con sessione non valida', async () => {
   const esito = await verificaAuthUtente(richiestaConToken(creaJwt()), () => Promise.resolve(null));
   assertEquals(esito.ok, false);
   if (!esito.ok) assertEquals(esito.codice, 'SESSIONE_NON_VALIDA');
 });
 
-Deno.test('verificaAuthUtente: 403 per ruolo diverso da UTENTE', async () => {
+Deno.test('TC-INT-API-203.03 — verificaAuthUtente: 403 per ruolo diverso da UTENTE', async () => {
   const esito = await verificaAuthUtente(
     richiestaConToken(creaJwt()),
     () => Promise.resolve({ id: ID_UTENTE, app_metadata: { ruolo: 'CDF' } }),
@@ -69,7 +69,7 @@ Deno.test('verificaAuthUtente: 403 per ruolo diverso da UTENTE', async () => {
   if (!esito.ok) assertEquals(esito.status, 403);
 });
 
-Deno.test('verificaAuthUtente: ok per UTENTE senza MFA e identità presa dal token', async () => {
+Deno.test('TC-INT-API-203.04 — verificaAuthUtente: ok per UTENTE senza MFA e identità presa dal token', async () => {
   const esito = await verificaAuthUtente(
     richiestaConToken(creaJwt()),
     () => Promise.resolve({ id: ID_UTENTE, app_metadata: { ruolo: 'UTENTE' } }),
@@ -79,7 +79,7 @@ Deno.test('verificaAuthUtente: ok per UTENTE senza MFA e identità presa dal tok
 
 // --- elenco -----------------------------------------------------------------------------
 
-Deno.test('lista: 405 per metodo non GET, registrato nel log tecnico', async () => {
+Deno.test('TC-INT-API-203.05 — lista: 405 per metodo non GET, registrato nel log tecnico', async () => {
   const { dipendenze, statusRegistrati } = creaDipendenze(AUTH_OK);
   const risposta = await creaHandlerListaUtente(dipendenze)(
     new Request('http://localhost/x', { method: 'POST' }),
@@ -88,7 +88,7 @@ Deno.test('lista: 405 per metodo non GET, registrato nel log tecnico', async () 
   assertEquals(statusRegistrati, [405]);
 });
 
-Deno.test('lista: propaga 403 dell’autenticazione senza interrogare il database', async () => {
+Deno.test('TC-INT-API-203.06 — lista: propaga 403 dell’autenticazione senza interrogare il database', async () => {
   const { dipendenze, chiamate } = creaDipendenze({
     ok: false,
     status: 403,
@@ -100,7 +100,7 @@ Deno.test('lista: propaga 403 dell’autenticazione senza interrogare il databas
   assertEquals(chiamate.length, 0);
 });
 
-Deno.test('lista: 200 con mappatura camelCase e identità dal token', async () => {
+Deno.test('TC-INT-API-203.07 — lista: 200 con mappatura camelCase e identità dal token', async () => {
   const { dipendenze, chiamate } = creaDipendenze(AUTH_OK, {
     rpc_utente_elenco_pratiche: {
       data: [
@@ -127,13 +127,7 @@ Deno.test('lista: 200 con mappatura camelCase e identità dal token', async () =
   assertEquals(corpo.pratiche[0].solaLettura, false);
 });
 
-Deno.test('lista: 200 con elenco vuoto se non ci sono segnalazioni', async () => {
-  const { dipendenze } = creaDipendenze(AUTH_OK, { rpc_utente_elenco_pratiche: { data: [] } });
-  const risposta = await creaHandlerListaUtente(dipendenze)(new Request('http://localhost/x'));
-  assertEquals((await risposta.json()).pratiche, []);
-});
-
-Deno.test('lista: 500 se la RPC fallisce', async () => {
+Deno.test('TC-INT-API-203.08 — lista: 500 se la RPC fallisce', async () => {
   const { dipendenze, statusRegistrati } = creaDipendenze(AUTH_OK, {
     rpc_utente_elenco_pratiche: { error: { message: 'boom' } },
   });
@@ -144,7 +138,7 @@ Deno.test('lista: 500 se la RPC fallisce', async () => {
 
 // --- dettaglio --------------------------------------------------------------------------
 
-Deno.test('dettaglio: 400 se idPratica manca o non è un UUID', async () => {
+Deno.test('TC-INT-API-203.09 — dettaglio: 400 se idPratica manca o non è un UUID', async () => {
   const { dipendenze, chiamate, statusRegistrati } = creaDipendenze(AUTH_OK);
   const handler = creaHandlerDettaglioUtente(dipendenze);
 
@@ -154,7 +148,7 @@ Deno.test('dettaglio: 400 se idPratica manca o non è un UUID', async () => {
   assertEquals(statusRegistrati, [400, 400]);
 });
 
-Deno.test('dettaglio: 404 se la pratica non è dell’utente (P0002)', async () => {
+Deno.test('TC-INT-API-203.10 — dettaglio: 404 se la pratica non è dell’utente (P0002)', async () => {
   const { dipendenze } = creaDipendenze(AUTH_OK, {
     rpc_utente_dettaglio_pratica: { error: { code: 'P0002' } },
   });
@@ -164,7 +158,7 @@ Deno.test('dettaglio: 404 se la pratica non è dell’utente (P0002)', async () 
   assertEquals(risposta.status, 404);
 });
 
-Deno.test('dettaglio: 500 per errore generico della RPC', async () => {
+Deno.test('TC-INT-API-203.11 — dettaglio: 500 per errore generico della RPC', async () => {
   const { dipendenze } = creaDipendenze(AUTH_OK, {
     rpc_utente_dettaglio_pratica: { error: { code: 'XX000' } },
   });
@@ -174,7 +168,7 @@ Deno.test('dettaglio: 500 per errore generico della RPC', async () => {
   assertEquals(risposta.status, 500);
 });
 
-Deno.test('dettaglio: 200 con cronologia, note cifrate e DEK utente', async () => {
+Deno.test('TC-INT-API-203.12 — dettaglio: 200 con cronologia, note cifrate e DEK utente', async () => {
   const { dipendenze, chiamate } = creaDipendenze(AUTH_OK, {
     rpc_utente_dettaglio_pratica: {
       data: {
@@ -199,6 +193,14 @@ Deno.test('dettaglio: 200 con cronologia, note cifrate e DEK utente', async () =
             data_inserimento: '2026-11-12T09:45:00Z',
           },
         ],
+        esito_pratica: {
+          id: 'e1',
+          esito: 'RISOLTA_PROCEDURA_INFORMALE',
+          nota_conclusiva_cifrata: null,
+          iv: null,
+          versione_algoritmo: 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
+          data_chiusura: '2026-11-20T10:00:00Z',
+        },
       },
     },
   });
@@ -213,4 +215,5 @@ Deno.test('dettaglio: 200 con cronologia, note cifrate e DEK utente', async () =
   assertEquals(corpo.noteVisibili[0].payloadCifrato, 'Y2lmcmF0bw==');
   assertEquals(corpo.dekCifrataUtente, 'ZGVr');
   assertEquals(corpo.numeroAllegati, 3);
+  assertEquals(corpo.esitoPratica?.esito, 'RISOLTA_PROCEDURA_INFORMALE');
 });

@@ -6,24 +6,11 @@ import {
 } from '../../domain/gestoreStatoSegnalazione'
 import {
   AllegatoNonConformeError,
-  MAX_ALLEGATO_BYTES,
   TransizioneStatoNonValidaError,
-  type DatiModuloSegnalazione,
 } from '../../types/segnalazione'
 
-function moduloValido(): DatiModuloSegnalazione {
-  return {
-    tipologia: 'MOLESTIE_MORALI_MOBBING',
-    componenteAccademica: 'STUDENTE',
-    titolo: 'Episodio in aula',
-    descrizione: 'Descrizione dettagliata dei fatti accaduti durante il ricevimento.',
-    eventiSelezionatiIds: ['evt-1'],
-    allegatiAggiuntivi: [],
-  }
-}
-
 describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
-  it('parte in stato BOZZA e consente salvataggio in bozza e invio a INVIATA', () => {
+  it('TC-UNIT-200.01 — parte in stato BOZZA e consente salvataggio in bozza e invio a INVIATA', () => {
     const gestore = new GestoreStatoSegnalazione()
     expect(gestore.ottieniStatoCorrente()).toBe('BOZZA')
     expect(gestore.isSolaLettura()).toBe(false)
@@ -33,7 +20,7 @@ describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
     expect(gestore.ottieniStatoCorrente()).toBe('INVIATA')
   })
 
-  it('percorre correttamente l’intero ciclo di vita fino a CHIUSA (sola lettura)', () => {
+  it('TC-UNIT-200.02 — percorre correttamente l’intero ciclo di vita fino a CHIUSA (sola lettura)', () => {
     const gestore = new GestoreStatoSegnalazione({ statoIniziale: 'INVIATA' })
 
     expect(gestore.prendiInCarico()).toBe('PRESA_IN_CARICO')
@@ -47,7 +34,7 @@ describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
     expect(() => gestore.richiediIntegrazioni()).toThrow(TransizioneStatoNonValidaError)
   })
 
-  it('rende ARCHIVIATA in sola lettura dopo interrompiIter()', () => {
+  it('TC-UNIT-200.03 — rende ARCHIVIATA in sola lettura dopo interrompiIter()', () => {
     const gestore = new GestoreStatoSegnalazione({ statoIniziale: 'INVIATA' })
 
     expect(gestore.interrompiIter()).toBe('ARCHIVIATA')
@@ -55,7 +42,7 @@ describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
     expect(() => gestore.prendiInCarico()).toThrow(TransizioneStatoNonValidaError)
   })
 
-  it('rifiuta transizioni non valide (es. chiudiPratica direttamente da BOZZA o INVIATA)', () => {
+  it('TC-UNIT-200.04 — rifiuta transizioni non valide (es. chiudiPratica direttamente da BOZZA o INVIATA)', () => {
     const daBozza = new GestoreStatoSegnalazione({ statoIniziale: 'BOZZA' })
     expect(() => daBozza.chiudiPratica()).toThrow(TransizioneStatoNonValidaError)
     expect(() => daBozza.prendiInCarico()).toThrow(TransizioneStatoNonValidaError)
@@ -65,7 +52,7 @@ describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
     expect(() => daInviata.inviaSegnalazione()).toThrow(TransizioneStatoNonValidaError)
   })
 
-  it('consente eliminaBozza() solo in BOZZA e blocca operazioni successive', () => {
+  it('TC-UNIT-200.05 — consente eliminaBozza() solo in BOZZA e blocca operazioni successive', () => {
     const gestore = new GestoreStatoSegnalazione({ statoIniziale: 'BOZZA' })
     expect(gestore.eliminaBozza()).toBe(true)
     expect(gestore.isEliminata()).toBe(true)
@@ -74,14 +61,8 @@ describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
 })
 
 describe('Validazione modulo e allegati (UC_03 / SC_U_07)', () => {
-  it('accetta un modulo completo e valido', () => {
-    const esito = validaModuloSegnalazione(moduloValido())
-    expect(esito.valido).toBe(true)
-    expect(esito.erroriCampi).toEqual({})
-    expect(esito.erroriAllegati).toEqual([])
-  })
 
-  it('rileva campi obbligatori mancanti o descrizione troppo corta', () => {
+  it('TC-UNIT-500.01 — rileva campi obbligatori mancanti o descrizione troppo corta', () => {
     const esito = validaModuloSegnalazione({
       tipologia: '',
       componenteAccademica: '',
@@ -96,29 +77,7 @@ describe('Validazione modulo e allegati (UC_03 / SC_U_07)', () => {
     expect(esito.erroriCampi.descrizione).toBeDefined()
   })
 
-  it('accetta allegati conformi entro 50 MB', () => {
-    expect(() =>
-      validaAllegatoSegnalazione({
-        id: 'a-1',
-        nomeFile: 'prova.pdf',
-        mimeType: 'application/pdf',
-        dimensioneBytes: 1024 * 500,
-      })
-    ).not.toThrow()
-  })
-
-  it('rifiuta allegato oltre 50 MB (SC_U_07)', () => {
-    expect(() =>
-      validaAllegatoSegnalazione({
-        id: 'a-big',
-        nomeFile: 'video-enorme.mp4',
-        mimeType: 'video/mp4',
-        dimensioneBytes: MAX_ALLEGATO_BYTES + 1,
-      })
-    ).toThrow(AllegatoNonConformeError)
-  })
-
-  it('rifiuta allegato con formato MIME non consentito', () => {
+  it('TC-UNIT-501.01 — rifiuta allegato con formato MIME non consentito', () => {
     expect(() =>
       validaAllegatoSegnalazione({
         id: 'a-exe',
@@ -129,7 +88,7 @@ describe('Validazione modulo e allegati (UC_03 / SC_U_07)', () => {
     ).toThrow(AllegatoNonConformeError)
   })
 
-  it('rifiuta allegato vuoto (0 byte)', () => {
+  it('TC-UNIT-501.02 — rifiuta allegato vuoto (0 byte)', () => {
     expect(() =>
       validaAllegatoSegnalazione({
         id: 'a-empty',

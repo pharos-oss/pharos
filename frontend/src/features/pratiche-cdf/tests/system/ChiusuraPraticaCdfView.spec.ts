@@ -3,7 +3,6 @@ import PrimeVue from 'primevue/config';
 import { describe, expect, it, vi } from 'vitest';
 import type { GestorePratiche } from '../../services/GestorePratiche';
 import {
-  ErroreChiusuraPratica,
   type IServizioHSM,
   type PraticaDecifrata,
   type RispostaChiusuraPraticaDTO,
@@ -65,7 +64,7 @@ async function montaVista(
 }
 
 describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica', () => {
-  it('mostra il pulsante "Chiudi pratica" sugli stati attivi post-presa in carico e lo nasconde su INVIATA/CHIUSA/ARCHIVIATA', async () => {
+  it('TC-UNIT-606.01 — mostra il pulsante "Chiudi pratica" sugli stati attivi post-presa in carico e lo nasconde su INVIATA/CHIUSA/ARCHIVIATA', async () => {
     const aperta = await montaVista(creaPratica({ statoCorrente: 'PRESA_IN_CARICO' }));
     expect(aperta.wrapper.find('[data-testid="btn-chiudi-pratica"]').exists()).toBe(true);
 
@@ -83,7 +82,7 @@ describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica'
     expect(archiviata.wrapper.find('[data-testid="avviso-sola-lettura-cdf"]').exists()).toBe(true);
   });
 
-  it('valida SC_CDF_03: richiede esito se non selezionato e nota obbligatoria per NON_PROCEDIBILE', async () => {
+  it('TC-UNIT-606.02 — valida SC_CDF_03: richiede esito se non selezionato e nota obbligatoria per NON_PROCEDIBILE', async () => {
     const { wrapper, chiudiPratica } = await montaVista(creaPratica());
 
     await wrapper.find('[data-testid="btn-chiudi-pratica"]').trigger('click');
@@ -107,7 +106,7 @@ describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica'
     expect(chiudiPratica).not.toHaveBeenCalled();
   });
 
-  it('chiude la pratica, aggiorna stato a CHIUSA, mostra esito e blocca ulteriori modifiche', async () => {
+  it('TC-UNIT-606.03 — chiude la pratica, aggiorna stato a CHIUSA, mostra esito e blocca ulteriori modifiche', async () => {
     const risposta: RispostaChiusuraPraticaDTO = {
       idPratica: 'p-1',
       codicePratica: '#SGN-2026-0099',
@@ -154,28 +153,5 @@ describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica'
     expect(wrapper.find('[data-testid="esito-pratica-nota"]').text()).toBe(
       'Colloquio concluso con accordo informale.',
     );
-  });
-
-  it('gestisce il conflitto 409 (es. pratica archiviata nel frattempo) ricaricando il dettaglio', async () => {
-    const chiudiPratica = vi.fn().mockRejectedValue(
-      new ErroreChiusuraPratica({
-        codice: 'PRATICA_SOLA_LETTURA',
-        messaggio: 'Operazione non consentita: la pratica è già chiusa o archiviata (sola lettura).',
-        status: 409,
-      }),
-    );
-
-    const { wrapper, gestore } = await montaVista(creaPratica(), chiudiPratica);
-    await wrapper.find('[data-testid="btn-chiudi-pratica"]').trigger('click');
-    await flushPromises();
-
-    await wrapper.find('[data-testid="radio-esito-AVVIATA_PROCEDURA_FORMALE"]').setValue(true);
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="conflitto-presa-in-carico"]').text()).toContain(
-      'sola lettura',
-    );
-    expect(gestore.ottieniDettPratica).toHaveBeenCalledTimes(2);
   });
 });

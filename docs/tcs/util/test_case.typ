@@ -1,60 +1,118 @@
 #import "../../templates/common.typ": palette-primary
+
+// Registro di compilazione per garantire l'unicità globale degli ID nel TCS
+#let _tc-registry = state("tcs-registered-ids", ())
+
+// Valuta come markup Typst le stringhe contenenti formattazione inline (es. `codice`).
+#let _render-markup(val) = if type(val) == str { eval(val, mode: "markup") } else { val }
+
+// Scheda di specifica di un Test Case di sistema (stile GreenTrails con palette Pharos).
+// Ogni scheda corrisponde 1:1 a un Test Frame completo di tutte le scelte.
 #let test-case(
-  // 1. Identificativo della specifica del caso di test
-  id: "",           // Codice univoco: TC-<LIVELLO>-<NNN> (es. "TC-SYS-001")
-  titolo: "",       // Titolo sintetico e descrittivo del caso di test
-  livello: "",      // Livello: Unità | Integrazione (DB) | Integrazione (API) | Sistema (E2E) | Accessibilità
-  strumento: "",    // Strumento ADR-002: Vitest | pgTAP | Deno Test | Playwright | @axe-core/playwright
-  priorita: "",     // Priorità di rilascio: Critica (P1) | Alta (P2) | Media (P3)
-  test-frame: "",   // Codice Test Frame o tecnica applicata (es. "TF-F1-NEG-01")
-  // 2. Elementi oggetto di test
-  test-items: [],   // Flussi [F1]-[F4], moduli/componenti e tracciabilità (RAD, SDD, DPD, ADR-002)
-  // 3. Specifiche di input
-  input: [],        // Dati inseriti, file, payload API/JWT, azioni utente o manomissioni simulate
-  // 4. Specifiche di output
-  output: [],       // Risultato atteso (oracolo), codici HTTP, stato DB/IndexedDB/Audit e vincoli
-  // 5. Requisiti ambientali
-  ambiente: [],     // Stack attivo (Supabase CLI, browser, Mailpit), utenze/ruoli e stato rete
-  // 6. Requisiti procedurali speciali
-  procedura: [],    // Vincoli operativi particolari (offline, ispezione rete/DB) e passi di esecuzione
-  // 7. Dipendenze tra casi di test
-  dipendenze: [],   // ID di eventuali test propedeutici oppure "Nessuna"
-) = block(
-  breakable: true,
-  above: 1.4em,
-  below: 1.4em,
-  stack(
-    dir: ttb,
-    spacing: 0pt,
-    block(
-      width: 100%,
-      fill: palette-primary,
-      inset: (x: 10pt, y: 8pt),
-      radius: (top: 4pt),
-      text(fill: white, weight: "bold", size: 10.5pt)[#id — #titolo],
-    ),
-    [
-      #set table.cell(breakable: false)
-      #table(
-        columns: (28%, 22%, 25%, 25%),
-        inset: 8pt,
-        align: left + horizon,
-        stroke: 0.5pt + luma(205),
-        fill: (x, y) => {
-          if y == 0 and (x == 0 or x == 2) { palette-primary.lighten(90%) }
-          else if y >= 1 and x == 0 { palette-primary.lighten(93%) }
-          else { white }
-        },
-        [*Livello / Strumento*], [#livello (#strumento)],
-        [*Priorità*], [#priorita],
-        [*Test Frame / Tecnica*], table.cell(colspan: 3)[#test-frame],
-        [*Elementi oggetto di test*], table.cell(colspan: 3)[#test-items],
-        [*Specifiche di input*], table.cell(colspan: 3)[#input],
-        [*Specifiche di output*], table.cell(colspan: 3)[#output],
-        [*Requisiti ambientali*], table.cell(colspan: 3)[#ambiente],
-        [*Requisiti procedurali speciali*], table.cell(colspan: 3)[#procedura],
-        [*Dipendenze tra casi di test*], table.cell(colspan: 3)[#dipendenze],
+  id: "",              // Identificativo univoco: TC-SYS-<NNN> (es. "TC-SYS-101")
+  titolo: "",          // Titolo sintetico opzionale mostrato sopra la scheda
+  test-frame: "",      // Codice TF e tupla completa di tutte le scelte (es. "TF_INV_01: TIP1, DES1, EVE1, ALL1, CIF1, ORI1, CAN1")
+  precondizione: [],   // Stato iniziale richiesto prima di eseguire il flusso
+  azione-input: "",    // Passo 1 del flusso di eventi (es. "L'utente compila il modulo di segnalazione:")
+  input-rows: (),      // Coppie ((input, valore), ...) per la tabella interna INPUT | VALORE
+  azione-finale: "",   // Passo 2 del flusso di eventi (es. "L'utente invia la segnalazione.")
+  passi-extra: (),     // Eventuali passi numerati aggiuntivi (3, 4, ...) dopo azione-finale
+  oracolo: [],         // Risultato atteso verificabile
+  esempio: false,      // Se true, esclude l'ID dal controllo di unicità (riservato a TC-SYS-000)
+) = {
+  let fill-header = palette-primary
+  let fill-light = palette-primary.lighten(88%)
+  let fill-zebra-a = palette-primary.lighten(93%)
+  let fill-zebra-b = palette-primary.lighten(84%)
+  let border = 0.5pt + palette-primary.darken(15%)
+
+  let inner-input-table = if input-rows.len() > 0 {
+    table(
+      columns: (40%, 60%),
+      inset: (x: 6pt, y: 3.2pt),
+      align: (left + horizon, left + horizon),
+      stroke: 0.4pt + white,
+      fill: (x, y) => {
+        if y == 0 { fill-header }
+        else if calc.rem(y, 2) == 1 { fill-zebra-a }
+        else { fill-zebra-b }
+      },
+      table.header(
+        text(fill: white, weight: "bold", size: 8pt)[INPUT],
+        text(fill: white, weight: "bold", size: 8pt)[VALORE],
       ),
-    ]
-  ),
-)
+      ..input-rows.map(r => (
+        text(weight: "bold", size: 8pt)[#_render-markup(r.at(0))],
+        text(size: 8pt)[#_render-markup(r.at(1))],
+      )).flatten(),
+    )
+  } else {
+    none
+  }
+
+  let titolo-block = if titolo != "" {
+    block(below: 2.5pt, text(fill: palette-primary, weight: "bold", size: 9pt)[#id — #titolo])
+  } else {
+    none
+  }
+
+  let scheda = block(
+    breakable: false,
+    above: 0.75em,
+    below: 0.75em,
+    {
+      titolo-block
+      set par(justify: false, leading: 0.52em)
+      set text(hyphenate: false, size: 8.3pt)
+      table(
+        columns: (17%, 17%, 16%, 50%),
+        inset: (x: 6pt, y: 4pt),
+        align: left + horizon,
+        stroke: border,
+        fill: (x, y) => {
+          if y == 0 and (x == 0 or x == 2) { fill-header }
+          else if y == 0 { fill-light }
+          else if y == 1 or y == 3 or y == 5 { fill-header }
+          else { fill-light }
+        },
+        text(fill: white, weight: "bold")[Test Case ID],
+        text(weight: "bold")[#id],
+        text(fill: white, weight: "bold")[Test Frame],
+        text(weight: "bold", size: 8pt)[#test-frame],
+
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Pre-condizione]],
+        table.cell(colspan: 4)[#precondizione],
+
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Flusso di eventi]],
+        table.cell(colspan: 4, inset: (x: 7pt, y: 4.5pt))[
+          *1.* #_render-markup(azione-input)
+          #if inner-input-table != none [
+            #v(3pt)
+            #inner-input-table
+            #v(3pt)
+          ] else [
+            #v(2pt)
+          ]
+          *2.* #_render-markup(azione-finale)
+          #for (i, passo) in passi-extra.enumerate() [
+            \ *#(i + 3).* #_render-markup(passo)
+          ]
+        ],
+
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Oracolo]],
+        table.cell(colspan: 4)[#oracolo],
+      )
+    },
+  )
+
+  if not esempio and id != "" {
+    _tc-registry.update(ids => {
+      assert(
+        not ids.contains(id),
+        message: "Collisione rilevata: identificativo Test Case duplicato (" + id + ")",
+      )
+      ids + (id,)
+    })
+  }
+  scheda
+}

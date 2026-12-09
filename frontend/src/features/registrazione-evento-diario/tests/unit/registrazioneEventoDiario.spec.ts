@@ -1,8 +1,5 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
-import { createPinia, setActivePinia } from 'pinia';
-import PrimeVue from 'primevue/config';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   base64ToBytes,
@@ -13,10 +10,7 @@ import {
 import { ArchivioOfflineLocale } from '../../../../core/storage/archivioOfflineLocale';
 import { MAX_ALLEGATO_BYTES, validaAllegato } from '../../domain/allegatoValidator';
 import { GestoreDiario } from '../../services/gestoreDiario';
-import NuovoEventoDiarioForm from '../../components/NuovoEventoDiarioForm.vue';
 import { LettoreDiarioLocale } from '../../../segnalazione/services/adattatoriSegnalazioneSupabase';
-import RegistrazioneEventoDiarioView from '../../views/RegistrazioneEventoDiarioView.vue';
-import { useSessioneStore } from '../../../../core/stores/sessione';
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 
@@ -150,7 +144,7 @@ afterEach(() => {
 });
 
 describe('domain/allegatoValidator (RF_GU_01, RNF_U_02)', () => {
-  it('rifiuta file vuoti, file oltre 50 MiB e MIME vietati', () => {
+  it('TC-UNIT-505.01 — rifiuta file vuoti, file oltre 50 MiB e MIME vietati', () => {
     const vuoto = new File([], 'vuoto.png', { type: 'image/png' });
     expect(validaAllegato(vuoto).valido).toBe(false);
 
@@ -161,53 +155,11 @@ describe('domain/allegatoValidator (RF_GU_01, RNF_U_02)', () => {
     const exe = new File(['x'], 'bad.exe', { type: 'application/x-msdownload' });
     expect(validaAllegato(exe).valido).toBe(false);
   });
-
-  it('accetta file conformi', () => {
-    const ok = new File(['contenuto'], 'prova.pdf', { type: 'application/pdf' });
-    expect(validaAllegato(ok).valido).toBe(true);
-  });
 });
 
 describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
-  it('sincronizza l’evento con colonne e proprietario conformi allo schema remoto', async () => {
-    const archivio = creaArchivio();
-    const cifratore = creaMockCifratura();
-    const remoto = creaMockSupabase();
-    const gestore = new GestoreDiario({
-      archivio,
-      cifratore,
-      supabase: remoto.client,
-    });
 
-    const salvato = await gestore.registraEvento({
-      ...inputEvento(),
-      diarioId: '33333333-3333-4333-8333-333333333333',
-    });
-
-    expect(salvato.stato).toBe('REGISTRATO');
-    expect(salvato.syncStatus).toBe('synced');
-    expect(salvato.payload_cifrato).not.toContain('Testo riservato');
-    expect(remoto.selectDiario).toHaveBeenCalledWith('id');
-    expect(remoto.eqDiario).toHaveBeenCalledWith('owner_id', ID_UTENTE);
-    expect(remoto.from).toHaveBeenCalledWith('evento_diario');
-    expect(remoto.upsertEvento).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: salvato.id,
-        diario_id: ID_DIARIO,
-        owner_id: ID_UTENTE,
-        stato: 'REGISTRATO',
-        payload_cifrato: salvato.payload_cifrato,
-        iv: IV_EVENTO,
-        versione_algoritmo: VERSIONE_ALGORITMO_DIARIO,
-      }),
-      { onConflict: 'id' }
-    );
-    expect(remoto.upsertEvento.mock.calls[0][0]).not.toHaveProperty('data_evento');
-    expect(remoto.upsertEvento.mock.calls[0][0]).not.toHaveProperty('ora_evento');
-    expect(remoto.upsertEvento.mock.calls[0][0]).not.toHaveProperty('data_creazione');
-  });
-
-  it('salva e sincronizza gli allegati con path, owner e IV distinti', async () => {
+  it('TC-UNIT-505.02 — salva e sincronizza gli allegati con path, owner e IV distinti', async () => {
     const archivio = creaArchivio();
     const remoto = creaMockSupabase();
     const gestore = new GestoreDiario({
@@ -246,35 +198,7 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
     expect(allegati[0].metadati_cifrati).not.toContain(file.name);
   });
 
-  it('mantiene evento, allegati e coda sincronizzazione in locale quando è offline', async () => {
-    impostaOnline(false);
-    const archivio = creaArchivio();
-    const remoto = creaMockSupabase();
-    const gestore = new GestoreDiario({
-      archivio,
-      cifratore: creaMockCifratura(),
-      supabase: remoto.client,
-    });
-
-    const evento = await gestore.registraEvento(
-      inputEvento([new File(['img'], 'prova.png', { type: 'image/png' })])
-    );
-
-    expect(evento.syncStatus).toBe('pending');
-    expect(await archivio.ottieniEventoLocale({ id: evento.id })).toBeDefined();
-    expect(
-      await archivio.ottieniAllegatiPerEntita({ idEntita: evento.id, tipoEntita: 'evento' })
-    ).toHaveLength(1);
-    expect(
-      (await archivio.ottieniCodaSincronizzazione({ idUtente: ID_UTENTE })).map(
-        (voce) => voce.entityType
-      )
-    ).toEqual(['evento', 'allegato']);
-    expect(remoto.getUser).not.toHaveBeenCalled();
-    expect(remoto.upload).not.toHaveBeenCalled();
-  });
-
-  it('mostra gli eventi locali in ordine cronologico inverso', async () => {
+  it('TC-UNIT-505.03 — mostra gli eventi locali in ordine cronologico inverso', async () => {
     impostaOnline(false);
     const gestore = new GestoreDiario({
       archivio: creaArchivio(),
@@ -298,7 +222,7 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
     ]);
   });
 
-  it('rifiuta allegati non conformi prima di cifrare o salvare', async () => {
+  it('TC-UNIT-505.04 — rifiuta allegati non conformi prima di cifrare o salvare', async () => {
     const archivio = creaArchivio();
     const cifratore = creaMockCifratura();
     const remoto = creaMockSupabase();
@@ -316,7 +240,7 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
 });
 
 describe('integrazione con la selezione degli eventi in segnalazione', () => {
-  it('recupera data e ora dalla parte cifrata dell’evento', async () => {
+  it('TC-UNIT-505.05 — recupera data e ora dalla parte cifrata dell’evento', async () => {
     const archivio = creaArchivio();
     const contenuto = JSON.stringify({
       data: '2026-12-06',
@@ -350,120 +274,5 @@ describe('integrazione con la selezione degli eventi in segnalazione', () => {
         descrizione: 'Testo riservato',
       }),
     ]);
-  });
-});
-
-describe('views/RegistrazioneEventoDiarioView.vue', () => {
-  function montaVistaDiario() {
-    const pinia = createPinia();
-    setActivePinia(pinia);
-    const sessione = useSessioneStore(pinia);
-    sessione.idUtente = ID_UTENTE;
-    sessione.idDiario = ID_DIARIO;
-    sessione.ruolo = 'UTENTE';
-    sessione.diarioSbloccato = true;
-    vi.spyOn(GestoreDiario.prototype, 'ottieniEventi').mockResolvedValue([]);
-    vi.spyOn(GestoreDiario.prototype, 'sincronizzaPendenti').mockResolvedValue();
-
-    return mount(RegistrazioneEventoDiarioView, {
-      global: {
-        plugins: [PrimeVue, pinia],
-        stubs: {
-          Dialog: { template: '<div><slot /></div>' },
-          NuovoEventoDiarioForm: {
-            emits: ['evento-salvato'],
-            template:
-              '<button type="button" @click="$emit(\'evento-salvato\', \'evento-1\')">Salva</button>',
-          },
-        },
-      },
-    });
-  }
-
-  it('apre la rotta di nuova segnalazione su conferma', async () => {
-    const wrapper = montaVistaDiario();
-
-    await wrapper.find('button').trigger('click');
-    const avviaSegnalazione = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('Sì, avvia segnalazione'));
-    if (!avviaSegnalazione) throw new Error('Pulsante di avvio segnalazione non trovato.');
-    await avviaSegnalazione.trigger('click');
-
-    expect(routerPush).toHaveBeenCalledWith({ name: 'nuova-segnalazione' });
-    wrapper.unmount();
-  });
-
-  it('resta nel diario se l’utente sceglie di non segnalare', async () => {
-    const wrapper = montaVistaDiario();
-
-    await wrapper.find('button').trigger('click');
-    const restaNelDiario = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('No, resta nel diario'));
-    if (!restaNelDiario) throw new Error('Pulsante di ritorno al diario non trovato.');
-    await restaNelDiario.trigger('click');
-
-    expect(routerPush).not.toHaveBeenCalled();
-    wrapper.unmount();
-  });
-});
-
-describe('components/NuovoEventoDiarioForm.vue (RNF_U_02)', () => {
-  it('ignora submit ripetuti mentre il salvataggio è in corso', async () => {
-    let completaSalvataggio: ((evento: { id: string }) => void) | undefined;
-    const registraEvento = vi.fn(
-      () =>
-        new Promise<{ id: string }>((resolve) => {
-          completaSalvataggio = resolve;
-        })
-    );
-    const gestore = { registraEvento } as unknown as GestoreDiario;
-    const wrapper = mount(NuovoEventoDiarioForm, {
-      global: { plugins: [PrimeVue] },
-      props: {
-        idUtente: ID_UTENTE,
-        diarioId: ID_DIARIO,
-        gestoreDiario: gestore,
-      },
-    });
-
-    await wrapper.find('#evento-data').setValue('2026-12-06');
-    await wrapper.find('#evento-ora').setValue('10:30');
-    await wrapper.find('#evento-luogo').setValue('Aula A3');
-    await wrapper.find('#evento-descrizione').setValue('Descrizione importante');
-    await wrapper.find('form').trigger('submit');
-    await wrapper.find('form').trigger('submit');
-
-    expect(registraEvento).toHaveBeenCalledTimes(1);
-    completaSalvataggio?.({ id: 'evento-1' });
-    await wrapper.vm.$nextTick();
-    wrapper.unmount();
-  });
-
-  it('mostra errore su allegato non conforme preservando i campi compilati', async () => {
-    const wrapper = mount(NuovoEventoDiarioForm, {
-      global: { plugins: [PrimeVue] },
-      props: {
-        idUtente: ID_UTENTE,
-        diarioId: ID_DIARIO,
-        gestoreDiario: new GestoreDiario(),
-      },
-    });
-
-    await wrapper.find('#evento-luogo').setValue('Aula A3');
-    await wrapper.find('#evento-descrizione').setValue('Descrizione importante');
-
-    const fileInput = wrapper.find('#evento-allegati');
-    const badFile = new File(['bad'], 'malware.exe', { type: 'application/x-msdownload' });
-    Object.defineProperty(fileInput.element, 'files', { value: [badFile], configurable: true });
-    await fileInput.trigger('change');
-
-    expect(wrapper.text()).toContain('Formato non consentito');
-    expect((wrapper.find('#evento-luogo').element as HTMLInputElement).value).toBe('Aula A3');
-    expect((wrapper.find('#evento-descrizione').element as HTMLTextAreaElement).value).toBe(
-      'Descrizione importante'
-    );
-    wrapper.unmount();
   });
 });

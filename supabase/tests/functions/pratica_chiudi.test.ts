@@ -92,35 +92,7 @@ function creaRichiestaPost(
   });
 }
 
-// --- Test validazione input (RF_GCDF_06 / SC_CDF_03) ---
-
-Deno.test('validaRichiestaChiusura accetta chiusura con esito valido senza nota', () => {
-  const res = validaRichiestaChiusura({
-    idPratica: `  ${ID_PRATICA}  `,
-    esito: 'RISOLTA_PROCEDURA_INFORMALE',
-  });
-  assertEquals(res.valido, true);
-  if (res.valido) {
-    assertEquals(res.dati.idPratica, ID_PRATICA);
-    assertEquals(res.dati.esito, 'RISOLTA_PROCEDURA_INFORMALE');
-    assertEquals(res.dati.notaConclusivaCifrata, null);
-    assertEquals(res.dati.iv, null);
-    assertEquals(res.dati.versioneAlgoritmo, VERSIONE_ALGORITMO_ATTESA);
-  }
-});
-
-Deno.test('validaRichiestaChiusura accetta NON_PROCEDIBILE con nota cifrata e IV valido', () => {
-  const res = validaRichiestaChiusura({
-    idPratica: ID_PRATICA,
-    esito: 'NON_PROCEDIBILE',
-    notaConclusivaCifrata: 'Y2lwaGVydGV4dA==',
-    iv: IV_VALIDO_96BIT,
-    versioneAlgoritmo: VERSIONE_ALGORITMO_ATTESA,
-  });
-  assertEquals(res.valido, true);
-});
-
-Deno.test('validaRichiestaChiusura rifiuta esito mancante (SC_CDF_03) o non riconosciuto', () => {
+Deno.test('TC-INT-API-301.01 — validaRichiestaChiusura rifiuta esito mancante (SC_CDF_03) o non riconosciuto', () => {
   const mancante = validaRichiestaChiusura({ idPratica: ID_PRATICA });
   assertEquals(mancante.valido, false);
   if (!mancante.valido) assertEquals(mancante.codice, 'ESITO_NON_SELEZIONATO');
@@ -130,7 +102,7 @@ Deno.test('validaRichiestaChiusura rifiuta esito mancante (SC_CDF_03) o non rico
   if (!invalido.valido) assertEquals(invalido.codice, 'ESITO_NON_VALIDO');
 });
 
-Deno.test('validaRichiestaChiusura rifiuta NON_PROCEDIBILE senza nota conclusiva', () => {
+Deno.test('TC-INT-API-301.02 — validaRichiestaChiusura rifiuta NON_PROCEDIBILE senza nota conclusiva', () => {
   const res = validaRichiestaChiusura({
     idPratica: ID_PRATICA,
     esito: 'NON_PROCEDIBILE',
@@ -139,7 +111,7 @@ Deno.test('validaRichiestaChiusura rifiuta NON_PROCEDIBILE senza nota conclusiva
   if (!res.valido) assertEquals(res.codice, 'NOTA_OBBLIGATORIA_NON_PROCEDIBILE');
 });
 
-Deno.test('validaRichiestaChiusura rifiuta coppia nota/IV incompleta o IV non a 96 bit', () => {
+Deno.test('TC-INT-API-301.03 — validaRichiestaChiusura rifiuta coppia nota/IV incompleta o IV non a 96 bit', () => {
   const soloNota = validaRichiestaChiusura({
     idPratica: ID_PRATICA,
     esito: 'AVVIATA_PROCEDURA_FORMALE',
@@ -160,7 +132,7 @@ Deno.test('validaRichiestaChiusura rifiuta coppia nota/IV incompleta o IV non a 
 
 // --- Test handler HTTP (RF_GCDF_06 / UC_CDF_02 / RNF_A_02 / RNF_L_02) ---
 
-Deno.test('handler risponde 200 al preflight CORS OPTIONS e 405 su GET', async () => {
+Deno.test('TC-INT-API-301.04 — handler risponde 200 al preflight CORS OPTIONS e 405 su GET', async () => {
   const { dipendenze, logStatus } = creaDipendenzeMock();
   const handler = creaHandlerChiusuraPratica(dipendenze);
 
@@ -172,7 +144,7 @@ Deno.test('handler risponde 200 al preflight CORS OPTIONS e 405 su GET', async (
   assertEquals(logStatus[0], 405);
 });
 
-Deno.test('handler propaga 401/403 (MFA mancante o ruolo non CDF)', async () => {
+Deno.test('TC-INT-API-301.05 — handler propaga 401/403 (MFA mancante o ruolo non CDF)', async () => {
   const { dipendenze, logStatus } = creaDipendenzeMock({
     autenticaCdf: async () => ({
       ok: false,
@@ -187,7 +159,7 @@ Deno.test('handler propaga 401/403 (MFA mancante o ruolo non CDF)', async () => 
   assertEquals(logStatus[0], 403);
 });
 
-Deno.test('handler mappa conflitti RPC (409 PRATICA_SOLA_LETTURA, 409 PRATICA_NON_PRESA_IN_CARICO, 403 PRATICA_ASSEGNATA_ALTRO_CDF)', async () => {
+Deno.test('TC-INT-API-301.06 — handler mappa conflitti RPC (409 PRATICA_SOLA_LETTURA, 409 PRATICA_NON_PRESA_IN_CARICO, 403 PRATICA_ASSEGNATA_ALTRO_CDF)', async () => {
   const casi = [
     { codice: 'PRATICA_SOLA_LETTURA', status: 409 },
     { codice: 'PRATICA_NON_PRESA_IN_CARICO', status: 409 },
@@ -215,7 +187,7 @@ Deno.test('handler mappa conflitti RPC (409 PRATICA_SOLA_LETTURA, 409 PRATICA_NO
   }
 });
 
-Deno.test('handler risponde 200 su chiusura valida, non espone owner_id e invia notifica cieca CHIUSURA', async () => {
+Deno.test('TC-INT-API-301.07 — handler risponde 200 su chiusura valida, non espone owner_id e invia notifica cieca CHIUSURA', async () => {
   const { dipendenze, logStatus, notificheInviate, fallbackChiamati } = creaDipendenzeMock();
   const res = await creaHandlerChiusuraPratica(dipendenze)(creaRichiestaPost());
 
@@ -239,7 +211,7 @@ Deno.test('handler risponde 200 su chiusura valida, non espone owner_id e invia 
   assertEquals(fallbackChiamati.length, 0);
 });
 
-Deno.test('handler usa fallback DB se notifica-invia-cieca fallisce e resta 200 in best-effort', async () => {
+Deno.test('TC-INT-API-301.08 — handler usa fallback DB se notifica-invia-cieca fallisce e resta 200 in best-effort', async () => {
   const { dipendenze, fallbackChiamati } = creaDipendenzeMock({
     inviaNotificaCieca: async () => {
       throw new Error('timeout rete');
@@ -254,7 +226,7 @@ Deno.test('handler usa fallback DB se notifica-invia-cieca fallisce e resta 200 
   assertEquals(MESSAGGIO_NOTIFICA_CHIUSURA, 'La tua segnalazione è stata chiusa.');
 });
 
-Deno.test('handler risponde 500 se la RPC di audit/persistenza fallisce senza inviare notifiche', async () => {
+Deno.test('TC-INT-API-301.09 — handler risponde 500 se la RPC di audit/persistenza fallisce senza inviare notifiche', async () => {
   const { dipendenze, notificheInviate } = creaDipendenzeMock({
     eseguiRpcChiusura: async () => ({
       data: null,

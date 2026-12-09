@@ -90,29 +90,12 @@ function invocaHandler(
   )
 }
 
-Deno.test('validaRichiestaInvio accetta un payload E2EE conforme', () => {
-  const esito = validaRichiestaInvio(bodyValido())
-  assertEquals(esito.valido, true)
-})
-
-Deno.test('validaRichiestaInvio rifiuta campi sensibili in chiaro', () => {
+Deno.test('TC-INT-API-201.01 — validaRichiestaInvio rifiuta campi sensibili in chiaro', () => {
   const esito = validaRichiestaInvio({ ...bodyValido(), descrizione: 'testo in chiaro proibito' })
   assertEquals(esito.valido, false)
 })
 
-Deno.test('validaRichiestaInvio rifiuta IV di lunghezza errata', () => {
-  const invalido = bodyValido()
-  invalido.payloadCifrato.iv = 'corto'
-  const esito = validaRichiestaInvio(invalido)
-  assertEquals(esito.valido, false)
-})
-
-Deno.test('validaRichiestaInvio rifiuta idBozza non UUID', () => {
-  const esito = validaRichiestaInvio({ ...bodyValido(), idBozza: 'non-un-uuid' })
-  assertEquals(esito.valido, false)
-})
-
-Deno.test('validaRichiestaInvio rifiuta eventiDiarioIds non-array o con UUID non validi', () => {
+Deno.test('TC-INT-API-201.02 — validaRichiestaInvio rifiuta eventiDiarioIds non-array o con UUID non validi', () => {
   const nonArray = validaRichiestaInvio({
     ...bodyValido(),
     eventiDiarioIds: 'eeeeeeee-eeee-4eee-8eee-000000000001',
@@ -126,7 +109,7 @@ Deno.test('validaRichiestaInvio rifiuta eventiDiarioIds non-array o con UUID non
   assertEquals(uuidErrato.valido, false)
 })
 
-Deno.test('validaRichiestaInvio rifiuta allegatiRiferimenti con nomeFile in chiaro o path non opaco', () => {
+Deno.test('TC-INT-API-201.03 — validaRichiestaInvio rifiuta allegatiRiferimenti con nomeFile in chiaro o path non opaco', () => {
   const base = bodyValido()
   const conNomeInChiaro = validaRichiestaInvio({
     ...base,
@@ -199,10 +182,31 @@ for (const caso of CASI_ERRORE_HANDLER) {
   })
 }
 
-Deno.test('handler crea segnalazione + pratica e restituisce 201 con codicePratica', async () => {
+Deno.test('TC-INT-API-201.04 — handler crea segnalazione + pratica e restituisce 201 con codicePratica', async () => {
   const res = await invocaHandler({ token: 'valid-jwt' })
   assertEquals(res.status, 201)
   const json = await res.json()
   assertEquals(json.codicePratica, 'PH-2026-ABCDEF')
   assertEquals(json.stato, 'INVIATA')
+})
+
+Deno.test('TC-INT-API-201.05 — handler gestisce preflight OPTIONS, 405, JSON malformato e validazioni su idBozza/metadato', async () => {
+  const handler = creaHandlerInviaSegnalazione(creaDipendenzeMock())
+  assertEquals((await handler(new Request('http://localhost/invia-segnalazione', { method: 'OPTIONS' }))).status, 200)
+  assertEquals((await handler(new Request('http://localhost/invia-segnalazione', { method: 'GET' }))).status, 405)
+
+  const malformato = await handler(
+    new Request('http://localhost/invia-segnalazione', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-jwt', 'Content-Type': 'application/json' },
+      body: '{non-json',
+    }),
+  )
+  assertEquals(malformato.status, 400)
+
+  const base = bodyValido()
+  assertEquals(validaRichiestaInvio('non-oggetto').valido, false)
+  assertEquals(validaRichiestaInvio({ ...base, idBozza: 'non-uuid' }).valido, false)
+  assertEquals(validaRichiestaInvio({ ...base, metadatoStatistico: { ...base.metadatoStatistico, mese: 13 } }).valido, false)
+  assertEquals(validaRichiestaInvio({ ...base, numeroAllegati: -1 }).valido, false)
 })

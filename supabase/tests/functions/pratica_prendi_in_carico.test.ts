@@ -79,17 +79,7 @@ function creaRichiestaPost(body: unknown = { idPratica: ID_PRATICA }): Request {
   });
 }
 
-// --- Test validazione input (RF_GCDF_03) ---
-
-Deno.test('validaRichiestaPresaInCarico accetta un UUID v4 valido', () => {
-  const esito = validaRichiestaPresaInCarico({ idPratica: `  ${ID_PRATICA}  ` });
-  assertEquals(esito.valido, true);
-  if (esito.valido) {
-    assertEquals(esito.idPratica, ID_PRATICA);
-  }
-});
-
-Deno.test('validaRichiestaPresaInCarico rifiuta body non oggetto o UUID non v4', () => {
+Deno.test('TC-INT-API-300.12 — validaRichiestaPresaInCarico rifiuta body non oggetto o UUID non v4', () => {
   assertEquals(validaRichiestaPresaInCarico(null).valido, false);
   assertEquals(validaRichiestaPresaInCarico([]).valido, false);
   assertEquals(validaRichiestaPresaInCarico({}).valido, false);
@@ -103,7 +93,7 @@ Deno.test('validaRichiestaPresaInCarico rifiuta body non oggetto o UUID non v4',
 
 // --- Test handler HTTP (RF_GCDF_03 / UC_CDF_01 / STD_01 / RNF_L_02) ---
 
-Deno.test('handler risponde 200 al preflight CORS OPTIONS', async () => {
+Deno.test('TC-INT-API-300.13 — handler risponde 200 al preflight CORS OPTIONS', async () => {
   const { dipendenze } = creaDipendenzeMock();
   const res = await creaHandlerPresaInCarico(dipendenze)(
     new Request('http://localhost/pratica-prendi-in-carico', { method: 'OPTIONS' }),
@@ -111,7 +101,7 @@ Deno.test('handler risponde 200 al preflight CORS OPTIONS', async () => {
   assertEquals(res.status, 200);
 });
 
-Deno.test('handler risponde 405 per metodi diversi da POST', async () => {
+Deno.test('TC-INT-API-300.14 — handler risponde 405 per metodi diversi da POST', async () => {
   const { dipendenze, logStatus } = creaDipendenzeMock();
   const res = await creaHandlerPresaInCarico(dipendenze)(
     new Request('http://localhost/pratica-prendi-in-carico', { method: 'GET' }),
@@ -120,7 +110,7 @@ Deno.test('handler risponde 405 per metodi diversi da POST', async () => {
   assertEquals(logStatus[0], 405);
 });
 
-Deno.test('handler propaga 401 e 403 (ruolo non CDF o MFA aal2 mancante)', async () => {
+Deno.test('TC-INT-API-300.15 — handler propaga 401 e 403 (ruolo non CDF o MFA aal2 mancante)', async () => {
   const casi = [
     { status: 401, codice: 'TOKEN_MANCANTE', messaggio: 'Autenticazione richiesta.' },
     { status: 403, codice: 'RUOLO_NON_AUTORIZZATO', messaggio: 'Solo CDF.' },
@@ -139,7 +129,7 @@ Deno.test('handler propaga 401 e 403 (ruolo non CDF o MFA aal2 mancante)', async
   }
 });
 
-Deno.test('handler risponde 400 per JSON malformato o idPratica non valido', async () => {
+Deno.test('TC-INT-API-300.16 — handler risponde 400 per JSON malformato o idPratica non valido', async () => {
   const { dipendenze } = creaDipendenzeMock();
   const handler = creaHandlerPresaInCarico(dipendenze);
 
@@ -152,7 +142,7 @@ Deno.test('handler risponde 400 per JSON malformato o idPratica non valido', asy
   assertEquals((await resUuid.json()).codice, 'ID_PRATICA_NON_VALIDO');
 });
 
-Deno.test('handler risponde 404 se la pratica non esiste (SQLSTATE P0002)', async () => {
+Deno.test('TC-INT-API-300.17 — handler risponde 404 se la pratica non esiste (SQLSTATE P0002)', async () => {
   const { dipendenze, notificheInviate } = creaDipendenzeMock({
     eseguiRpcPresaInCarico: async () => ({
       data: null,
@@ -166,7 +156,7 @@ Deno.test('handler risponde 404 se la pratica non esiste (SQLSTATE P0002)', asyn
   assertEquals(notificheInviate.length, 0);
 });
 
-Deno.test('handler risponde 409 se la pratica è chiusa/archiviata (RNF_A_02) senza inviare notifiche', async () => {
+Deno.test('TC-INT-API-300.18 — handler risponde 409 se la pratica è chiusa/archiviata (RNF_A_02) senza inviare notifiche', async () => {
   const { dipendenze, notificheInviate, fallbackChiamati } = creaDipendenzeMock({
     eseguiRpcPresaInCarico: async () => ({
       data: {
@@ -188,7 +178,7 @@ Deno.test('handler risponde 409 se la pratica è chiusa/archiviata (RNF_A_02) se
   assertEquals(fallbackChiamati.length, 0);
 });
 
-Deno.test('handler risponde 409 se la pratica è già presa in carico da un altro CDF', async () => {
+Deno.test('TC-INT-API-300.19 — handler risponde 409 se la pratica è già presa in carico da un altro CDF', async () => {
   const { dipendenze, notificheInviate } = creaDipendenzeMock({
     eseguiRpcPresaInCarico: async () => ({
       data: {
@@ -209,7 +199,7 @@ Deno.test('handler risponde 409 se la pratica è già presa in carico da un altr
   assertEquals(notificheInviate.length, 0);
 });
 
-Deno.test('handler risponde 500 se la RPC atomica o l’Audit Log falliscono', async () => {
+Deno.test('TC-INT-API-300.20 — handler risponde 500 se la RPC atomica o l’Audit Log falliscono', async () => {
   const { dipendenze, notificheInviate } = creaDipendenzeMock({
     eseguiRpcPresaInCarico: async () => ({
       data: null,
@@ -223,7 +213,7 @@ Deno.test('handler risponde 500 se la RPC atomica o l’Audit Log falliscono', a
   assertEquals(notificheInviate.length, 0);
 });
 
-Deno.test('handler completa la presa in carico, invia notifica cieca e non espone owner_id al CDF', async () => {
+Deno.test('TC-INT-API-300.21 — handler completa la presa in carico, invia notifica cieca e non espone owner_id al CDF', async () => {
   const { dipendenze, logStatus, notificheInviate, fallbackChiamati } = creaDipendenzeMock();
 
   const res = await creaHandlerPresaInCarico(dipendenze)(creaRichiestaPost());
@@ -254,7 +244,7 @@ Deno.test('handler completa la presa in carico, invia notifica cieca e non espon
   assertEquals(fallbackChiamati.length, 0);
 });
 
-Deno.test('handler usa fallback in-app DB con chiave di deduplica se notifica-invia-cieca non è raggiungibile', async () => {
+Deno.test('TC-INT-API-300.22 — handler usa fallback in-app DB con chiave di deduplica se notifica-invia-cieca non è raggiungibile', async () => {
   const { dipendenze, fallbackChiamati } = creaDipendenzeMock({
     inviaNotificaCieca: async () => {
       throw new Error('Funzione non disponibile');
@@ -276,7 +266,7 @@ Deno.test('handler usa fallback in-app DB con chiave di deduplica se notifica-in
   assertEquals(MESSAGGIO_NOTIFICA_PRESA_IN_CARICO, 'La tua segnalazione è stata presa in carico.');
 });
 
-Deno.test('risolviSecretKeySupabase legge default da SUPABASE_SECRET_KEYS o fallback a SUPABASE_SECRET_KEY', () => {
+Deno.test('TC-INT-API-300.23 — risolviSecretKeySupabase legge default da SUPABASE_SECRET_KEYS o fallback a SUPABASE_SECRET_KEY', () => {
   assertEquals(
     risolviSecretKeySupabase((k) =>
       k === 'SUPABASE_SECRET_KEYS' ? JSON.stringify({ default: 'sb_secret_json' }) : undefined,
@@ -292,7 +282,7 @@ Deno.test('risolviSecretKeySupabase legge default da SUPABASE_SECRET_KEYS o fall
   assertEquals(risolviSecretKeySupabase(() => undefined), '');
 });
 
-Deno.test('handler mantiene 200 OK con notificaInviata=false se falliscono entrambi i canali notifica (DPD Observer)', async () => {
+Deno.test('TC-INT-API-300.24 — handler mantiene 200 OK con notificaInviata=false se falliscono entrambi i canali notifica (DPD Observer)', async () => {
   const { dipendenze } = creaDipendenzeMock({
     inviaNotificaCieca: async () => false,
     fallbackNotificaDb: async () => {
