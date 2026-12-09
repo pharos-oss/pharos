@@ -3,6 +3,9 @@
 // Registro di compilazione per garantire l'unicità globale degli ID nel TCS
 #let _tc-registry = state("tcs-registered-ids", ())
 
+// Valuta come markup Typst le stringhe contenenti formattazione inline (es. `codice`).
+#let _render-markup(val) = if type(val) == str { eval(val, mode: "markup") } else { val }
+
 // Scheda di specifica di un Test Case di sistema (stile GreenTrails con palette Pharos).
 // Ogni scheda corrisponde 1:1 a un Test Frame completo di tutte le scelte.
 #let test-case(
@@ -25,8 +28,8 @@
 
   let inner-input-table = if input-rows.len() > 0 {
     table(
-      columns: (42%, 58%),
-      inset: (x: 7pt, y: 5pt),
+      columns: (40%, 60%),
+      inset: (x: 6pt, y: 3.2pt),
       align: (left + horizon, left + horizon),
       stroke: 0.4pt + white,
       fill: (x, y) => {
@@ -35,12 +38,12 @@
         else { fill-zebra-b }
       },
       table.header(
-        text(fill: white, weight: "bold", size: 8.5pt)[INPUT],
-        text(fill: white, weight: "bold", size: 8.5pt)[VALORE],
+        text(fill: white, weight: "bold", size: 8pt)[INPUT],
+        text(fill: white, weight: "bold", size: 8pt)[VALORE],
       ),
       ..input-rows.map(r => (
-        text(weight: "bold", size: 8.5pt)[#r.at(0)],
-        text(size: 8.5pt)[#r.at(1)],
+        text(weight: "bold", size: 8pt)[#_render-markup(r.at(0))],
+        text(size: 8pt)[#_render-markup(r.at(1))],
       )).flatten(),
     )
   } else {
@@ -48,22 +51,22 @@
   }
 
   let titolo-block = if titolo != "" {
-    block(below: 4pt, text(fill: palette-primary, weight: "bold", size: 9.5pt)[#id — #titolo])
+    block(below: 2.5pt, text(fill: palette-primary, weight: "bold", size: 9pt)[#id — #titolo])
   } else {
     none
   }
 
   let scheda = block(
     breakable: false,
-    above: 1.1em,
-    below: 1.1em,
+    above: 0.75em,
+    below: 0.75em,
     {
       titolo-block
-      set par(justify: false)
-      set text(hyphenate: false, size: 8.8pt)
+      set par(justify: false, leading: 0.52em)
+      set text(hyphenate: false, size: 8.3pt)
       table(
         columns: (17%, 17%, 16%, 50%),
-        inset: (x: 7pt, y: 5.5pt),
+        inset: (x: 6pt, y: 4pt),
         align: left + horizon,
         stroke: border,
         fill: (x, y) => {
@@ -75,24 +78,24 @@
         text(fill: white, weight: "bold")[Test Case ID],
         text(weight: "bold")[#id],
         text(fill: white, weight: "bold")[Test Frame],
-        text(weight: "bold", size: 8.3pt)[#test-frame],
+        text(weight: "bold", size: 8pt)[#test-frame],
 
         table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Pre-condizione]],
         table.cell(colspan: 4)[#precondizione],
 
         table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Flusso di eventi]],
-        table.cell(colspan: 4, inset: (x: 8pt, y: 6pt))[
-          *1.* #azione-input
+        table.cell(colspan: 4, inset: (x: 7pt, y: 4.5pt))[
+          *1.* #_render-markup(azione-input)
           #if inner-input-table != none [
-            #v(4pt)
-            #inner-input-table
-            #v(4pt)
-          ] else [
             #v(3pt)
+            #inner-input-table
+            #v(3pt)
+          ] else [
+            #v(2pt)
           ]
-          *2.* #azione-finale
+          *2.* #_render-markup(azione-finale)
           #for (i, passo) in passi-extra.enumerate() [
-            \ *#(i + 3).* #passo
+            \ *#(i + 3).* #_render-markup(passo)
           ]
         ],
 
