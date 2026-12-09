@@ -1,11 +1,13 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Introduzione <introduzione>
+
 Il presente *Test Summary Report (TSR)* raccoglie, sintetizza e valuta i risultati complessivi delle attività di verifica e validazione eseguite sulla piattaforma *Pharos*. Consolida i dati quantitativi (successi e fallimenti per esecuzione, coverage) e lo stato delle anomalie registrate nel `TIR_Pharos`, e valuta lo stato dei criteri di uscita del `TP_Pharos`.
 
-Il report descrive lo stato *alla data del 09/12/2026*. Non attesta il superamento complessivo della campagna: le suite di sistema (`Playwright`), accessibilità e database (`pgTAP`) non sono comprese nelle esecuzioni qui riassunte, come specificato nelle sezioni seguenti.
+Il report descrive lo stato *alla data del 09/12/2026* e non attesta il superamento complessivo della campagna, in quanto le suite di sistema (`Playwright`), accessibilità e database (`pgTAP`) non sono comprese nelle esecuzioni qui riassunte, come specificato nelle sezioni seguenti.
 
 == Relazione con gli altri documenti
+
 #table(
   columns: (auto, 1fr),
   ..table-style(palette-primary),
@@ -19,4 +21,5 @@ Il report descrive lo stato *alla data del 09/12/2026*. Non attesta il superamen
 )
 
 == Sottosistemi sottoposti a verifica
+
 Crittografia client e gestione delle chiavi; stato e iter della pratica; archivio offline e sincronizzazione (PWA); sicurezza client (accesso, MFA, _Panic Button_, scadenza sessione, sblocco del Diario); gestori applicativi e viste per `UTENTE` e `CDF`; Edge Functions di invio, consultazione, presa in carico, avanzamento, chiusura e notifiche.
