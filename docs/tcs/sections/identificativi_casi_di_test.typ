@@ -175,7 +175,7 @@ I casi seguenti costituiscono le specifiche logiche di Livello 1; ciascuna voce 
 
 #set table.cell(breakable: false)
 #table(
-  columns: (auto, auto, auto, auto, auto),
+  columns: (auto, auto, 30%, auto, auto),
   ..table-style(palette-primary),
   inset: 7pt,
   align: left + horizon,
@@ -192,7 +192,7 @@ I casi seguenti costituiscono le specifiche logiche di Livello 1; ciascuna voce 
   [`TC-UNIT-103`], [Crittografia], [Derivazione chiavi `PBKDF2-SHA256` (≥ 600.000 iterazioni), salt casuale e validazione policy passphrase keystore CDF (≥ 20 caratteri)], [P1], [`RNF_A_01`, ADR-002 Sez. 6],
   [`TC-UNIT-104`], [Crittografia], [Generazione, formattazione, verifica e ripristino `DEK`/keystore tramite _Recovery Key_ (scenari validi, chiavi corrotte e mancanti)], [P1], [`RNF_A_01`, ADR-002 Sez. 7],
   [`TC-UNIT-105`], [Crittografia], [Igiene delle chiavi in RAM: `CryptoKey` importate con `extractable: false`, azzeramento su logout e assenza di persistenza su `localStorage`/`sessionStorage`/cookie], [P1], [`RNF_A_01`, ADR-002 Sez. 4.6],
-  [`TC-UNIT-106`], [Crittografia], [`GestoreCifraturaClient.decifraE2EEUtente`: decifratura lato utente delle note del `CDF` visibili con la copia utente della `DEK_Pratica`; richiede il Diario sbloccato e rileva manomissioni e `IV` non validi], [P1], [`RF_GU_06`, `RNF_A_01`, ADR-002 Sez. 4.5],
+  [`TC-UNIT-106`], [Crittografia], [`GestoreCifraturaClient. decifraE2EEUtente`: decifratura lato utente delle note del `CDF` visibili con la copia utente della `DEK_Pratica`; richiede il Diario sbloccato e rileva manomissioni e `IV` non validi], [P1], [`RF_GU_06`, `RNF_A_01`, ADR-002 Sez. 4.5],
   [`TC-UNIT-200`], [Gestore Stato], [Pattern `State` (`STD_01`): esecuzione delle transizioni lecite lungo il ciclo di vita della pratica (`INVIATA → PRESA_IN_CARICO → IN_LAVORAZIONE ↔ IN_ATTESA_INTEGRAZIONI → CHIUSA`)], [P1], [SDD `STD_01`, DPD _State_],
   [`TC-UNIT-201`], [Gestore Stato], [Pattern `State`: rifiuto sistematico delle transizioni non ammesse da stati iniziali e intermedi (es. chiusura o richiesta integrazioni da `INVIATA`, richieste duplicate)], [P1], [SDD `STD_01`, DPD _State_],
   [`TC-UNIT-202`], [Gestore Stato], [Invarianti stati terminali (`CHIUSA`, `ARCHIVIATA`): blocco assoluto di transizioni, aggiunta note o mutazioni lato dominio client], [P1], [`RNF_A_02`, DPD _State_],
@@ -211,7 +211,8 @@ I casi seguenti costituiscono le specifiche logiche di Livello 1; ciascuna voce 
   [`TC-UNIT-501`], [Validatori], [Validazione allegati client: limiti di dimensione massima, tipologia MIME e rimozione metadati/nomi file originali], [P2], [`RNF_A_01`, ADR-002 Sez. 8],
   [`TC-UNIT-502`], [Validatori], [Filtri e ordinamento lato client sui metadati strutturati non sensibili della dashboard CDF], [P3], [`RF_GCDF_02`, ADR-002 Sez. 6],
   [`TC-UNIT-503`], [Gestori], [`GestoreSegnalazione`: riepilogo pre-invio, cifratura e caricamento allegati, eliminazione della bozza dopo l'invio e salvataggio locale di ripiego su errore di trasporto], [P1], [`RF_GU_04`, `RF_GU_05`, `RNF_A_03`],
-  [`TC-UNIT-504`], [Gestori], [`GestoreConsultazioneSegnalazioni`: unione ordinata di pratiche e bozze, errori di lettura e di trasporto, decifratura di note ed esito con distinzione dei casi `DIARIO_BLOCCATO` e `DECIFRATURA_FALLITA`], [P1], [`RF_GU_06`, `RF_GU_07`, `RNF_A_01`],
+  [`TC-UNIT-504`], [Gestori], [`GestoreConsultazione 
+Segnalazioni`: unione ordinata di pratiche e bozze, errori di lettura e di trasporto, decifratura di note ed esito con distinzione dei casi `DIARIO_BLOCCATO` e `DECIFRATURA_FALLITA`], [P1], [`RF_GU_06`, `RF_GU_07`, `RNF_A_01`],
   [`TC-UNIT-505`], [Gestori], [`registrazioneEventoDiario`: validazione e cifratura degli allegati (vuoti, oltre 50 MiB, `MIME` vietati), salvataggio con `IV` distinti e ordinamento cronologico inverso degli eventi], [P2], [`RF_GU_01`, `RF_GU_02`, `RNF_A_01`, `RNF_U_02`],
   [`TC-UNIT-506`], [Gestori], [`invioIntegrazioni`: validazione degli allegati e rifiuto dell'invio se la pratica non è più in `IN_ATTESA_INTEGRAZIONI`], [P2], [`RF_GU_08`, `RNF_U_02`],
   [`TC-UNIT-507`], [Gestori], [Rubrica Servizi Territoriali: adattatori di riga, lettura dei soli servizi attivi, ricerca per categoria con ripiego sui contatti nazionali e scarto dei siti non `http(s)`], [P3], [`RF_GU_11`, `RNF_A_03`],

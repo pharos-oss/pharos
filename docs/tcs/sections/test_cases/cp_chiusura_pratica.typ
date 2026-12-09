@@ -26,7 +26,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   #set par(justify: false)
   #set text(hyphenate: false)
   #table(
-    columns: (19%, 26%, 34%, 21%),
+    columns: (19%, 26%, 34%, 26%),
     ..table-style(palette-primary),
     inset: 7pt,
     align: horizon,
@@ -69,7 +69,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `[ERROR]`
     ],
     [*`notaConclusiva`*],
-    [Nota conclusiva cifrata E2EE (`EsitoPratica.notaConclusivaCifrata`, `iv`)],
+    [Nota conclusiva cifrata E2EE (`EsitoPratica. notaConclusivaCifrata`, `iv`)],
     [
       - Compilata (cifrata E2EE con `DEK_Pratica` e IV a 96 bit)
       - Assente o vuota (esito con nota facoltativa)
@@ -126,7 +126,7 @@ Il vincolo `[PROPERTY: esito_facoltativo]` / `[IF: esito_facoltativo]` consente 
   #set text(hyphenate: false, size: 7.8pt)
   #set table.cell(breakable: false)
   #table(
-    columns: (9%, 17%, 18%, 10%, 7%, 10%, 20%, 9%),
+    columns: (9%, 18%, 23%, 9%, 7%, 5%, 29%, 9%),
     ..table-style(palette-primary),
     inset: 4.5pt,
     align: horizon,

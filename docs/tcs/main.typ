@@ -14,7 +14,7 @@
 
 #let revision-history = (
   ("30/11/2026", "0.1", "Stesura sezioni: introduzione, template e convenzione nei casi di test", "Alessia D'Amico, Gianmarco Raimondi"),
-  ("09/12/2026", "0.3", "Raffinamento derivazione Category-Partition (vincoli [PROPERTY], [IF], [SINGLE], allineamento RF_GCDF_06) e aggiornamento catalogo identificativi", "Gianmarco Raimondi, Alessia D'Amico"),
+  ("09/12/2026", "0.2", "Raffinamento derivazione Category-Partition (vincoli [PROPERTY], [IF], [SINGLE], allineamento RF_GCDF_06) e aggiornamento catalogo identificativi", "Gianmarco Raimondi, Alessia D'Amico"),
 )
 
 #show: doc-template.with(
