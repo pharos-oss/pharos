@@ -116,7 +116,7 @@ Di seguito si riporta un esempio illustrativo di compilazione della scheda (iden
   test-items: [
     - *Flusso:* `[F1]` Autenticazione e Controllo Accessi (registrazione self-service).
     - *Componenti:* Vista registrazione PWA, Supabase Auth Hook / trigger di validazione dominio.
-    - *Tracciabilità:* `RAD` v1.0 (`RNF_S_01`), `SDD` v1.0 (`GestoreAccessiSicurezza`), `ADR-002` (Sez. 4.2 — Registrazione Utenti e Whitelist Dominio).
+    - *Tracciabilità:* `RAD` v1.3 (`RNF_S_01`), `SDD` v1.5 (`GestoreAccessiSicurezza`), `ADR-002` (Sez. 4.2 — Registrazione Utenti e Whitelist Dominio).
   ],
   input: [
     - *Indirizzo e-mail:* `utente.esterno@gmail.com` _(partizione non valida — dominio esterno)_.

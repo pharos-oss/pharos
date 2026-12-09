@@ -2,7 +2,7 @@
 
 = Casi di Test <casi_test>
 
-La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma Pharos. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` v1.2) ai contratti progettuali del *System Design Document* (`SDD_Pharos` v1.5) e del *Design Pattern Document* (`DPD_Pharos` v1.0).
+La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma Pharos. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` v1.3) ai contratti progettuali del *System Design Document* (`SDD_Pharos` v1.5) e del *Design Pattern Document* (`DPD_Pharos` v1.0).
 
 L'adozione del metodo *Category-Partition* per la derivazione dei *Test Frame* consente di:
 
@@ -56,7 +56,7 @@ Un codice `TF_<AREA>_<NN>` riportato nella scheda di un caso di test non basta a
 
 Per ogni area la derivazione segue una struttura standardizzata articolata in quattro elementi:
 
-+ *Riferimenti architetturali e contratto del metodo:* tracciabilità verso requisiti `RAD_Pharos` v1.1, diagramma degli stati `STD_01`, sottosistemi e firme del Class Diagram ristrutturato (`SDD_Pharos` v1.0), pattern architetturali (`DPD_Pharos` v1.0), componenti implementativi MVP (`ADR-002`), pre-condizioni e post-condizioni.
++ *Riferimenti architetturali e contratto del metodo:* tracciabilità verso requisiti `RAD_Pharos` v1.3, diagramma degli stati `STD_01`, sottosistemi e firme del Class Diagram ristrutturato (`SDD_Pharos` v1.5), pattern architetturali (`DPD_Pharos` v1.0), componenti implementativi MVP (`ADR-002`), pre-condizioni e post-condizioni.
 
 + *Tabella di partizionamento (`Parametro / Ambiente`, `Categoria`, `Scelte`, `Vincoli`):* i parametri di ingresso e le condizioni ambientali (contrassegnate «ambiente») scomposti in partizioni disgiunte e annotati con i vincoli sopra definiti.
 
@@ -70,13 +70,13 @@ Una specifica di area è considerata completa al soddisfacimento congiunto dei s
 
 - Assenza totale di combinazioni inconsistenti, di proprietà non referenziate e univocità dei codici identificativi `TF_*` e `TC-SYS-*`.
 
-- Piena coerenza tra i parametri/vincoli modellati nei test, il diagramma `STD_01`, i requisiti di `RAD_Pharos` v1.1 e le firme dei metodi progettate in `SDD_Pharos` v1.0 e `DPD_Pharos` v1.0.
+- Piena coerenza tra i parametri/vincoli modellati nei test, il diagramma `STD_01`, i requisiti di `RAD_Pharos` v1.3 e le firme dei metodi progettate in `SDD_Pharos` v1.5 e `DPD_Pharos` v1.0.
 
 #pagebreak(weak: true)
 
 == Tracciabilità tra RAD, SDD, DPD e implementazione MVP
 
-La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_ (`SDD_Pharos` v1.0), i pattern GoF (`DPD_Pharos` v1.0) e la corrispondente realizzazione nello stack MVP (`ADR-002`) per le aree critiche oggetto di specifica.
+La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_ (`SDD_Pharos` v1.5), i pattern GoF (`DPD_Pharos` v1.0) e la corrispondente realizzazione nello stack MVP (`ADR-002`) per le aree critiche oggetto di specifica.
 
 #[
   #set par(justify: false)
@@ -89,15 +89,15 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     table.header(
       [*Area Funzionale*],
       [*Sottosistema SDD & Pattern DPD*],
-      [*Classe e Firma Metodo (`SDD_Pharos` v1.0)*],
-      [*Requisiti `RAD_Pharos` v1.1*],
+      [*Classe e Firma Metodo (`SDD_Pharos` v1.5)*],
+      [*Requisiti `RAD_Pharos` v1.3*],
       [*Componenti MVP (`ADR-002`)*],
     ),
     [*Invio segnalazione* \ (`FT_04`, flusso `[F3]`)],
     [`Gestione Utente` (`MO_GU`) \ _Observer_ (`ConcreteSubject`)],
     [`GestoreSegnalazione.inviaSegnalazione(datiCifrati: Byte[], metadati: MetadatoStatistico, allegati: List<Allegato>): Segnalazione` \ (`GestoreCifraturaClient.cifraE2EE`)],
     [`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `RNF_U_02`, `UC_03`, `SC_U_01`, `SC_U_06`],
-    [*`allegati-prepara-upload`, `invia-segnalazione`, `notifica-invia-cieca`*],
+    [`allegati-prepara-upload`, `invia-segnalazione`, `notifica-invia-cieca`],
     [*Richiesta integrazioni* \ (`FT_06`, flusso `[F3]`)],
     [`Gestione CDF` (`MO_GCDF`) \ _State_, _Observer_ (`ConcreteSubject`)],
     [`GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` \ (`Pratica.richiediIntegrazioni`)],

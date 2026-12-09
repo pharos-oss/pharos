@@ -8,7 +8,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD_Pharos` v1.2 (`RF_GU_07`, `RF_GCDF_03`--`RF_GCDF_06`, `RNF_A_01`, `SC_U_03`, `UC_01`, `UC_CDF_01`, `UC_CDF_02`), `SDD_Pharos` v1.5 (`:NotificationService`), `STD_01`, `DPD_Pharos` v1.0 (_Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_06`, notifiche cieche/neutre e semantica _opt-in_ e-mail).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.3 (`RF_GU_07`, `RF_GCDF_03`--`RF_GCDF_06`, `RNF_A_01`, `SC_U_03`, `UC_01`, `UC_CDF_01`, `UC_CDF_02`), `SDD_Pharos` v1.5 (`:NotificationService`), `STD_01`, `DPD_Pharos` v1.0 (_Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_06`, notifiche cieche/neutre e semantica _opt-in_ e-mail).
 
 - *Firma SDD e componenti MVP:*
 
@@ -98,7 +98,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
   )
 ]
 
-Il prodotto cartesiano tra i quattro stati che invocano `notificaUtente()` in `STD_01` e le due impostazioni del canale e-mail genera esattamente 8 combinazioni nominali (`TF_NOT_01`--`TF_NOT_08`), tutte coerenti con il modello di recapito duale definito in `ADR-002` e `TP_Pharos`, integrate dal frame di guasto isolato `TF_NOT_09` (`DPD_Pharos` v1.0).
+Il prodotto cartesiano tra i quattro stati che invocano `notificaUtente()` in `STD_01` e le due impostazioni del canale e-mail genera esattamente 8 combinazioni nominali (`TF_NOT_01`--`TF_NOT_08`), tutte coerenti con il modello di recapito duale definito in `ADR-002` e `TP_Pharos` v0.4, integrate dal frame di guasto isolato `TF_NOT_09` (`DPD_Pharos` v1.0).
 
 #pagebreak()
 

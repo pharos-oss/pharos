@@ -52,7 +52,7 @@ La specifica include inoltre i casi di test dedicati ai requisiti non funzionali
 
 - *Test Plan Document (TPD) - Progetto Pharos:* Documento di pianificazione primaria da cui derivano la strategia, i livelli di test, gli ambienti, le priorità di copertura; i 48 Test Frame (_Category Partition_) sono derivati nel presente TCS in @casi_test.
 
-- *Requirements Analysis Document (RAD) - Progetto Pharos, v1.2:* Fonte primaria dei requisiti funzionali, non funzionali e dei casi d'uso utilizzati come oracolo per la definizione dei test.
+- *Requirements Analysis Document (RAD) - Progetto Pharos, v1.3:* Fonte primaria dei requisiti funzionali, non funzionali e dei casi d'uso utilizzati come oracolo per la definizione dei test.
 
 - *System Design Document (SDD) - Progetto Pharos, v1.5:* Riferimento architetturale per la decomposizione in sottosistemi, le firme dei metodi e le interfacce coinvolte nei test di integrazione e sistema.
 

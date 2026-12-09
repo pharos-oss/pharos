@@ -2,7 +2,7 @@
 
 = Identificativi dei casi di test (Catalogo e Tracciabilità) <identificativi_casi_di_test>
 
-La presente sezione assegna formalmente gli identificativi univoci di Livello 1 (`TC-<LIVELLO>-<NNN>`) a tutti i casi di test logici previsti nella baseline dell'MVP di Pharos. L'assegnazione è priva di collisioni, riflette la mappatura integrale con i 48 Test Frame (_Category Partition_) derivati nella sezione @casi_test del presente documento e garantisce la coerenza trasversale con `RAD` v1.2, `SDD` v1.5, `DPD` v1.0 e `ADR-002`.
+La presente sezione assegna formalmente gli identificativi univoci di Livello 1 (`TC-<LIVELLO>-<NNN>`) a tutti i casi di test logici previsti nella baseline dell'MVP di Pharos. L'assegnazione è priva di collisioni, riflette la mappatura integrale con i 48 Test Frame (_Category Partition_) derivati nella sezione @casi_test del presente documento e garantisce la coerenza trasversale con `RAD` v1.3, `SDD` v1.5, `DPD` v1.0 e `ADR-002`.
 
 Ogni identificativo censito in questo catalogo funge da contenitore logico stabile per i relativi sotto-casi automatizzati di Livello 2 (`TC-<LIVELLO>-<NNN>.<NN>`) sviluppati nelle suite CI; le fasce numeriche a centinaia mantengono un ampio margine di crescita controllata per eventuali nuovi contratti senza alterare gli identificativi già assegnati.
 
@@ -323,12 +323,12 @@ La tabella seguente consolida la baseline degli identificativi di Livello 1 defi
     [*Test Frame*],
     [*Estendibilità e unicità*],
   ),
-  [`TC-SYS`], [`001–015`, `100–109`, `200–208`, `300–310`, `400–402`], [48], [50 / 50 (100%)], [Univoci (`000` riservato a esempio); estendibili via `.NN` e margini liberi],
+  [`TC-SYS`], [`001–015`, `100–109`, `200–208`, `300–310`, `400–402`], [48], [48 / 48 (100%)], [Univoci (`000` riservato a esempio); estendibili via `.NN` e margini liberi],
   [`TC-UNIT`], [`100–106`, `200–205`, `300–303`, `400–403`, `500–509`, `600–608`], [40], [— (Unit / White-box)], [Univoci; mappati `1:N` ai sotto-casi `.01–.NN` in `Vitest`],
   [`TC-INT-DB`], [`100–105`, `200–203`, `300–301`], [12], [— (DB / RLS / ACID)], [Univoci; mappati `1:N` ai sotto-casi `.01–.NN` in `pgTAP`],
   [`TC-INT-API`], [`100–102`, `200–203`, `300–304`, `400–401`], [14], [— (Contratti Edge)], [Univoci; mappati `1:N` ai sotto-casi `.01–.NN` in `Deno Test`],
   [`TC-A11Y`], [`001–005`], [5], [— (Audit WCAG 2.1 AA)], [Univoci; estendibili su `006–099` e sotto-casi `.NN`],
-  [*Totale*], [*5 suite automatizzate ADR-002*], [*119*], [*50 / 50 (100%)*], [*100% univoci, verificati a compilazione e tracciati verso RAD/SDD/DPD e verso i Test Frame*],
+  [*Totale*], [*5 suite automatizzate ADR-002*], [*119*], [*48 / 48 (100%)*], [*100% univoci, verificati a compilazione e tracciati verso RAD/SDD/DPD e verso i Test Frame*],
 )
 
 == Tracciabilità dei test automatizzati implementati (Livello 2)
@@ -396,4 +396,4 @@ Alcuni test parametrici di `Deno Test` generati da cicli (matrice delle transizi
   [*Totale*], [*`Vitest` / `Deno Test`*], [*226 / 82*], [],
 )
 
-La baseline misurata il 09/12/2026 sul codice dell'MVP, in ambiente locale, è la seguente: `Vitest` esegue 226 test con _line coverage_ dell'83,34% sui moduli `TypeScript` (`core` e `features`); `Deno Test` esegue 107 casi (87 funzioni di test) con _line coverage_ dell'89,27% sulle Edge Functions. Entrambe le misure rispettano la soglia minima dell'80% fissata nel `TPD`; il valore di riferimento ufficiale per la `Deno Test` è quello calcolato dalla pipeline CI, che applica la stessa soglia. I componenti `.vue` non rientrano nella misura di _line coverage_ e sono verificati dai test di vista `TC-UNIT-600`–`608`.
+La baseline misurata il 09/12/2026 sul codice dell'MVP, in ambiente locale, è la seguente: `Vitest` esegue 226 test con _line coverage_ dell'83,34% sui moduli `TypeScript` (`core` e `features`); `Deno Test` esegue 107 casi (87 funzioni di test) con _line coverage_ dell'89,27% sulle Edge Functions. Entrambe le misure rispettano la soglia minima dell'80% fissata nel `TPD`; il valore di riferimento ufficiale per `Deno Test` è quello calcolato dalla pipeline CI, che applica la stessa soglia. I componenti `.vue` non rientrano nella misura di _line coverage_ e sono verificati dai test di vista `TC-UNIT-600`–`608`.

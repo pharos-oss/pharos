@@ -8,7 +8,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD_Pharos` v1.2 (`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `RNF_U_02`, `UC_03`, `SC_U_01`, `SC_U_06`), `SDD_Pharos` v1.5 (`CD_02_01`), `STD_01`, `DPD_Pharos` v1.0 (_Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_04`).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.3 (`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `RNF_U_02`, `UC_03`, `SC_U_01`, `SC_U_06`), `SDD_Pharos` v1.5 (`CD_02_01`), `STD_01`, `DPD_Pharos` v1.0 (_Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_04`).
 
 - *Firma SDD e componenti MVP:*
 
@@ -91,8 +91,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `[IF: ha_eventi]`, `[ERROR]`
     ],
     [*Cifratura del payload*],
-    [Forma di `datiCifrati` ricevuto dal server (`GestoreAccessiSicurezza.
-    verificaTransitoCifrato`)],
+    [Forma di `datiCifrati` ricevuto dal server (`GestoreAccessiSicurezza.verificaTransitoCifrato`)],
     [
       - Payload cifrato E2EE (`Byte[]` opaco)
       - Payload in chiaro o non conforme al formato cifrato

@@ -6,7 +6,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD_Pharos` v1.2 (`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`, `SC_CDF_03`), `SDD_Pharos` v1.5 (`CD_02_01`, `CD_02_02`), `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_08`).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.3 (`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`, `SC_CDF_03`), `SDD_Pharos` v1.5 (`CD_02_01`, `CD_02_02`), `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_08`).
 
 - *Firma SDD e componenti MVP:*
 

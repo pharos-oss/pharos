@@ -6,7 +6,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD_Pharos` v1.2 (`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`), `SDD_Pharos` v1.5, `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_06`).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.3 (`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`), `SDD_Pharos` v1.5, `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_06`).
 
 - *Firma SDD e componenti MVP:*
 
@@ -14,7 +14,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
   - Edge Functions / RPC MVP: `pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`.
 
-- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (nell'MVP: e-mail istituzionale, password e MFA TOTP con sblocco del keystore `RSA-OAEP` tramite `cdf-recupera-keystore`, in sostituzione di `SSO + MFA` e `:HSM_KMS` previsti a regime in `SDD_Pharos` v1.0); pratica nello stato `IN_LAVORAZIONE` (unico stato da cui `STD_01` ammette la transizione `InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni`, priva di guardia; lo stato `BOZZA` non compare tra gli stati errati poiché è confinato lato client e inaccessibile al `CDF`); sottosistema `Audit Log Immodificabile` operativo per la scrittura sincrona e vincolante (`DPD_Pharos` v1.0, `RNF_L_02`).
+- *Pre-condizioni:* sessione valida su `:CDFWorkstation` con ruolo `RuoloSistema.CDF` (nell'MVP: e-mail istituzionale, password e MFA TOTP con sblocco del keystore `RSA-OAEP` tramite `cdf-recupera-keystore`, in sostituzione di `SSO + MFA` e `:HSM_KMS` previsti a regime in `SDD_Pharos` v1.5); pratica nello stato `IN_LAVORAZIONE` (unico stato da cui `STD_01` ammette la transizione `InLavorazione --> InAttesaDiIntegrazioni : richiediIntegrazioni [testo della richiesta presente]`; lo stato `BOZZA` non compare tra gli stati errati poiché è confinato lato client e inaccessibile al `CDF`); sottosistema `Audit Log Immodificabile` operativo per la scrittura sincrona e vincolante (`DPD_Pharos` v1.0, `RNF_L_02`).
 
 - *Post-condizioni:* transizione atomica della `Pratica` allo stato `IN_ATTESA_INTEGRAZIONI` (`InAttesaDiIntegrazioni` in `STD_01`); salvataggio di `richiestaCifrata` (cifrata E2EE con `DEK_Pratica`) e registrazione su `StoricoTransizione` e `VoceAudit` (`GestoreAuditLog.registraOperazione`) nella stessa transazione ACID; emissione disaccoppiata della notifica cieca all'utente tramite `GestoreNotifiche.inviaNotificaStato` (`entry / notificaUtente()` in `STD_01`, `ConcreteObserver 1`).
 
@@ -131,8 +131,7 @@ Il partizionamento genera 1 frame nominale (`TF_RIC_01`) e 10 frame `[ERROR]` es
     [*`TF_RIC_08`*], [`IN_LAVORAZIONE`], [Vuota \ `[ERROR]`], [`CDF`], [OK], [Errore di validazione sul campo, stato invariato (`IN_LAVORAZIONE`), nessuna notifica.], [`TC-SYS-205`],
     [*`TF_RIC_09`*], [`IN_LAVORAZIONE`], [Compilata], [`UTENTE` \ `[ERROR]`], [OK], [Operazione negata (`403` / policy RLS), stato invariato, nessuna notifica.], [`TC-SYS-206`],
     [*`TF_RIC_10`*], [`IN_LAVORAZIONE`], [Compilata], [`CDF`], [Err. audit \ `[ERROR]`], [Rollback transazionale ACID (`DPD_Pharos` v1.0), stato invariato (`IN_LAVORAZIONE`), nessuna notifica, errore mostrato al CDF (`RNF_L_02`).], [`TC-SYS-207`],
-    [*`TF_RIC_11`*], [`IN_LAVORAZIONE`], [In chiaro \ `[ERROR]`], [`CDF`], [OK], [Payload rifiutato da `GestoreAccessiSicurezza.
-    verificaTransitoCifrato`, stato invariato, nessuna richiesta salvata, nessuna notifica.], [`TC-SYS-208`],
+    [*`TF_RIC_11`*], [`IN_LAVORAZIONE`], [In chiaro \ `[ERROR]`], [`CDF`], [OK], [Payload rifiutato da `GestoreAccessiSicurezza.verificaTransitoCifrato`, stato invariato, nessuna richiesta salvata, nessuna notifica.], [`TC-SYS-208`],
   )
 ]
 
