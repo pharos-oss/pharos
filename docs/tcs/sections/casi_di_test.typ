@@ -14,7 +14,7 @@ Per ciascuna delle quattro aree, la derivazione segue un processo sistematico in
 
 + *Test Frame completi (`TF_<AREA>_<NN>`):* ogni Test Frame è una *tupla completa* che elenca *tutte le scelte*, esattamente una per ciascuna categoria dell'area, senza omissioni né costruzioni progressive «a piramide». Esempio per *Invio segnalazione*: `TF_INV_01` = `TIP1, DES1, EVE1, ALL1, CIF1, ORI1, CAN1`.
 
-+ *Scheda del caso di test (`1:1`):* ogni Test Frame è istanziato nella corrispondente scheda `TC-SYS-<NNN>`, sostituendo ciascuna scelta astratta con un valore concreto nella tabella `INPUT | VALORE`, specificando pre-condizione, flusso di eventi e *Output specifications* strutturate (`UI`, `API`, postcondizioni e criteri `PASS`/`FAIL`, cfr. @specifiche_output).
++ *Scheda del caso di test (`1:1`):* ogni Test Frame è istanziato nella corrispondente scheda `TC-SYS-<NNN>`, sostituendo ciascuna scelta astratta con i valori concreti, i tipi, i formati e i vincoli di intervallo definiti in @specifiche_input nella tabella `INPUT | VALORE`, specificando pre-condizione riproducibile, flusso di eventi dettagliato e *Output specifications* strutturate (`UI`, `API`, postcondizioni e criteri `PASS`/`FAIL`, cfr. @specifiche_output).
 
 === Annotazioni e vincoli adottati
 

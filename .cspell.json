@@ -272,7 +272,8 @@
     "loggato",
     "Estendibilità",
     "describedby",
-    "tracc"
+    "tracc",
+    "webp"
   ],
   "ignorePaths": [
     "docs/out/**",

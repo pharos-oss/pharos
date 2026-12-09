@@ -32,11 +32,78 @@ Ogni scheda operativa è organizzata in cinque blocchi essenziali, progettati pe
 
 + *Intestazione (`Test Case ID` | `Test Frame`):* riporta l'identificativo univoco `TC-SYS-<NNN>` e il codice del Test Frame accompagnato dall'elenco completo di tutti i codici scelta che lo compongono.
 + *Elementi oggetto di test:* elenca, per ciascun caso, la feature del `TP_Pharos` (`FT_04`, `FT_06`, `FT_08`) e il flusso `[F3]` di appartenenza, l'oggetto puntuale della verifica (funzionalità, guardia di stato, vincolo o scenario di guasto), i moduli, i sottosistemi, le classi e le Edge Function coinvolti, la tracciabilità verso `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos` e `ADR-002` e le versioni dei documenti e dell'ambiente (Supabase CLI, Deno, build del frontend) con l'eventuale configurazione specifica del caso. I contenuti sono mantenuti in `docs/tcs/data/test_items.typ`, una voce per identificativo `TC-SYS-<NNN>`: la compilazione si interrompe se una scheda ne è priva.
-+ *Pre-condizione:* descrive lo stato iniziale del sistema, l'utenza autenticata, il ruolo, lo stato della pratica e la configurazione dei servizi richiesti prima di avviare il flusso.
-+ *Flusso di eventi:* descrive la sequenza operativa numerata:
-  - passo `1`: tabella interna a due colonne `INPUT | VALORE`, che associa a ogni parametro o condizione ambientale del Test Frame (con il relativo codice scelta) il dato concreto inserito o predisposto;
-  - passo `2` (ed eventuali passi successivi): azione di conferma, invio o invocazione che innesca l'operazione sotto test.
++ *Pre-condizione:* descrive lo stato iniziale riproducibile del sistema (database dopo `supabase db reset`, utenza e ruolo autenticati, MFA/keystore/Diario sbloccati, stato della pratica, `IndexedDB` e Mailpit) prima dell'inserimento degli input.
++ *Flusso di eventi (Specifiche di Input e Azioni):* descrive la sequenza operativa numerata:
+  - passo `1`: tabella interna `INPUT | VALORE` che associa a ogni parametro o condizione ambientale del Test Frame il valore esatto (con tipo di dato, formato, intervallo, MIME/dimensione o payload JSON) secondo le regole di @specifiche_input;
+  - passi `2..N`: sequenza esatta delle azioni utente o delle invocazioni HTTP necessarie per innescare l'operazione sotto test.
 + *Oracolo (Output atteso e criteri Pass/Fail):* formalizza in modo oggettivo e deterministico le *Output specifications* del caso di test secondo le quattro dimensioni definite in @specifiche_output.
+
+== Specifiche di Input e dati iniziali di riferimento <specifiche_input>
+
+Per rendere ogni caso di test 100% deterministico e riproducibile da qualsiasi esecutore, tutte le schede `TC-SYS-101`--`TC-SYS-409` fanno riferimento allo stato iniziale caricato da `supabase/seed.sql` (ripristinato tramite `supabase db reset`) e ai domini di validazione definiti in `RAD_Pharos` v1.3, `SDD_Pharos` v1.5 e `ADR-002`.
+
+=== Utenze, chiavi e record iniziali di seed (`supabase/seed.sql`)
+
+#[
+  #set par(justify: false)
+  #set text(hyphenate: false, size: 8.3pt)
+  #set table.cell(breakable: false)
+  #table(
+    columns: (20%, 29%, 51%),
+    ..table-style(palette-primary),
+    inset: 6pt,
+    align: horizon,
+    table.header([*Entità / Profilo*], [*Identificativo / Credenziali*], [*Stato iniziale e parametri di dominio*]),
+    [*Utente segnalante* \ (`UTENTE`)],
+    [`giulia.rossi@studenti.unisa.it` \ UUID: `10000000-0000-4000-8000-000000000001` \ Password: `PharosTest2026!`],
+    [Ruolo `app_metadata.ruolo = "UTENTE"`, componente accademica `STUDENTE`, `preferenze_notifiche.email_attiva = true` (modificabile per i casi `EML2`), Diario cifrato `dddddddd-dddd-4ddd-8ddd-000000000001` (passphrase `DiarioDemo2026!`).],
+    [*Consigliere di Fiducia* \ (`CDF`)],
+    [`elena.bianchi@unisa.it` \ UUID: `20000000-0000-4000-8000-000000000001` \ Password: `PharosTest2026!`],
+    [Ruolo `app_metadata.ruolo = "CDF"`, MFA TOTP attiva (`aal2`), profilo `public.cdf.attivo = true`, keystore `RSA-OAEP` `cdf-key-2026-v1` (passphrase sblocco `PharosSblocco2026-Demo`).],
+    [*Eventi del Diario* \ (`evento_diario`)],
+    [`E1`: `eeeeeeee-eeee-4eee-8eee-000000000001` \ `E2`: `eeeeeeee-eeee-4eee-8eee-000000000002`],
+    [Due eventi in stato `REGISTRATO` cifrati `AES-256-GCM-v1` nel Diario di `giulia.rossi`; per i casi con `> 1` eventi (`EVE3`) si crea un terzo evento `E3` (`eeeeeeee-eeee-4eee-8eee-000000000003`) tramite fixture o UI Diario.],
+    [*Pratica demo* \ (`pratica`)],
+    [`PH-2026-DEMO01` \ UUID: `60000000-0000-4000-8000-000000000001`],
+    [Segnalazione `50000000-0000-4000-8000-000000000001` (`MOLESTIE_MORALI_MOBBING`), stato iniziale `INVIATA`, `sola_lettura = false`, cifrata con `cdf-key-2026-v1`.],
+  )
+]
+
+=== Vincoli di tipo, formato e intervallo sugli input
+
+#[
+  #set par(justify: false)
+  #set text(hyphenate: false, size: 8.3pt)
+  #set table.cell(breakable: false)
+  #table(
+    columns: (22%, 23%, 55%),
+    ..table-style(palette-primary),
+    inset: 6pt,
+    align: horizon,
+    table.header([*Famiglia di Input*], [*Tipo / Formato*], [*Dominio valido e casi limite / non validi*]),
+    [*Tipologia e Componente*],
+    [`ENUM` (`string`)],
+    [Tipologia ∈ {`MOLESTIE_SESSUALI`, `MOLESTIE_MORALI_MOBBING`, `VIOLENZA_DI_GENERE`, `DISCRIMINAZIONE`, `STALKING`, `STRAINING`, `ABUSO_DI_POTERE`, `ALTRO`}; Componente ∈ {`STUDENTE`, `DOCENTE`, `PERSONALE_TA`, `DOTTORANDO_ASSEGNISTA`, `ALTRO`}. Non valido: `null` o stringa vuota.],
+    [*Descrizione segnalazione*],
+    [`string` UTF-8],
+    [Valido: lunghezza `trim()` ≥ 10 caratteri. Non valido / limite: `""` (0 char), `"   "` (soli spazi), `"breve"` (5 char < 10).],
+    [*Allegati (`RNF_U_02`)*],
+    [`File` / `Blob` binario],
+    [Dimensione: `1` B ≤ `size` ≤ `52_428_800` B (50 MiB). MIME ammessi: `application/pdf`, `image/jpeg`, `image/png`, `image/webp`, `text/plain`, audio (`mp3`, `m4a`, `ogg`, `wav`), video (`mp4`, `webm`). Non validi / limite: `0` B, `52_428_801` B (50 MiB + 1 B), `application/x-msdownload` (`script.exe`).],
+    [*Payload cifrato E2EE*],
+    [`Base64` + `IV` 96 bit],
+    [`versione_algoritmo = "E2EE-AES256GCM-RSAOAEP-SHA256-v1"`, `iv` Base64 esattamente 16 caratteri (12 byte), `payload_cifrato` e `dek_cifrata_cdf` Base64 non vuoti. Non valido: campi in chiaro (`descrizione`, `testo`, `nomeFile`), `iv` ≠ 16 char o Base64 malformato.],
+    [*Nota CDF / Richiesta integrazioni*],
+    [`string` UTF-8 cifrata],
+    [Valido: `1` ≤ `trim().length` ≤ `2000` caratteri (cifrata Base64 ≤ `16_384` char, `visibileUtente = true` per richieste integrazioni). Non valido: `""`, `"   "`, payload non Base64 o `iv` ≠ 16 char.],
+    [*Esito e Nota conclusiva*],
+    [`ENUM` + `Base64` opzionale],
+    [Esito ∈ {`RISOLTA_PROCEDURA_INFORMALE`, `AVVIATA_PROCEDURA_FORMALE`, `NON_PROCEDIBILE`}; nota facoltativa (`null`) per i primi due, obbligatoria (≥ 1 char cifrato) per `NON_PROCEDIBILE`. Non valido: `esito = null`, nota `null`/vuota su `NON_PROCEDIBILE`.],
+    [*Identificativi & Canali*],
+    [`UUID v4` / `boolean`],
+    [`idPratica`, `idBozza`, `eventiDiarioIds[]` in formato `UUID v4`; `preferenze_notifiche.email_attiva` ∈ {`true`, `false`}; server SMTP locale Mailpit su `http://localhost:54324`.],
+  )
+]
 
 == Specifiche di Output e criteri oggettivi di Pass/Fail <specifiche_output>
 
@@ -83,16 +150,17 @@ Di seguito si riporta un esempio illustrativo di compilazione della scheda (`TC-
   titolo: "Esempio illustrativo — Invio segnalazione con tipologia non selezionata",
   test-frame: "TF_EX_01: TIP2, DES1, EVE1, ALL1, CIF1, ORI1, CAN1",
   esempio: true,
-  precondizione: [L'utente `giulia.rossi@studenti.unisa.it` (`UTENTE`) ha effettuato l'accesso, ha sbloccato il Diario e si trova nella schermata «Nuova segnalazione».],
+  precondizione: [Database ripristinato (`supabase db reset`); utente `giulia.rossi@studenti.unisa.it` (`UTENTE`, UUID `10000000-0000-4000-8000-000000000001`, password `PharosTest2026!`) autenticato con Diario sbloccato (`DiarioDemo2026!`) nella vista «Nuova segnalazione». Stack Supabase e Mailpit attivi.],
   azione-input: [L'utente compila il modulo di segnalazione omettendo la tipologia:],
   input-rows: (
-    ("Tipologia (TIP2)", "Nessuna tipologia selezionata (`null`, `[ERROR]`)"),
-    ("Descrizione (DES1)", "«Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
-    ("Eventi del Diario (EVE1)", "Nessun evento selezionato (`0` elementi)"),
-    ("Allegati (ALL1)", "Nessun file allegato"),
-    ("Cifratura payload (CIF1)", "Cifratura E2EE attiva"),
-    ("Origine (ORI1)", "Nuova segnalazione (`bozzaId == null`)"),
-    ("Canale di persistenza (CAN1)", "Backend operativo"),
+    ("Tipologia (TIP2)", "`null` — nessuna voce selezionata nel menu `tipologia` (`[ERROR]`)"),
+    ("Componente accademica", "`STUDENTE` (`ENUM`, obbligatorio per `MetadatoStatistico`)"),
+    ("Descrizione (DES1)", "`string` (66 char ≥ 10): «Dal 3 novembre il responsabile mi esclude dalle riunioni di gruppo.»"),
+    ("Eventi del Diario (EVE1)", "`eventiSelezionatiIds = []` (`UUID[]`, `0` elementi)"),
+    ("Allegati (ALL1)", "`allegatiAggiuntivi = []` (nessun `File` selezionato)"),
+    ("Cifratura payload (CIF1)", "Web Crypto attivo (`E2EE-AES256GCM-RSAOAEP-SHA256-v1`, `iv` 16 char Base64)"),
+    ("Origine (ORI1)", "`idBozza = null` (nuova segnalazione da `[*]`)"),
+    ("Canale di persistenza (CAN1)", "Backend reale attivo (`POST /functions/v1/invia-segnalazione`)"),
   ),
   azione-finale: [L'utente clicca sul pulsante «Rivedi e invia segnalazione».],
   oracolo: [
