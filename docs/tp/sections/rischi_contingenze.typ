@@ -62,4 +62,4 @@ Questa sezione identifica i rischi tecnici, organizzativi e ambientali specifici
 
 == Monitoraggio e riesame dei rischi
 
-Il `PM` e il `Responsabile Ambiente & CI/CD` riesaminano lo stato dei rischi `R_T01`–`R_T07` a ogni milestone di @pianificazione_attivita e ogniqualvolta si attivi una condizione di sospensione (`CS_01`–`CS_04`). Eventuali rischi materializzati durante la campagna e le relative contromisure adottate vengono rendicontati nella sezione conclusiva del *Test Summary Report (`TSR`)*.
+I `PM` (Gabriele Di Stefano, Roberta Galluzzo) e i `Responsabili Ambiente & CI/CD` (Gianmarco Raimondi, Francesco Imbriaco) riesaminano lo stato dei rischi `R_T01`–`R_T07` a ogni milestone di @pianificazione_attivita e ogniqualvolta si attivi una condizione di sospensione (`CS_01`–`CS_04`). Eventuali rischi materializzati durante la campagna e le relative contromisure adottate vengono rendicontati nella sezione conclusiva del *Test Summary Report (`TSR`)*.

@@ -274,7 +274,9 @@
     "describedby",
     "tracc",
     "webp",
-    "RACI"
+    "RACI",
+    "RACI",
+    "Galluzzo"
   ],
   "ignorePaths": [
     "docs/out/**",

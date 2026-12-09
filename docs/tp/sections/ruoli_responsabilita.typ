@@ -2,64 +2,67 @@
 
 = Ruoli e Responsabilità <ruoli_responsabilita>
 
-Per assicurare una chiara separazione tra chi progetta, chi sviluppa, chi esegue le verifiche e chi approva il rilascio, questa sezione definisce i ruoli organizzativi del team impegnato nella campagna di Verifica e Convalida (V&V). Tali ruoli sono distinti dai *ruoli applicativi* del System Under Test (`UTENTE`, `CDF`, `AUDIT_AUTORIZZATO`), descritti in @panoramica_sistema e simulati mediante utenze sintetiche durante i test.
+Per assicurare una chiara separazione tra chi progetta, chi sviluppa, chi esegue le verifiche e chi approva il rilascio, questa sezione definisce i ruoli organizzativi del team impegnato nella campagna di Verifica e Convalida (V&V), distribuendo il carico operativo tra i *Team Member (`TM`)* e i *Project Manager (`PM`)*. Tali ruoli sono distinti dai *ruoli applicativi* del System Under Test (`UTENTE`, `CDF`, `AUDIT_AUTORIZZATO`), descritti in @panoramica_sistema e simulati mediante utenze sintetiche durante i test.
 
 == Organizzazione del team di testing
 
-In coerenza con la governance del repository (`CONTRIBUTING.md` e `ADR-003`), il progetto Pharos si articola in due livelli di responsabilità — *Project Manager (PM)* e *Team Member (TM)* — declinati nei seguenti ruoli operativi per la fase di V&V:
-
-#[
-  #set par(justify: false)
-  #set text(hyphenate: false, size: 8.6pt)
-  #set table.cell(breakable: false)
-  #table(
-    columns: (22%, 14%, 64%),
-    ..table-style(palette-primary),
-    inset: 7pt,
-    align: horizon,
-    table.header(
-      [*Ruolo di Testing*],
-      [*Profilo*],
-      [*Responsabilità Principali*],
-    ),
-    [*Responsabile Qualità e Approvazione*],
-    [Project Manager (`PM`)],
-    [Approva il `TPD`, il `TCS` e i criteri di accettazione (`Global PASS` / `Global FAIL`); governa il triage dei difetti `S1`–`S2`, valida le eventuali sospensioni (`CS_01`–`CS_04`) e rilascia l'approvazione finale su `TSR` e Pull Request verso `dev`/`main`.],
-    [*Test Designer / Analista V&V*],
-    [Team Member (`TM`)],
-    [Progetta la strategia di copertura, deriva i 48 *Test Frame* completi con metodologia _Category-Partition_, redige e mantiene aggiornati `TPD` e `TCS` garantendo la tracciabilità bidirezionale verso `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos` e `ADR-002`.],
-    [*Sviluppatore / Test Engineer*],
-    [Team Member (`TM`)],
-    [Implementa e mantiene le cinque suite automatizzate (`Vitest`, `pgTAP`, `Deno Test`, `Playwright`, `@axe-core/playwright`), garantisce il rispetto delle soglie di _line coverage_ (≥ 90% sicurezza, ≥ 80% logica client ed Edge Functions), corregge i difetti aperti nei `TIR` e aggiunge i relativi test di regressione.],
-    [*Responsabile Ambiente & CI/CD*],
-    [Team Member (`TM`)],
-    [Mantiene l'ambiente containerizzato (`Docker`, `Supabase CLI`, script di seed e configurazione `ADR-004`) e i workflow `GitHub Actions`; monitora la stabilità dei runner, verifica il gate di copertura e gestisce il ripristino deterministico (`RR_03`).],
-    [*Test Executor & Incident Manager*],
-    [Team Member (`TM`)],
-    [Esegue la batteria finale di sistema allineata ai 48 casi del `TCS` e i controlli manuali di accettazione e accessibilità WCAG 2.1 AA; registra ogni esito `FAIL` o `BLOCKED` nei *Test Incident Report (`TIR`)* aprendo i relativi bug ticket su GitHub; redige il *Test Summary Report (`TSR`)* dopo la regressione finale.],
-  )
-]
-
-== Matrice di responsabilità (RACI)
-
-La matrice seguente assegna a ciascuna macro-attività di V&V i ruoli *R* (_Responsible_, esecutore), *A* (_Accountable_, approvatore finale), *C* (_Consulted_) e *I* (_Informed_). In conformità alle regole di revisione del repository, ogni Pull Request di codice o documentazione di test richiede la revisione di almeno un `TM` indipendente dall'autore e l'approvazione esplicita di un `PM`.
+In coerenza con la governance del repository (`CONTRIBUTING.md` e `ADR-003`), i sei `TM` e i due `PM` del progetto Pharos ricoprono i seguenti ruoli operativi per la fase di V&V:
 
 #[
   #set par(justify: false)
   #set text(hyphenate: false, size: 8.5pt)
   #set table.cell(breakable: false)
   #table(
-    columns: (36%, 12%, 13%, 13%, 13%, 13%),
+    columns: (21%, 24%, 55%),
     ..table-style(palette-primary),
-    inset: 6.5pt,
+    inset: 7pt,
+    align: horizon,
+    table.header(
+      [*Ruolo di Testing*],
+      [*Profilo e Assegnatari*],
+      [*Responsabilità Principali*],
+    ),
+    [*Responsabili Qualità e Approvazione*],
+    [`PM` \ Gabriele Di Stefano \ Roberta Galluzzo],
+    [Approvano il `TPD`, il `TCS` e i criteri di accettazione (`Global PASS` / `Global FAIL`); governano il triage dei difetti `S1`–`S2`, autorizzano sospensioni e riprese (`CS_01`–`CS_04`, `RR_01`–`RR_03`), monitorano i rischi e rilasciano l'approvazione finale su `TSR` e Pull Request verso `dev`/`main`.],
+    [*Test Designer / Analisti V&V*],
+    [`TM` \ Alessia D'Amico \ Gianmarco Raimondi],
+    [Progettano la strategia di copertura, derivano i 48 *Test Frame* completi con metodologia _Category-Partition_, redigono e mantengono aggiornati `TPD` e `TCS` (con *Output specifications* e criteri `PASS`/`FAIL`) garantendo la tracciabilità verso `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos` e `ADR-002`.],
+    [*Test Engineer (Frontend, E2E e Accessibilità)*],
+    [`TM` \ Carmine Saggese \ Leonardo Trotta],
+    [Implementano e mantengono le suite client (`Vitest`, `@vue/test-utils`, `fake-indexeddb`), i test di sistema E2E (`Playwright`) allineati ai 48 `TC-SYS` e gli audit WCAG 2.1 AA (`@axe-core/playwright`), garantendo le soglie di copertura (≥ 90% sicurezza, ≥ 80% logica client) e i test di regressione UI.],
+    [*Test Engineer (Database & API)*],
+    [`TM` \ Francesco Imbriaco \ Mario Senatore],
+    [Implementano e mantengono le suite di integrazione PostgreSQL (`pgTAP`: RLS _default-deny_, trigger di immutabilità e Audit Log _hash-chained_) e le suite Edge Functions (`Deno Test`, ≥ 80% _line coverage_), correggendo i difetti lato backend/DB e aggiungendo i test di regressione.],
+    [*Responsabili Ambiente & CI/CD*],
+    [`TM` \ Gianmarco Raimondi \ Francesco Imbriaco],
+    [Mantengono lo stack containerizzato (`Docker`, `Supabase CLI`, migrazioni, seed sintetici GDPR-compliant e configurazione `ADR-004`) e i workflow `GitHub Actions`; monitorano la stabilità dei runner, il gate di copertura CI e il ripristino deterministico (`RR_03`).],
+    [*Test Executor & Incident / TSR Manager*],
+    [`TM` (verifica incrociata) \ Alessia D'Amico \ Leonardo Trotta \ Mario Senatore],
+    [Eseguono la campagna finale di sistema allineata ai 48 casi del `TCS` e i controlli manuali di accettazione e WCAG 2.1 AA in indipendenza dagli autori delle singole feature; registrano ogni esito `FAIL` o `BLOCKED` nei `TIR` aprendo i bug ticket su GitHub e compilano il `TSR` finale.],
+  )
+]
+
+== Matrice di responsabilità (RACI)
+
+La matrice seguente assegna a ciascuna macro-attività di V&V i ruoli *R* (_Responsible_, esecutore), *A* (_Accountable_, approvatore finale), *C* (_Consulted_) e *I* (_Informed_). In conformità alle regole di revisione del repository, ogni Pull Request di codice o documentazione di test richiede la revisione di almeno un `TM` indipendente dall'autore e l'approvazione esplicita di uno dei `PM` (Gabriele Di Stefano o Roberta Galluzzo).
+
+#[
+  #set par(justify: false)
+  #set text(hyphenate: false, size: 8.4pt)
+  #set table.cell(breakable: false)
+  #table(
+    columns: (32%, 11%, 14%, 15%, 14%, 14%),
+    ..table-style(palette-primary),
+    inset: 6pt,
     align: (left + horizon, center + horizon, center + horizon, center + horizon, center + horizon, center + horizon),
     table.header(
       [*Attività di Verifica e Convalida*],
-      [*PM*],
-      [*Test Designer*],
-      [*Test Engineer*],
-      [*Ambiente / CI*],
-      [*Executor / TIR*],
+      [*PM* \ (G. Di Stefano, R. Galluzzo)],
+      [*Test Designer* \ (A. D'Amico, G. Raimondi)],
+      [*Test Engineer* \ (C. Saggese, L. Trotta, F. Imbriaco, M. Senatore)],
+      [*Ambiente / CI* \ (G. Raimondi, F. Imbriaco)],
+      [*Executor / TIR* \ (A. D'Amico, L. Trotta, M. Senatore)],
     ),
     [Redazione e aggiornamento `TPD`], [A], [R], [C], [C], [I],
     [Derivazione _Category-Partition_ e stesura `TCS`], [A], [R], [C], [I], [C],
