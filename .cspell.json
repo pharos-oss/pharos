@@ -257,7 +257,8 @@
     "Hmac",
     "regprocedure",
     "rolname",
-    "pwa"
+    "pwa",
+    "monospazio"
   ],
   "ignorePaths": [
     "docs/out/**",

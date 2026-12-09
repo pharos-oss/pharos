@@ -13,7 +13,9 @@
   ("Approvato da", "Project Manager"),
 )
 
-#let revision-history = ()
+#let revision-history = (
+  ("09/12/2026", "0.1", "Stesura del manuale di installazione", "Francesco Imbriaco"),
+)
 
 #show: doc-template.with(
   title: "Manuale di Installazione",
