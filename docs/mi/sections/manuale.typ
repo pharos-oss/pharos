@@ -52,6 +52,8 @@ Pharos usa queste porte, che devono essere libere: `8080` (sito), `54321` (servi
 = Impostazioni opzionali
 Di solito non serve cambiare nulla. Se vuoi personalizzare qualcosa, modifica le righe che ti interessano nel file `.env.docker` e riavvia Pharos.
 
+#[
+#set par(justify: false)
 #table(
   columns: (1.6fr, 2.4fr),
   ..table-style(palette-primary),
@@ -64,6 +66,7 @@ Di solito non serve cambiare nulla. Se vuoi personalizzare qualcosa, modifica le
   [`VITE_PANIC_EXIT_URL`], [Pagina a cui porta il pulsante di uscita rapida (`https://www.google.it`).],
   [`APPLY_SEED`], [Con `true` all'avvio vengono creati gli account e i dati di prova descritti qui sotto. Mettilo a `false` per un uso reale.],
 )
+]
 
 Dopo aver cambiato `VITE_ALLOWED_EMAIL_DOMAINS` o `VITE_PANIC_EXIT_URL` il sito va ricostruito: scrivi di nuovo il comando del punto 3.
 
