@@ -115,12 +115,13 @@ export class GestoreConsultazioneSegnalazioni {
       return { ...base, notaConclusiva: null }
     }
 
-    if (
-      !this.decifratore.isSbloccato() ||
-      !dettaglio.dekCifrataUtente ||
-      !dettaglio.ivDekUtente
-    ) {
+    if (!this.decifratore.isSbloccato()) {
       return { ...base, notaConclusiva: null, motivoNotaNonLeggibile: 'DIARIO_BLOCCATO' }
+    }
+    // Diario sbloccato ma senza la copia della chiave della pratica riservata all'utente
+    // (es. pratica non creata dall'app): sbloccare di nuovo non servirebbe, la nota non è leggibile.
+    if (!dettaglio.dekCifrataUtente || !dettaglio.ivDekUtente) {
+      return { ...base, notaConclusiva: null, motivoNotaNonLeggibile: 'DECIFRATURA_FALLITA' }
     }
 
     try {
@@ -142,12 +143,11 @@ export class GestoreConsultazioneSegnalazioni {
   ): Promise<NotaCdfVisibile> {
     const base = { id: nota.id, dataInserimento: nota.dataInserimento }
 
-    if (
-      !this.decifratore.isSbloccato() ||
-      !dettaglio.dekCifrataUtente ||
-      !dettaglio.ivDekUtente
-    ) {
+    if (!this.decifratore.isSbloccato()) {
       return { ...base, testo: null, motivoNonLeggibile: 'DIARIO_BLOCCATO' }
+    }
+    if (!dettaglio.dekCifrataUtente || !dettaglio.ivDekUtente) {
+      return { ...base, testo: null, motivoNonLeggibile: 'DECIFRATURA_FALLITA' }
     }
 
     try {
