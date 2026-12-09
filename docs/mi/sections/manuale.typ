@@ -17,10 +17,12 @@ Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Gi
 - Una connessione a Internet per il primo avvio, che scarica tutto il necessario.
 
 = Come installare e avviare Pharos
+
 + Scarica il progetto ed entra nella cartella:
   ```bash
   git clone https://github.com/pharos-oss/pharos.git
   cd pharos
+
   ```
 + Crea il file con le impostazioni e le chiavi di sicurezza locali. Copia e incolla questo blocco intero nel terminale: genera chiavi nuove, valide solo sul tuo computer, e le scrive in un file chiamato `.env.docker`.
   ```bash
@@ -40,12 +42,14 @@ Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Gi
   sed -i.bak "s|^ANON_KEY=.*|ANON_KEY=$ANON|" .env.docker
   sed -i.bak "s|^SERVICE_ROLE_KEY=.*|SERVICE_ROLE_KEY=$SERVICE|" .env.docker
   rm -f .env.docker.bak
+
   ```
 + Avvia tutto con un solo comando:
   ```bash
   docker compose --env-file .env.docker up -d --build --wait
   ```
   Il primo avvio richiede alcuni minuti. Quando il comando finisce senza errori, Pharos è pronto.
+
 + Apri il browser su #k("http://localhost:8080").
 
 Per spegnere Pharos scrivi `docker compose --env-file .env.docker down`; per riaccenderlo ripeti il comando del punto 3 (le chiavi del punto 2 si creano una volta sola). Se hai installato il programma `just`, gli stessi comandi sono `just docker-up` e `just docker-down`.
