@@ -15,6 +15,7 @@
 
 #let revision-history = (
   ("09/12/2026", "0.1", "Prima stesura: introduzione, test di unità e integrazione, test di sistema, stato delle anomalie e valutazione dei criteri di uscita", "Francesco Imbriaco"),
+  ("09/12/2026", "0.2", "Aggiunta dell'esecuzione ES-3 (test di infrastruttura, PR #160), nuova anomalia INC-05 e aggiornamento dei criteri di uscita", "Francesco Imbriaco"),
 )
 
 #show: doc-template.with(
