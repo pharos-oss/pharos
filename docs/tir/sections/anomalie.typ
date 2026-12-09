@@ -29,7 +29,7 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
   [*Ottenuto*], [L'area `CDF` mostrava un'icona statica senza notifiche e la funzione `rpc_invia_segnalazione` non creava alcuna notifica per i `CDF`.],
   [*Causa*], [Mancava la notifica ai `CDF` attivi nella funzione di invio e la campanella reale non era montata nel layout dell'area `CDF`.],
   [*Fix*], [Commit `3d715bb`: migrazione `20261212120000_notifica_nuova_segnalazione_per_cdf.sql` (una notifica per ogni `CDF` attivo, deduplicata); campanella con variante per sfondo scuro nel layout `CDF`; notifica di esempio nel seed.],
-  [*Test di regressione*], [`pgTAP` `002_invio_segnalazione` (piano portato a 18 asserzioni, non eseguito in questo report); `TC-UNIT-608.03`, `TC-UNIT-604.05`, `TC-UNIT-604.02` (`PASS` in `ES-3`).],
+  [*Test di regressione*], [`pgTAP` `002_invio_segnalazione` (piano portato a 18 asserzioni, non eseguito in questo report); `CampanellaNotifiche.spec.ts` (notifica del `CDF` verso il dettaglio nella sua area), `LayoutAreaCdf.spec.ts` (campanella reale al posto dell'icona statica), `DashboardCdfView.spec.ts` (messaggio quando non ci sono nuove segnalazioni in stato `INVIATA`): `PASS` in `ES-3`.],
 )
 
 #pagebreak()
@@ -47,7 +47,7 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
   [*Ottenuto*], [La pagina invitava a consultare il diario, ma le note non vi si trovano (sono cifrate con la chiave del diario e mostrate solo nel dettaglio): l'utente non aveva modo di leggerle.],
   [*Causa*], [Nel dettaglio della segnalazione non esisteva l'azione di sblocco del diario, necessaria per decifrare le note.],
   [*Fix*], [Commit `af026c8`: riquadro «Sblocca il diario per leggere le note» nel dettaglio, che ricarica le note dopo lo sblocco; messaggio della cronologia riformulato.],
-  [*Test di regressione*], [`TC-UNIT-603.03` (offre lo sblocco con note illeggibili), `TC-UNIT-603.04` (nessuno sblocco se le note sono leggibili): `PASS` in `ES-3`.],
+  [*Test di regressione*], [`dettaglioSegnalazioneView.spec.ts` (offre lo sblocco con note illeggibili; nessuno sblocco se le note sono leggibili): `PASS` in `ES-3`.],
 )
 
 == INC-03 – Messaggio errato «sblocca il diario» con diario già sbloccato
@@ -63,7 +63,7 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
   [*Ottenuto*], [Veniva mostrato l'invito a sbloccare il diario anche a diario già sbloccato, senza via d'uscita.],
   [*Causa*], [Il gestore di consultazione non distingueva il Diario bloccato (`DIARIO_BLOCCATO`) dalla mancanza della copia utente della chiave (`DECIFRATURA_FALLITA`).],
   [*Fix*], [Commit `974c488`: controllo dello stato di sblocco prima della decifratura e codice `DECIFRATURA_FALLITA` quando manca la copia della chiave.],
-  [*Test di regressione*], [`TC-UNIT-504.07`, `TC-UNIT-504.08`, `TC-UNIT-205.03`: `PASS` in `ES-3`.],
+  [*Test di regressione*], [`gestoreConsultazioneSegnalazioni.spec.ts` (nota non decifrabile con Diario sbloccato; isolamento del fallimento sulla singola nota) ed `esitoChiusuraUtente.spec.ts` (`DECIFRATURA_FALLITA` al posto di `DIARIO_BLOCCATO`): `PASS` in `ES-3`.],
 )
 
 #pagebreak()
@@ -99,7 +99,7 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
   [*Ottenuto*], [Circa il 75% nella pipeline CI, secondo quanto riferito dall'autore della modifica. Il valore non è stato riprodotto: la misura locale di `ES-2` è dell'81,57%.],
   [*Causa*], [Il codice condiviso delle Edge Functions (`_shared/authGuard`, `_shared/cdfPostEndpoint`, `_shared/logTecnico`) era poco coperto dalla suite ridotta. La differenza tra la misura locale e quella della pipeline dipende probabilmente dalla versione di `Deno` (2.9.6 in locale, 2.1.4 in CI) o dal perimetro dei file misurati (ipotesi, da verificare).],
   [*Fix*], [Commit `6ab457d`: 11 test di infrastruttura (`shared_infra.test.ts`, integrazioni di `inviaSegnalazione`, `pratiche_cdf_lista_dettaglio` e `utente_handler`).],
-  [*Test di regressione*], [`TC-INT-API-100.01`, `TC-INT-API-100.02`, `TC-INT-API-101.01`, `TC-INT-API-101.02`, `TC-INT-API-102.01`, `TC-INT-API-300.25`, `TC-INT-API-300.26`, `TC-INT-API-301.10`, `TC-INT-API-303.10`, `TC-INT-API-201.05`, `TC-INT-API-304.08`: `PASS` in `ES-3` (coverage locale 89,27%).],
+  [*Test di regressione*], [`shared_infra.test.ts` (decodifica JWT, `verificaAuthCdfMfa`, log tecnico, handler `CDF`, mappatura errori RPC, notifica con _fallback_), `inviaSegnalazione.test.ts` (preflight, `405`, JSON malformato, validazioni su `idBozza` e metadato) e `pratiche_cdf_lista_dettaglio.test.ts` (dettaglio pratica con `idPratica` non valido ed errori RPC): `PASS` in `ES-3` (coverage locale 89,27%).],
   [*Verifica*], [Il valore della pipeline CI dopo la correzione *non è ancora stato registrato* in questo report.],
 )
 

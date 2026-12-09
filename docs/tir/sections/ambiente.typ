@@ -28,6 +28,6 @@ Codice dell'MVP sul ramo `dev`. `ES-1` e `ES-2` sono state eseguite al _merge_ d
   align: left + horizon,
   table.header([*ID*], [*Data*], [*Descrizione*]),
   [`ES-1`], [09/12/2026], [Esecuzione di partenza sulla suite completa esistente su `dev`: `Vitest` e `Deno Test`, con misura della coverage.],
-  [`ES-2`], [09/12/2026], [Esecuzione dopo la riduzione dei test ridondanti (coverage mantenuta tra 80% e 85%), la rinomina dei test con gli ID di Livello 2 della TCS e l'aggiunta dello script di coverage. Stesso codice di prodotto di `ES-1`.],
+  [`ES-2`], [09/12/2026], [Esecuzione dopo la riduzione dei test ridondanti (coverage mantenuta tra 80% e 85%), l'aggiunta dello script di coverage. Stesso codice di prodotto di `ES-1`.],
   [`ES-3`], [09/12/2026], [Esecuzione su `dev` dopo il _merge_ della PR \#160: alla suite di `ES-2` si aggiungono 11 test di infrastruttura delle Edge Functions (`shared_infra.test.ts` e integrazioni di `inviaSegnalazione`, `pratiche_cdf_lista_dettaglio`, `utente_handler`), introdotti per riportare la coverage backend sopra la soglia dell'80% rilevata dalla pipeline CI. Ambiente locale come per `ES-2`.],
 )

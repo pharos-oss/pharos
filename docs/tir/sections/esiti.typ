@@ -20,76 +20,44 @@
 
 Il controllo dei tipi (`vue-tsc --noEmit`) è risultato privo di errori in `ES-2` e non è stato rieseguito in `ES-3`, in cui il codice client è invariato; nessun test è in stato `BLOCKED`. In `ES-2` il numero di test è diminuito perché sono stati rimossi quelli che non coprivano righe uniche, senza alcun calo di coverage rispetto a `ES-1`. In `ES-3` si aggiungono 11 test di `Deno Test` (da 96 a 107 casi) e la coverage backend sale dall'81,57% all'89,27% in ambiente locale; il valore ufficiale resta quello calcolato dalla pipeline CI sul _merge_ della PR \#160, da riportare in questo documento.
 
-== Esiti per Test Case della TCS
+== Esiti per area e suite
 
-La tabella riporta, per ogni caso di Livello 1 con test automatizzati, il numero di sotto-casi eseguiti in `ES-3` e l'esito. I sotto-casi sono i test il cui titolo inizia con `TC-<LIVELLO>-<NNN>.<NN>`.
+La tabella riporta, per area funzionale, il numero di test eseguiti in `ES-3` e l'esito. I test di unità e di integrazione non sono specificati caso per caso nella TCS: sono raggruppati per area e per file di test.
 
+#[
+#set text(size: 8.5pt, hyphenate: false)
+#set par(justify: false)
 #table(
-  columns: (auto, auto, auto, auto),
+  columns: (26%, 11%, 8%, 45%, 10%),
   ..table-style(palette-primary),
-  inset: 7pt,
+  inset: 6pt,
   align: left + horizon,
-  table.header([*ID Livello 1*], [*Suite*], [*Sotto-casi*], [*Esito*]),
-  [`TC-INT-API-100`], [Deno Test], [2], [`PASS`],
-  [`TC-INT-API-101`], [Deno Test], [2], [`PASS`],
-  [`TC-INT-API-102`], [Deno Test], [1], [`PASS`],
-  [`TC-INT-API-201`], [Deno Test], [5], [`PASS`],
-  [`TC-INT-API-202`], [Deno Test], [6], [`PASS`],
-  [`TC-INT-API-203`], [Deno Test], [12], [`PASS`],
-  [`TC-INT-API-300`], [Deno Test], [26], [`PASS`],
-  [`TC-INT-API-301`], [Deno Test], [10], [`PASS`],
-  [`TC-INT-API-303`], [Deno Test], [10], [`PASS`],
-  [`TC-INT-API-304`], [Deno Test], [8], [`PASS`],
-  [`TC-UNIT-101`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-102`], [Vitest], [2], [`PASS`],
-  [`TC-UNIT-103`], [Vitest], [2], [`PASS`],
-  [`TC-UNIT-104`], [Vitest], [3], [`PASS`],
-  [`TC-UNIT-105`], [Vitest], [2], [`PASS`],
-  [`TC-UNIT-106`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-200`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-204`], [Vitest], [13], [`PASS`],
-  [`TC-UNIT-205`], [Vitest], [13], [`PASS`],
-  [`TC-UNIT-300`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-301`], [Vitest], [3], [`PASS`],
-  [`TC-UNIT-302`], [Vitest], [1], [`PASS`],
-  [`TC-UNIT-303`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-400`], [Vitest], [2], [`PASS`],
-  [`TC-UNIT-401`], [Vitest], [1], [`PASS`],
-  [`TC-UNIT-402`], [Vitest], [10], [`PASS`],
-  [`TC-UNIT-403`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-500`], [Vitest], [1], [`PASS`],
-  [`TC-UNIT-501`], [Vitest], [2], [`PASS`],
-  [`TC-UNIT-503`], [Vitest], [8], [`PASS`],
-  [`TC-UNIT-504`], [Vitest], [14], [`PASS`],
-  [`TC-UNIT-505`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-506`], [Vitest], [8], [`PASS`],
-  [`TC-UNIT-507`], [Vitest], [18], [`PASS`],
-  [`TC-UNIT-508`], [Vitest], [20], [`PASS`],
-  [`TC-UNIT-509`], [Vitest], [11], [`PASS`],
-  [`TC-UNIT-600`], [Vitest], [3], [`PASS`],
-  [`TC-UNIT-601`], [Vitest], [3], [`PASS`],
-  [`TC-UNIT-602`], [Vitest], [7], [`PASS`],
-  [`TC-UNIT-603`], [Vitest], [17], [`PASS`],
-  [`TC-UNIT-604`], [Vitest], [5], [`PASS`],
-  [`TC-UNIT-605`], [Vitest], [3], [`PASS`],
-  [`TC-UNIT-606`], [Vitest], [3], [`PASS`],
-  [`TC-UNIT-607`], [Vitest], [13], [`PASS`],
-  [`TC-UNIT-608`], [Vitest], [3], [`PASS`],
+  table.header([*Area*], [*Suite*], [*Test*], [*File di test*], [*Esito*]),
+  [Crittografia client], [`Vitest`], [19], [`gestoreCifraturaClient.spec.ts`, `gestoreCifraturaClient.decifraUtente.spec.ts`], [`PASS`],
+  [Gestione dello stato della pratica e avanzamento dell'iter], [`Vitest`], [31], [`gestoreStatoSegnalazione.spec.ts`, `avanzamentoIter.spec.ts`, `gestoreAvanzamentoIter.spec.ts`, `esitoChiusuraUtente.spec.ts`, `statoPraticaUtente.spec.ts`], [`PASS`],
+  [PWA e archivio offline], [`Vitest`], [14], [`archivioOfflineLocale.spec.ts`, `archivioRubricaOffline.spec.ts`], [`PASS`],
+  [Sicurezza client, accesso e sblocco del Diario], [`Vitest`], [18], [`sessione.spec.ts`, `gestoreAccesso.spec.ts`, `gestoreSbloccoDiario.spec.ts`], [`PASS`],
+  [Gestori e validatori delle feature (segnalazione, consultazione, integrazioni, rubrica, pratiche `CDF`, notifiche)], [`Vitest`], [87], [file `*.spec.ts` delle feature], [`PASS`],
+  [Viste Vue (accesso, Diario, rubrica, consultazione, pratiche `CDF`, chiusura, notifiche)], [`Vitest`], [57], [file `*View.spec.ts` e componenti delle viste], [`PASS`],
+  [Sicurezza API e infrastruttura condivisa], [`Deno Test`], [5], [`shared_infra.test.ts`], [`PASS`],
+  [Endpoint area utente (invio segnalazione, integrazioni)], [`Deno Test`], [23], [`inviaSegnalazione.test.ts`, `segnalazione_integra.test.ts`, `utente_handler.test.ts`], [`PASS`],
+  [Endpoint area `CDF` e notifiche], [`Deno Test`], [54], [`pratica_aggiorna_stato.test.ts`, `pratica_prendi_in_carico.test.ts`, `pratica_chiudi.test.ts`, `notifica_invia_cieca_richiesta.test.ts`, `notifiche.test.ts`, `pratiche_cdf_lista_dettaglio.test.ts`], [`PASS`],
 )
+]
 
-Totale: *226* sotto-casi `Vitest` su 35 casi di Livello 1 e *82* sotto-casi `Deno Test` con indice `.NN` su 10 casi di Livello 1, tutti `PASS`. Altri casi parametrici di `Deno Test` (matrice delle transizioni di stato, casi di validazione, notifiche con e senza _opt-in_) sono eseguiti e superati ma riportano nel titolo i _Test Frame_ e non un sotto-indice univoco.
+Totale: *226* test `Vitest` e *82* test `Deno Test` suddivisibili per area, tutti `PASS`. Altri casi parametrici di `Deno Test` (matrice delle transizioni di stato, casi di validazione, notifiche con e senza _opt-in_) sono eseguiti e superati ma non rientrano nella suddivisione per area della tabella.
 
 #pagebreak()
 
 == Test Case non eseguiti
 
-I casi di Livello 1 seguenti non hanno esiti in questo report, ed non sono ancora stati automatizzati, oppure la loro suite non è stata eseguita nelle sessioni documentate.
+Le verifiche seguenti non hanno esiti in questo report: non sono ancora state automatizzate oppure la loro suite non è stata eseguita nelle sessioni documentate.
 
-- *Suite `pgTAP`* (`TC-INT-DB`): 13 file di test presenti nel repository, non eseguiti qui.
+- *Suite `pgTAP`* (integrazione database): 13 file di test presenti nel repository, non eseguiti qui.
 
-- *Suite di sistema `Playwright`* (`TC-SYS`) e accessibilità (`TC-A11Y`): non implementate; i _Test Frame_ derivati con il metodo _Category-Partition_ non hanno esecuzione.
+- *Batteria di sistema `Playwright`:* i 48 casi di test di sistema `TC-SYS-101`–`TC-SYS-409` derivati dai Test Frame con il metodo _Category-Partition_ non hanno esecuzione in questo report.
 
-- *Casi di Livello 1 senza sotto-casi nel codice*: `TC-UNIT-100`, `TC-UNIT-201`–`TC-UNIT-203`, `TC-UNIT-502`, e i casi `TC-INT-API` non elencati nella tabella precedente (`TC-INT-API-200`, `TC-INT-API-302`, `TC-INT-API-400`, `TC-INT-API-401`).
+- *Accessibilità* (`@axe-core/playwright`): non implementata.
 
 == Funzionalità dimostrate
 

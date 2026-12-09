@@ -16,6 +16,7 @@
 #let revision-history = (
   ("09/12/2026", "0.1", "Prima stesura: introduzione, ambiente di esecuzione, esiti dei test di unità e integrazione, anomalie INC-01–INC-04", "Francesco Imbriaco"),
   ("09/12/2026", "0.2", "Aggiunta dell'esecuzione ES-3 sulla suite dopo il merge della PR #160 (test di infrastruttura), aggiornamento degli esiti per Test Case e nuova anomalia INC-05", "Francesco Imbriaco"),
+  ("09/12/2026", "0.3", "Esiti riportati per area e per suite al posto degli identificativi dei test di unità e integrazione, non più specificati nella TCS", "Francesco Imbriaco"),
 )
 
 #show: doc-template.with(
