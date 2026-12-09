@@ -273,7 +273,10 @@
     "Estendibilità",
     "describedby",
     "tracc",
-    "webp"
+    "webp",
+    "RACI",
+    "RACI",
+    "Galluzzo"
   ],
   "ignorePaths": [
     "docs/out/**",

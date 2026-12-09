@@ -8,9 +8,9 @@ Per *oracolo di test* si intende il meccanismo o la fonte autorevole e determini
 
 In coerenza con la gerarchia delle fonti stabilita in @relazione_documenti, l'oracolo di verifica per Pharos deriva da tre livelli complementari:
 
-- *Oracolo funzionale e qualitativo primario (`RAD_Pharos` v1.0 e Statement of Work):* definisce i comportamenti attesi, le precondizioni, le postcondizioni, le transizioni di stato e i requisiti non funzionali per gli Use Case ad alta priorità (`UC_01`, `UC_03`, `UC_04`, `UC_CDF_01`, `UC_CDF_02`) e per i criteri qualitativi di sicurezza, affidabilità, usabilità e prestazioni concordati nello Statement of Work.
+- *Oracolo funzionale e qualitativo primario (`RAD_Pharos` v1.3 e Statement of Work):* definisce i comportamenti attesi, le precondizioni, le postcondizioni, le transizioni di stato (`STD_01`) e i requisiti non funzionali per gli Use Case ad alta priorità (`UC_01`, `UC_03`, `UC_04`, `UC_CDF_01`, `UC_CDF_02`) e per i criteri qualitativi di sicurezza, affidabilità, usabilità e prestazioni concordati nello Statement of Work.
 
-- *Oracolo architetturale e di progettazione (`SDD_Pharos` v1.0 e `DPD_Pharos` v1.0):* stabilisce i contratti tra sottosistemi, le interfacce dei servizi, la separazione delle responsabilità e il rispetto dei design pattern strutturali (Adapter, State, Observer) nei test di unità e di integrazione.
+- *Oracolo architetturale e di progettazione (`SDD_Pharos` v1.5 e `DPD_Pharos` v1.0):* stabilisce i contratti tra sottosistemi, le firme dei metodi, la separazione delle responsabilità e il rispetto dei design pattern strutturali (Adapter, State, Observer) nei test di unità, integrazione e sistema.
 
 - *Oracolo tecnico e di sicurezza dell'MVP (`ADR-002`):* prevale sulle specifiche a regime dell'SDD per le deviazioni controllate dell'MVP e fissa i parametri verificabili in modo oggettivo (algoritmi `AES-256-GCM`, `RSA-OAEP` SHA-256 e `PBKDF2-SHA256`, policy RLS _default-deny_, trigger _append-only_ e _hash-chaining_ su `VoceAudit`, soglie minime di anonimato CUG, Panic Button inferiore a 200 ms, conformità WCAG 2.1 livello AA).
 
@@ -89,7 +89,7 @@ Per prevenire l'accumulo di difetti latenti nei livelli architetturali inferiori
 
   - *Tasso di superamento:* *100%* dei Test Case di integrazione API/Edge Functions in stato `PASS`.
   
-  - *Soglia minima di Line Coverage:* *≥ 80%* di _line coverage_ sulle funzioni critiche di perimetro e orchestrazione (`auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`). 
+  - *Soglia minima di Line Coverage:* *≥ 80%* di _line coverage_ sulle Edge Functions dell'MVP (`auth-guard`, `invia-segnalazione`, `pratica-aggiorna-stato`, `pratica-chiudi`, `notifica-invia-cieca`, `report-genera-cug`).
 
 == Criteri oggettivi di accettazione complessiva per i Test di Sistema
 
@@ -126,7 +126,7 @@ La campagna di verifica dell'MVP di Pharos è dichiarata *superata (Global PASS)
     [Nessun difetto aperto di severità `S1 – Critico` o `S2 – Maggiore` al termine della campagna; al più 3 difetti `S3 – Minore` con _workaround_ documentato; eventuali `S4 – Cosmetico` tracciati nel *TSR*.],
     [*Copertura strutturale (Unità e Integrazione)*],
     [*Vitest:* ≥ 90% line su sicurezza, ≥ 80% line su logica client (UI esclusa, verificata dai test di sistema); Deno Test: ≥ 80% line],
-    [Copertura misurata con 100% di test in stato `PASS` sulle tre suite: `Vitest` (moduli critici di sicurezza e logica applicativa con soglie di _line coverage_; componenti UI Vue 3/PrimeVue con 100% di `PASS` dei test di sistema), `pgTAP` (100% delle tabelle con policy RLS _default-deny_, trigger di immutabilità e funzioni `SECURITY DEFINER`) e `Deno Test` (≥ 80% di _line coverage_ sulle Edge Functions critiche `auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).],
+    [Copertura misurata con 100% di test in stato `PASS` sulle tre suite: `Vitest` (moduli critici di sicurezza e logica applicativa con soglie di _line coverage_; componenti UI Vue 3/PrimeVue con 100% di `PASS` dei test di sistema), `pgTAP` (100% delle tabelle con policy RLS _default-deny_, trigger di immutabilità e funzioni `SECURITY DEFINER`) e `Deno Test` (≥ 80% di _line coverage_ sulle Edge Functions dell'MVP, incluse `auth-guard`, `invia-segnalazione`, `pratica-aggiorna-stato`, `pratica-chiudi`, `notifica-invia-cieca`, `report-genera-cug`).],
     [*Accessibilità (WCAG 2.1 livello AA)*],
     [0 violazioni `critical` o `serious`],
     [Verifica automatizzata mediante `@axe-core/playwright` e controlli manuali complementari sui flussi dell'MVP; qualsiasi violazione WCAG 2.1 livello AA di impatto `critical` o `serious` è classificata `S2 – Maggiore` e risulta bloccante per il rilascio.],

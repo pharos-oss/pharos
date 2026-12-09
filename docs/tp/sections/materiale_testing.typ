@@ -1,7 +1,7 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Materiale di testing <materiale_testing>
-Per assicurare esecuzioni deterministiche, isolate e riproducibili da parte di tutto il team, la verifica dell'MVP di Pharos adotta esclusivamente lo stack open-source containerizzato definito nell'ADR-002, eseguito in locale sulle workstation di sviluppo e in Continuous Integration. In coerenza con la stessa decisione architetturale, il provisioning degli ambienti cloud di pre-produzione e produzione in area UE - necessario per il vincolo di residenza primaria dei dati in esercizio (RNF_PK_01) - è differito alla fase di rilascio post-MVP.
+Per assicurare esecuzioni deterministiche, isolate e riproducibili da parte di tutto il team, la verifica dell'MVP di Pharos adotta esclusivamente lo stack open-source containerizzato definito in `ADR-002` e `ADR-004`, eseguito in locale sulle workstation di sviluppo e in Continuous Integration (`GitHub Actions`). In coerenza con la stessa decisione architetturale, il provisioning degli ambienti cloud di pre-produzione e produzione in area UE — necessario per il vincolo di residenza primaria dei dati in esercizio (`RNF_PK_01`) — è differito alla fase di rilascio post-MVP.
 
 == Ambienti di esecuzione: fase MVP e fase di rilascio (post-MVP)
 Per coerenza documentale con l'ADR-002, gli ambienti sono distinti in due configurazioni separate: gli ambienti operativi obbligatori per la validazione dell'MVP (scope corrente) e gli ambienti cloud destinati alla messa in esercizio effettiva (condizionali al provisioning post-MVP).
@@ -90,7 +90,7 @@ La tabella definisce i requisiti minimi per l'esecuzione uniforme dei test nella
     [Linux (inclusi runner CI), macOS o Windows con WSL2; Docker Engine e Docker Compose],
     [Garantisce isolamento dal sistema host e parità di ambiente tra workstation locali e CI condivisa.],
     [*Runtime e Frontend*],
-    [Node.js LTS, gestore pacchetti npm, Vite (Vue 3 / TypeScript / PrimeVue)],
+    [Node.js 22 LTS, gestore pacchetti `npm`, Vite (Vue 3 / TypeScript / PrimeVue) e `Deno` 2.1.4],
     [Analisi statica, compilazione ed erogazione della PWA con Service Worker attivo per i test offline-first.],
     [*Backend Containerizzato*],
     [Supabase CLI (PostgreSQL, PostgREST, Supabase Auth, Storage, Realtime, Edge Runtime Deno)],

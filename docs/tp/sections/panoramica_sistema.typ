@@ -3,7 +3,7 @@
 = Panoramica del Sistema <panoramica_sistema>
 La piattaforma *Pharos* è un'applicazione web ad alta riservatezza progettata per il _safeguarding_ accademico, che consente ai membri della comunità universitaria di raccogliere evidenze personali in forma protetta, inoltrare segnalazioni cifrate al Consigliere di Fiducia (CDF) e produrre statistiche anonime per il Comitato Unico di Garanzia (CUG).
 
-In conformità con lo Statement of Work (Scope Statement), con l'SDD (v1.0) e con le decisioni architetturali formalizzate nell'ADR-002, il System Under Test (SUT) dell'MVP adotta un'architettura Client/Server a tre livelli basata su un frontend *Vue.js* (che implementa l'Applicazione Web Utente (PWA) _offline-first_ e l'Applicazione Web CDF) e su un backend *Serverless/BaaS* (Supabase/PostgreSQL), governata dal principio di cifratura End-to-End rispetto a backend e database. Dunque, tutti i contenuti sensibili vengono cifrati e decifrati esclusivamente nel browser dell'utente o del CDF tramite Web Crypto API, mentre il livello server tratta unicamente payload binari opachi e metadati operativi o statistici minimi.
+In conformità con lo Statement of Work (Scope Statement), con l'SDD (v1.5) e con le decisioni architetturali formalizzate nell'ADR-002, il System Under Test (SUT) dell'MVP adotta un'architettura Client/Server a tre livelli basata su un frontend *Vue.js* (che implementa l'Applicazione Web Utente (PWA) _offline-first_ e l'Applicazione Web CDF) e su un backend *Serverless/BaaS* (Supabase/PostgreSQL), governata dal principio di cifratura End-to-End rispetto a backend e database. Dunque, tutti i contenuti sensibili vengono cifrati e decifrati esclusivamente nel browser dell'utente o del CDF tramite Web Crypto API, mentre il livello server tratta unicamente payload binari opachi e metadati operativi o statistici minimi.
 
 == Architettura e componenti sottoposti a verifica
 L'architettura Client/Server del sistema sottoposto a verifica si articola in tre livelli logici principali, mappati sullo stack tecnologico open-source definito nell'ADR-002 e configurato per la residenza primaria dei dati in area UE:
@@ -59,10 +59,10 @@ In coerenza con la suddivisione modulare definita nello Scope Statement e nell'S
     [Controllo identità e perimetro (`ControlloAccessiSicurezza`): whitelist dominio e-mail istituzionale, verifica JWT/ruolo/MFA e rate limiting (`auth-guard`), rilascio controllato del keystore CDF (`cdf-recupera-keystore`) e logging tecnico anonimo (`log-tecnico`).],
     [*Gestione Utente (`MO_GU`)*],
     [Funzionale / Applicativo],
-    [Ciclo operativo lato utente: CRUD diretto del Diario protetto da RLS e vincoli `CHECK`, rilascio URL firmati per allegati su bucket privato (`allegati-prepara-upload`), inoltro (`segnalazione-invia`), integrazione (`segnalazione-integra`) e interruzione (`segnalazione-interrompi`).],
+    [Ciclo operativo lato utente: CRUD diretto del Diario protetto da RLS e vincoli `CHECK`, upload cifrato diretto degli allegati sul bucket privato `allegati-segnalazioni` (con percorsi UUID opachi), inoltro (`invia-segnalazione`), consultazione (`segnalazioni-utente-lista`, `segnalazione-utente-dettaglio`), integrazione (`segnalazione-integra`) e interruzione (`segnalazione-interrompi`).],
     [*Gestione CDF (`MO_GCDF`)*],
     [Funzionale / Applicativo],
-    [Workflow delle pratiche tramite Edge Functions e RPC ACID: presa in carico (`pratica-prendi-in-carico`), aggiornamento stato (`pratica-aggiorna-stato`), inserimento note cifrate (`pratica-aggiungi-nota`), richiesta integrazioni (`pratica-richiedi-integrazioni`), chiusura immutabile (`pratica-chiudi`) e gestione assenze (`cdf-gestisci-assenza`).],
+    [Workflow delle pratiche tramite Edge Functions e RPC ACID: consultazione (`pratiche-cdf-lista`, `pratiche-cdf-dettaglio`), presa in carico (`pratica-prendi-in-carico`), aggiornamento stato, note cifrate e richiesta integrazioni (`pratica-aggiorna-stato`), chiusura immutabile (`pratica-chiudi`) e gestione assenze (`cdf-gestisci-assenza`).],
     [*Reportistica CUG*],
     [Funzionale / Applicativo],
     [Aggregazione dei soli record anonimi di `MetadatoStatistico` (`report-genera-cug`) con soppressione automatica delle celle sotto la soglia minima di anonimato e registrazione dell'esportazione sull'Audit Log.],
