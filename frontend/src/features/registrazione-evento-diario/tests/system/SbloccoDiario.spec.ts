@@ -19,7 +19,7 @@ const monta = (g: ReturnType<typeof gestoreFinto>) =>
   mount(SbloccoDiario, { props: { gestore: g as never }, global: { plugins: [PrimeVue] } })
 
 describe('SbloccoDiario', () => {
-  it('diario esistente: chiede la passphrase e sblocca', async () => {
+  it('TC-UNIT-601.01 — diario esistente: chiede la passphrase e sblocca', async () => {
     const g = gestoreFinto('presente')
     const w = monta(g)
     await flushPromises()
@@ -30,7 +30,7 @@ describe('SbloccoDiario', () => {
     expect(w.emitted('sbloccato')).toHaveLength(1)
   })
 
-  it('passphrase errata: mostra l’errore e non sblocca', async () => {
+  it('TC-UNIT-601.02 — passphrase errata: mostra l’errore e non sblocca', async () => {
     const g = gestoreFinto('presente')
     g.sblocca.mockRejectedValue(new ErroreDiario('Password errata!'))
     const w = monta(g)
@@ -42,7 +42,7 @@ describe('SbloccoDiario', () => {
     expect(w.emitted('sbloccato')).toBeUndefined()
   })
 
-  it('primo uso: passphrase diverse → errore, nulla creato', async () => {
+  it('TC-UNIT-601.03 — primo uso: passphrase diverse → errore, nulla creato', async () => {
     const g = gestoreFinto('assente')
     const w = monta(g)
     await flushPromises()

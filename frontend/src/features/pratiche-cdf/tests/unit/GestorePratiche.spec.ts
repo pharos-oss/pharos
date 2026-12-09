@@ -186,7 +186,7 @@ async function creaDtoPraticaCifrataTest(
 
 describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
 
-  it('ordina l’elenco per nuove segnalazioni e data, notificando CONSULTAZIONE_ELENCO senza contenuti riservati', async () => {
+  it('TC-UNIT-508.04 — ordina l’elenco per nuove segnalazioni e data, notificando CONSULTAZIONE_ELENCO senza contenuti riservati', async () => {
     const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockResolvedValue({
         pratiche: [
@@ -242,7 +242,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     expect(eventoNotificato).not.toContain('Molestia morale');
   });
 
-  it('notifica l’esito ERRORE quando il caricamento dell’elenco fallisce', async () => {
+  it('TC-UNIT-508.05 — notifica l’esito ERRORE quando il caricamento dell’elenco fallisce', async () => {
     const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockRejectedValue(new Error('rete non disponibile')),
     });
@@ -256,7 +256,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     );
   });
 
-  it('TC-UNIT-590 — decifra e restituisce le integrazioni cifrate associate alla pratica', async () => {
+  it('TC-UNIT-508.06 — decifra e restituisce le integrazioni cifrate associate alla pratica', async () => {
     const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const keyVersionId = 'cdf-key-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
@@ -314,7 +314,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     expect(pratica.integrazioni[0].allegati[0].nomeFile).toBe('documento.pdf');
   });
 
-  it('rifiuta la decifratura se la versione della chiave non è presente nel keystore sbloccato', async () => {
+  it('TC-UNIT-508.07 — rifiuta la decifratura se la versione della chiave non è presente nel keystore sbloccato', async () => {
     const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, 'cdf-key-v1');
     const dto = await creaDtoPraticaCifrataTest(publicKey, 'cdf-key-v2');
@@ -332,7 +332,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     });
   });
 
-  it('valida passphrase e iterazioni PBKDF2 minime del keystore CDF', async () => {
+  it('TC-UNIT-508.08 — valida passphrase e iterazioni PBKDF2 minime del keystore CDF', async () => {
     const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const { keystore } = await creaKeystoreRsaTest(passphrase, 'cdf-key-v1');
     const hsm = new ServizioHSMKeystoreLocale();
@@ -345,7 +345,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     ).rejects.toMatchObject({ codice: 'PASSPHRASE_NON_VALIDA' });
   });
 
-  it('segnala DECIFRATURA_FALLITA quando il payload cifrato della segnalazione è corrotto', async () => {
+  it('TC-UNIT-508.09 — segnala DECIFRATURA_FALLITA quando il payload cifrato della segnalazione è corrotto', async () => {
     const passphrase = FRASE_SBLOCCO_TEST_CDF;
     const keyVersionId = 'cdf-key-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
@@ -370,7 +370,7 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     expect((errore as ErroreCrittografiaHsm).codice).toBe('DECIFRATURA_FALLITA');
   });
 
-  it('rifiuta un identificativo pratica mancante senza invocare la rete', async () => {
+  it('TC-UNIT-508.10 — rifiuta un identificativo pratica mancante senza invocare la rete', async () => {
     const edgeClient = creaEdgeClientMock();
     const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
 
@@ -384,7 +384,7 @@ describe('ServizioHSMKeystoreLocale: ciclo di vita della chiave privata CDF', ()
     vi.useRealTimers();
   });
 
-  it('azzera la chiave privata quando la sessione viene azzerata (logout)', async () => {
+  it('TC-UNIT-508.11 — azzera la chiave privata quando la sessione viene azzerata (logout)', async () => {
     setActivePinia(createPinia());
     const { keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, 'cdf-key-v1');
     const hsm = new ServizioHSMKeystoreLocale();
@@ -398,7 +398,7 @@ describe('ServizioHSMKeystoreLocale: ciclo di vita della chiave privata CDF', ()
 });
 
 describe('GestorePratiche: sblocco del keystore durante apertura pratica', () => {
-  it('riprova la decifratura senza una seconda consultazione auditata sul server', async () => {
+  it('TC-UNIT-508.12 — riprova la decifratura senza una seconda consultazione auditata sul server', async () => {
     const keyVersionId = 'cdf-key-2025-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, keyVersionId);
     const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
@@ -417,7 +417,7 @@ describe('GestorePratiche: sblocco del keystore durante apertura pratica', () =>
     expect(invocaGet).toHaveBeenCalledTimes(1);
   });
 
-  it('senza fascicolo in attesa riprovaDecifratura equivale a una nuova apertura', async () => {
+  it('TC-UNIT-508.13 — senza fascicolo in attesa riprovaDecifratura equivale a una nuova apertura', async () => {
     const keyVersionId = 'cdf-key-v1';
     const { publicKey, keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, keyVersionId);
     const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
@@ -445,7 +445,7 @@ describe('GestorePratiche: presa in carico della segnalazione (RF_GCDF_03 / UC_C
     notificaInviata: true,
   };
 
-  it('invoca pratica-prendi-in-carico con idPratica, restituisce il DTO e notifica l’Observer con esito SUCCESSO', async () => {
+  it('TC-UNIT-508.14 — invoca pratica-prendi-in-carico con idPratica, restituisce il DTO e notifica l’Observer con esito SUCCESSO', async () => {
     const invocaPost = vi.fn().mockResolvedValue(RISPOSTA_OK);
     const observer: PraticaObserver = { aggiorna: vi.fn() };
     const gestore = new GestorePratiche(
@@ -470,7 +470,7 @@ describe('GestorePratiche: presa in carico della segnalazione (RF_GCDF_03 / UC_C
     );
   });
 
-  it('rifiuta localmente pratiche ARCHIVIATA/CHIUSA o già PRESA_IN_CARICO senza chiamare la rete', async () => {
+  it('TC-UNIT-508.15 — rifiuta localmente pratiche ARCHIVIATA/CHIUSA o già PRESA_IN_CARICO senza chiamare la rete', async () => {
     const invocaPost = vi.fn();
     const gestore = new GestorePratiche(
       creaEdgeClientMock({ invocaPost }),
@@ -497,7 +497,7 @@ describe('GestorePratiche: presa in carico della segnalazione (RF_GCDF_03 / UC_C
     expect(invocaPost).not.toHaveBeenCalled();
   });
 
-  it('notifica esito ERRORE e propaga ErrorePresaInCarico o errore server su risposta 409/500', async () => {
+  it('TC-UNIT-508.16 — notifica esito ERRORE e propaga ErrorePresaInCarico o errore server su risposta 409/500', async () => {
     const conflitto = new ErrorePresaInCarico({
       codice: 'PRATICA_GIA_PRESA_IN_CARICO',
       messaggio: 'Pratica già presa in carico da un altro CDF.',
@@ -525,7 +525,7 @@ describe('GestorePratiche: presa in carico della segnalazione (RF_GCDF_03 / UC_C
     );
   });
 
-  it('invocaEdgeFunctionPost converte in ErrorePresaInCarico leggibile anche 403/MFA, 404 e 500 ERRORE_AUDIT_O_PERSISTENZA', async () => {
+  it('TC-UNIT-508.17 — invocaEdgeFunctionPost converte in ErrorePresaInCarico leggibile anche 403/MFA, 404 e 500 ERRORE_AUDIT_O_PERSISTENZA', async () => {
     const casi = [
       { status: 403, codice: 'MFA_RICHIESTA', messaggio: 'Autenticazione a due fattori (MFA) obbligatoria.' },
       { status: 404, codice: 'PRATICA_NON_TROVATA', messaggio: 'Pratica non trovata.' },

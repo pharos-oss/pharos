@@ -32,13 +32,13 @@ async function gestoreSbloccato(): Promise<GestoreCifraturaClient> {
 
 describe('GestoreCifraturaClient — inizializzazione', () => {
 
-  it('rifiuta una passphrase più corta di 8 caratteri', async () => {
+  it('TC-UNIT-103.01 — rifiuta una passphrase più corta di 8 caratteri', async () => {
     await expect(new GestoreCifraturaClient().inizializzaChiaveDiario({ passphrase: 'corta' })).rejects.toMatchObject({
       codice: 'PASSPHRASE_NON_VALIDA',
     })
   })
 
-  it('rifiuta iterazioni PBKDF2 sotto il minimo', async () => {
+  it('TC-UNIT-103.02 — rifiuta iterazioni PBKDF2 sotto il minimo', async () => {
     await expect(
       new GestoreCifraturaClient().inizializzaChiaveDiario({ passphrase: PASSPHRASE, iterazioni: 1000 })
     ).rejects.toMatchObject({ codice: 'PASSPHRASE_NON_VALIDA' })
@@ -47,13 +47,13 @@ describe('GestoreCifraturaClient — inizializzazione', () => {
 
 describe('GestoreCifraturaClient — sblocco e blocco', () => {
 
-  it('con passphrase vuota fallisce senza toccare le chiavi', async () => {
+  it('TC-UNIT-105.01 — con passphrase vuota fallisce senza toccare le chiavi', async () => {
     await expect(new GestoreCifraturaClient().sbloccaConPassphrase({ passphrase: '', bundle })).rejects.toMatchObject({
       codice: 'PASSPHRASE_NON_VALIDA',
     })
   })
 
-  it('blocca() azzera la chiave: da quel momento cifrare è impossibile', async () => {
+  it('TC-UNIT-105.02 — blocca() azzera la chiave: da quel momento cifrare è impossibile', async () => {
     const gestore = await gestoreSbloccato()
     gestore.blocca()
     expect(gestore.isSbloccato()).toBe(false)
@@ -62,20 +62,20 @@ describe('GestoreCifraturaClient — sblocco e blocco', () => {
 })
 
 describe('GestoreCifraturaClient — Recovery Key', () => {
-  it('sblocca con la Recovery Key e restituisce il bundle invariato', async () => {
+  it('TC-UNIT-104.01 — sblocca con la Recovery Key e restituisce il bundle invariato', async () => {
     const gestore = new GestoreCifraturaClient()
     const risultato = await gestore.gestisciRecoveryKey({ recoveryKeyFormattata: recoveryKey, bundle })
     expect(gestore.isSbloccato()).toBe(true)
     expect(risultato).toEqual(bundle)
   })
 
-  it('rifiuta una Recovery Key con formato non valido', async () => {
+  it('TC-UNIT-104.02 — rifiuta una Recovery Key con formato non valido', async () => {
     await expect(
       new GestoreCifraturaClient().gestisciRecoveryKey({ recoveryKeyFormattata: 'non-valida', bundle })
     ).rejects.toMatchObject({ codice: 'RECOVERY_KEY_NON_VALIDA' })
   })
 
-  it('con nuova passphrase re-wrappa la DEK: la vecchia non funziona più, la nuova sì', async () => {
+  it('TC-UNIT-104.03 — con nuova passphrase re-wrappa la DEK: la vecchia non funziona più, la nuova sì', async () => {
     const vecchio = await gestoreSbloccato()
     const payload = await vecchio.cifraLocaleAES('dato precedente al reset')
 
@@ -104,7 +104,7 @@ describe('GestoreCifraturaClient — cifratura testi (AES-256-GCM)', () => {
     gestore = await gestoreSbloccato()
   })
 
-  it('rileva la manomissione del ciphertext (tag GCM)', async () => {
+  it('TC-UNIT-101.01 — rileva la manomissione del ciphertext (tag GCM)', async () => {
     const payload = await gestore.cifraLocaleAES('integrità')
     const bytes = base64ToBytes(payload.payload_cifrato)
     bytes[0] ^= 0xff
@@ -112,14 +112,14 @@ describe('GestoreCifraturaClient — cifratura testi (AES-256-GCM)', () => {
     await expect(gestore.decifraLocaleAES(manomesso)).rejects.toBeInstanceOf(ErroreDecifraturaError)
   })
 
-  it('rifiuta un IV di lunghezza errata', async () => {
+  it('TC-UNIT-101.02 — rifiuta un IV di lunghezza errata', async () => {
     const payload = await gestore.cifraLocaleAES('x')
     await expect(
       gestore.decifraLocaleAES({ ...payload, iv: bytesToBase64(new Uint8Array(8)) })
     ).rejects.toMatchObject({ codice: 'PAYLOAD_NON_VALIDO' })
   })
 
-  it('rifiuta una versione algoritmo sconosciuta', async () => {
+  it('TC-UNIT-101.03 — rifiuta una versione algoritmo sconosciuta', async () => {
     const payload = await gestore.cifraLocaleAES('x')
     const sconosciuto = { ...payload, versione_algoritmo: 'AES-v999' } as unknown as PayloadCifratoAES
     await expect(gestore.decifraLocaleAES(sconosciuto)).rejects.toMatchObject({
@@ -135,7 +135,7 @@ describe('GestoreCifraturaClient — allegati multipli', () => {
     gestore = await gestoreSbloccato()
   })
 
-  it('rileva un allegato manomesso', async () => {
+  it('TC-UNIT-101.04 — rileva un allegato manomesso', async () => {
     const cifrato = await gestore.cifraAllegatoLocaleAES(new Uint8Array(32).buffer)
     new Uint8Array(cifrato.contenuto_cifrato)[0] ^= 0xff
     await expect(gestore.decifraAllegatoLocaleAES(cifrato)).rejects.toBeInstanceOf(
@@ -143,7 +143,7 @@ describe('GestoreCifraturaClient — allegati multipli', () => {
     )
   })
 
-  it('rifiuta IV o versione non validi', async () => {
+  it('TC-UNIT-101.05 — rifiuta IV o versione non validi', async () => {
     const cifrato = await gestore.cifraAllegatoLocaleAES(new Uint8Array(8).buffer)
     await expect(
       gestore.decifraAllegatoLocaleAES({ ...cifrato, iv: bytesToBase64(new Uint8Array(4)) })
@@ -170,11 +170,11 @@ describe('GestoreCifraturaClient — E2EE verso il CDF', () => {
     gestore = await gestoreSbloccato()
   })
 
-  it('rifiuta una chiave pubblica non valida', async () => {
+  it('TC-UNIT-102.01 — rifiuta una chiave pubblica non valida', async () => {
     await expect(gestore.importaChiavePubblicaCDF('non-una-chiave')).rejects.toThrow()
   })
 
-  it('cifraAllegatoE2EE cifra un allegato binario con DEK effimera wrappata per il CDF', async () => {
+  it('TC-UNIT-102.02 — cifraAllegatoE2EE cifra un allegato binario con DEK effimera wrappata per il CDF', async () => {
     const datiBinari = new Uint8Array([10, 20, 30, 40, 50]).buffer
     const esito = await gestore.cifraAllegatoE2EE({
       datiBinari,

@@ -55,21 +55,21 @@ async function montaDashboard(
 }
 
 describe('DashboardCdfView (MU_07 / RF_GCDF_01)', () => {
-  it('mostra lo stato vuoto esplicito quando non esistono pratiche', async () => {
+  it('TC-UNIT-604.01 — mostra lo stato vuoto esplicito quando non esistono pratiche', async () => {
     const wrapper = await montaDashboard([]);
 
     expect(wrapper.find('[data-testid="empty-state-pratiche"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('Nessuna segnalazione ricevuta');
   });
 
-  it('informa esplicitamente quando ci sono pratiche ma nessuna nuova segnalazione in stato Inviata', async () => {
+  it('TC-UNIT-604.02 — informa esplicitamente quando ci sono pratiche ma nessuna nuova segnalazione in stato Inviata', async () => {
     const wrapper = await montaDashboard([creaPraticaRiepilogoMock()], { inLavorazione: 1 });
 
     expect(wrapper.find('[data-testid="banner-nessuna-nuova"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('Nessuna nuova segnalazione da prendere in carico');
   });
 
-  it('evidenzia le nuove pratiche in stato Inviata rispetto a quelle già in lavorazione senza esporre contenuti riservati', async () => {
+  it('TC-UNIT-604.03 — evidenzia le nuove pratiche in stato Inviata rispetto a quelle già in lavorazione senza esporre contenuti riservati', async () => {
     const wrapper = await montaDashboard(
       [
         creaPraticaRiepilogoMock({

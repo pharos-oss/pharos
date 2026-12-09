@@ -57,7 +57,7 @@ describe('ElencoSegnalazioniView (UC_04 passo 2 / RF_GU_06)', () => {
     query.value = {}
   })
 
-  it('TC-UNIT-520.01 — mostra pratiche con stato e bozze con data di ultimo salvataggio', async () => {
+  it('TC-UNIT-603.12 — mostra pratiche con stato e bozze con data di ultimo salvataggio', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(VOCI))
     await flushPromises()
 
@@ -74,7 +74,7 @@ describe('ElencoSegnalazioniView (UC_04 passo 2 / RF_GU_06)', () => {
     expect(bozza.text()).toContain('10/11/2026')
   })
 
-  it('TC-UNIT-520.02 — apre il dettaglio della pratica selezionata', async () => {
+  it('TC-UNIT-603.13 — apre il dettaglio della pratica selezionata', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(VOCI))
     await flushPromises()
 
@@ -86,7 +86,7 @@ describe('ElencoSegnalazioniView (UC_04 passo 2 / RF_GU_06)', () => {
     })
   })
 
-  it('TC-UNIT-520.03 — indica che non ci sono segnalazioni quando l’elenco è vuoto', async () => {
+  it('TC-UNIT-603.14 — indica che non ci sono segnalazioni quando l’elenco è vuoto', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue([]))
     await flushPromises()
 
@@ -94,7 +94,7 @@ describe('ElencoSegnalazioniView (UC_04 passo 2 / RF_GU_06)', () => {
     expect(wrapper.find('[data-testid="voce-pratica"]').exists()).toBe(false)
   })
 
-  it('TC-UNIT-520.04 — mostra un errore se il caricamento fallisce e permette di riprovare', async () => {
+  it('TC-UNIT-603.15 — mostra un errore se il caricamento fallisce e permette di riprovare', async () => {
     const ottieniElenco = vi
       .fn()
       .mockRejectedValueOnce(new Error('rete'))
@@ -111,7 +111,7 @@ describe('ElencoSegnalazioniView (UC_04 passo 2 / RF_GU_06)', () => {
     expect(wrapper.findAll('[data-testid="voce-pratica"]')).toHaveLength(2)
   })
 
-  it('TC-UNIT-520.05 — mostra l’avviso se si arriva dopo un errore nel dettaglio (UC_04 4.a2)', async () => {
+  it('TC-UNIT-603.16 — mostra l’avviso se si arriva dopo un errore nel dettaglio (UC_04 4.a2)', async () => {
     query.value = { errore: 'dettaglio' }
     const wrapper = monta(vi.fn().mockResolvedValue(VOCI))
     await flushPromises()
@@ -119,7 +119,7 @@ describe('ElencoSegnalazioniView (UC_04 passo 2 / RF_GU_06)', () => {
     expect(wrapper.find('[data-testid="avviso-errore-dettaglio"]').exists()).toBe(true)
   })
 
-  it('TC-UNIT-520.06 — passa l’identificativo dell’utente al gestore', async () => {
+  it('TC-UNIT-603.17 — passa l’identificativo dell’utente al gestore', async () => {
     const ottieniElenco = vi.fn().mockResolvedValue([])
     monta(ottieniElenco)
     await flushPromises()

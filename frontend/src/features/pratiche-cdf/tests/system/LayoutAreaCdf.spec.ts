@@ -19,7 +19,7 @@ describe('LayoutAreaCdf: pulsante Esci', () => {
     setActivePinia(createPinia());
   });
 
-  it('esce dalla sessione e porta alla pagina di accesso', async () => {
+  it('TC-UNIT-604.04 — esce dalla sessione e porta alla pagina di accesso', async () => {
     const w = mount(LayoutAreaCdf);
     await w.get('[data-testid="btn-esci"]').trigger('click');
     await flushPromises();
@@ -27,7 +27,7 @@ describe('LayoutAreaCdf: pulsante Esci', () => {
     expect(push).toHaveBeenCalledWith('/accesso');
   });
 
-  it('mostra la campanella delle notifiche reale, non un\'icona statica', () => {
+  it('TC-UNIT-604.05 — mostra la campanella delle notifiche reale, non un\'icona statica', () => {
     const w = mount(LayoutAreaCdf);
     expect(w.find('[data-testid="btn-notifiche"]').exists()).toBe(true);
   });

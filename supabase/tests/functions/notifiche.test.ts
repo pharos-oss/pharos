@@ -58,14 +58,14 @@ for (const [da, a, extra, atteso] of previsioni) {
   })
 }
 
-Deno.test('al CDF arriva l’avviso di integrazioni ricevute', async () => {
+Deno.test('TC-INT-API-303.05 — al CDF arriva l’avviso di integrazioni ricevute', async () => {
   const s = sistema()
   await s.gestore.notificaTransizione(t('IN_ATTESA_INTEGRAZIONI', 'IN_LAVORAZIONE'))
   assertEquals(s.repo.salvate[0]?.idDestinatario, 'cdf-1')
   assertEquals(s.repo.salvate[0]?.tipo, 'INTEGRAZIONI_RICEVUTE')
 })
 
-Deno.test('archiviazione per scadenza: nessuna notifica', async () => {
+Deno.test('TC-INT-API-303.06 — archiviazione per scadenza: nessuna notifica', async () => {
   const s = sistema()
   assertEquals(await s.gestore.notificaTransizione(t('IN_ATTESA_INTEGRAZIONI', 'ARCHIVIATA', { motivo: 'TIMEOUT' })), [])
   assertEquals(s.repo.salvate.length, 0)
@@ -82,14 +82,14 @@ for (const email of ['non-una-email', '', null, 'a@b']) {
   })
 }
 
-Deno.test('[TF_NOT_09, TC-SYS-402] servizio e-mail non disponibile: resta l’in-app, errore registrato, nessuna eccezione', async () => {
+Deno.test('TC-INT-API-303.07 — [TF_NOT_09, TC-SYS-402] servizio e-mail non disponibile: resta l’in-app, errore registrato, nessuna eccezione', async () => {
   const s = sistema({ emailGiu: true })
   const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
   assertEquals([esito?.inApp, esito?.email], ['OK', 'ERRORE'])
   assertEquals(s.registro.errori[0]?.motivo, 'SERVIZIO_NON_DISPONIBILE')
 })
 
-Deno.test('anche il registro errori può essere giù senza interrompere l’iter', async () => {
+Deno.test('TC-INT-API-303.08 — anche il registro errori può essere giù senza interrompere l’iter', async () => {
   const gestore = new GestoreNotifiche({
     repo: { salva: () => Promise.reject(new Error('x')) },
     contatti: { emailDi: () => Promise.resolve(null), emailAttiva: () => Promise.resolve(true) },
@@ -100,7 +100,7 @@ Deno.test('anche il registro errori può essere giù senza interrompere l’iter
   assertEquals(esito?.inApp, 'ERRORE')
 })
 
-Deno.test('notifica duplicata: stessa transizione due volte → una sola notifica e una sola e-mail', async () => {
+Deno.test('TC-INT-API-303.09 — notifica duplicata: stessa transizione due volte → una sola notifica e una sola e-mail', async () => {
   const s = sistema()
   await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA', {}, 'tr-9'))
   const [secondo] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA', {}, 'tr-9'))

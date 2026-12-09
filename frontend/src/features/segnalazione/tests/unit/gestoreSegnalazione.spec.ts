@@ -151,7 +151,7 @@ function creaDipendenzeFake(): {
 }
 
 describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () => {
-  it('preparaRiepilogo verifica eventi presenti e calcola il conteggio allegati + informativa', async () => {
+  it('TC-UNIT-503.01 — preparaRiepilogo verifica eventi presenti e calcola il conteggio allegati + informativa', async () => {
     const { dipendenze } = creaDipendenzeFake()
     const gestore = new GestoreSegnalazione(dipendenze)
 
@@ -165,7 +165,7 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
     expect(riepilogo.informativaPrivacy).toBe(INFORMATIVA_PRIVACY_INVIO)
   })
 
-  it('salvaBozza delega all’archivio locale senza invocare il trasporto remoto', async () => {
+  it('TC-UNIT-503.02 — salvaBozza delega all’archivio locale senza invocare il trasporto remoto', async () => {
     const { dipendenze, spie } = creaDipendenzeFake()
     const gestore = new GestoreSegnalazione(dipendenze)
 
@@ -179,7 +179,7 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
     expect(spie.invia).not.toHaveBeenCalled()
   })
 
-  it('inviaSegnalazione cifra e carica gli allegati, include i riferimenti nella richiesta ed elimina la bozza', async () => {
+  it('TC-UNIT-503.03 — inviaSegnalazione cifra e carica gli allegati, include i riferimenti nella richiesta ed elimina la bozza', async () => {
     const { dipendenze, spie } = creaDipendenzeFake()
     const gestore = new GestoreSegnalazione(dipendenze)
     const modulo = creaModuloValido()
@@ -233,7 +233,7 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
     })
   })
 
-  it('salva la bozza locale come fallback se il trasporto remoto fallisce', async () => {
+  it('TC-UNIT-503.04 — salva la bozza locale come fallback se il trasporto remoto fallisce', async () => {
     const { dipendenze, spie } = creaDipendenzeFake()
     spie.invia.mockRejectedValueOnce(new Error('Rete assente'))
     const gestore = new GestoreSegnalazione(dipendenze)
@@ -255,7 +255,7 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
     expect(spie.eliminaBozzaLocale).not.toHaveBeenCalled()
   })
 
-  it('lancia EventiDiarioRimossiError se un evento selezionato è stato rimosso dal diario', async () => {
+  it('TC-UNIT-503.05 — lancia EventiDiarioRimossiError se un evento selezionato è stato rimosso dal diario', async () => {
     const { dipendenze, spie } = creaDipendenzeFake()
     const idEventoRimosso = 'eeeeeeee-eeee-4eee-8eee-000000000099'
     spie.ottieniEventiPerIds.mockResolvedValueOnce([creaEventoFake(ID_EVENTO_1)])
@@ -282,7 +282,7 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
     expect(spie.invia).not.toHaveBeenCalled()
   })
 
-  it('rifiuta allegato non conforme (> 50 MB) prima di cifrare o inviare', async () => {
+  it('TC-UNIT-503.06 — rifiuta allegato non conforme (> 50 MB) prima di cifrare o inviare', async () => {
     const { dipendenze, spie } = creaDipendenzeFake()
     const gestore = new GestoreSegnalazione(dipendenze)
 
@@ -305,7 +305,7 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
     expect(spie.invia).not.toHaveBeenCalled()
   })
 
-  it('rifiuta allegato aggiuntivo privo del contenuto binario Blob in fase di invio', async () => {
+  it('TC-UNIT-503.07 — rifiuta allegato aggiuntivo privo del contenuto binario Blob in fase di invio', async () => {
     const { dipendenze, spie } = creaDipendenzeFake()
     const gestore = new GestoreSegnalazione(dipendenze)
 
@@ -333,7 +333,7 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
     expect(spie.cifraECaricaAllegato).not.toHaveBeenCalled()
   })
 
-  it('lancia ErroreValidazioneSegnalazioneError se mancano campi obbligatori', async () => {
+  it('TC-UNIT-503.08 — lancia ErroreValidazioneSegnalazioneError se mancano campi obbligatori', async () => {
     const { dipendenze, spie } = creaDipendenzeFake()
     const gestore = new GestoreSegnalazione(dipendenze)
 

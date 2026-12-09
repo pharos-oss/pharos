@@ -144,7 +144,7 @@ afterEach(() => {
 });
 
 describe('domain/allegatoValidator (RF_GU_01, RNF_U_02)', () => {
-  it('rifiuta file vuoti, file oltre 50 MiB e MIME vietati', () => {
+  it('TC-UNIT-505.01 — rifiuta file vuoti, file oltre 50 MiB e MIME vietati', () => {
     const vuoto = new File([], 'vuoto.png', { type: 'image/png' });
     expect(validaAllegato(vuoto).valido).toBe(false);
 
@@ -159,7 +159,7 @@ describe('domain/allegatoValidator (RF_GU_01, RNF_U_02)', () => {
 
 describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
 
-  it('salva e sincronizza gli allegati con path, owner e IV distinti', async () => {
+  it('TC-UNIT-505.02 — salva e sincronizza gli allegati con path, owner e IV distinti', async () => {
     const archivio = creaArchivio();
     const remoto = creaMockSupabase();
     const gestore = new GestoreDiario({
@@ -198,7 +198,7 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
     expect(allegati[0].metadati_cifrati).not.toContain(file.name);
   });
 
-  it('mostra gli eventi locali in ordine cronologico inverso', async () => {
+  it('TC-UNIT-505.03 — mostra gli eventi locali in ordine cronologico inverso', async () => {
     impostaOnline(false);
     const gestore = new GestoreDiario({
       archivio: creaArchivio(),
@@ -222,7 +222,7 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
     ]);
   });
 
-  it('rifiuta allegati non conformi prima di cifrare o salvare', async () => {
+  it('TC-UNIT-505.04 — rifiuta allegati non conformi prima di cifrare o salvare', async () => {
     const archivio = creaArchivio();
     const cifratore = creaMockCifratura();
     const remoto = creaMockSupabase();
@@ -240,7 +240,7 @@ describe('services/GestoreDiario (RF_GU_01, RF_GU_02, RNF_A_03)', () => {
 });
 
 describe('integrazione con la selezione degli eventi in segnalazione', () => {
-  it('recupera data e ora dalla parte cifrata dell’evento', async () => {
+  it('TC-UNIT-505.05 — recupera data e ora dalla parte cifrata dell’evento', async () => {
     const archivio = creaArchivio();
     const contenuto = JSON.stringify({
       data: '2026-12-06',

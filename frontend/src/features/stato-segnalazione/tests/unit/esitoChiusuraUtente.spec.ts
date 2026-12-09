@@ -31,7 +31,7 @@ function creaDtoChiusa(overrides: Partial<DettaglioPraticaDto> = {}): DettaglioP
 }
 
 describe('RF_GCDF_06 / RF_GU_06 — Consultazione esito chiusura lato Utente', () => {
-  it('decifra la nota conclusiva dell’esito quando il diario è sbloccato', async () => {
+  it('TC-UNIT-205.01 — decifra la nota conclusiva dell’esito quando il diario è sbloccato', async () => {
     const gestore = new GestoreConsultazioneSegnalazioni({
       trasporto: {
         ottieniElenco: vi.fn(),
@@ -50,7 +50,7 @@ describe('RF_GCDF_06 / RF_GU_06 — Consultazione esito chiusura lato Utente', (
     expect(dettaglio.esitoPratica?.motivoNotaNonLeggibile).toBeUndefined()
   })
 
-  it('segnala DIARIO_BLOCCATO se la nota conclusiva è cifrata ma il diario è bloccato', async () => {
+  it('TC-UNIT-205.02 — segnala DIARIO_BLOCCATO se la nota conclusiva è cifrata ma il diario è bloccato', async () => {
     const gestore = new GestoreConsultazioneSegnalazioni({
       trasporto: {
         ottieniElenco: vi.fn(),
@@ -69,7 +69,7 @@ describe('RF_GCDF_06 / RF_GU_06 — Consultazione esito chiusura lato Utente', (
     expect(dettaglio.esitoPratica?.motivoNotaNonLeggibile).toBe('DIARIO_BLOCCATO')
   })
 
-  it('con diario sbloccato ma senza la copia utente della chiave segnala DECIFRATURA_FALLITA, non DIARIO_BLOCCATO', async () => {
+  it('TC-UNIT-205.03 — con diario sbloccato ma senza la copia utente della chiave segnala DECIFRATURA_FALLITA, non DIARIO_BLOCCATO', async () => {
     const decifraNota = vi.fn()
     const gestore = new GestoreConsultazioneSegnalazioni({
       trasporto: {
@@ -89,7 +89,7 @@ describe('RF_GCDF_06 / RF_GU_06 — Consultazione esito chiusura lato Utente', (
     expect(decifraNota).not.toHaveBeenCalled()
   })
 
-  it('gestisce esito senza nota conclusiva senza tentare decifratura', async () => {
+  it('TC-UNIT-205.04 — gestisce esito senza nota conclusiva senza tentare decifratura', async () => {
     const decifraNota = vi.fn()
     const gestore = new GestoreConsultazioneSegnalazioni({
       trasporto: {

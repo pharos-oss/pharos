@@ -32,26 +32,26 @@ const roma = servizio({ id: 'b', nome: 'Sportello Città', categoria: 'SUPPORTO_
 const nazionale = servizio({ id: 'c', nome: 'Linea 1522', categoria: 'EMERGENZA_NAZIONALE' })
 
 describe('dominio rubrica servizi', () => {
-  it('TC-UNIT-530 ordina mettendo prima i servizi di emergenza', () => {
+  it('TC-UNIT-507.12 — ordina mettendo prima i servizi di emergenza', () => {
     expect(ordinaServizi([roma, padova, nazionale]).map((s) => s.id)).toEqual(['c', 'a', 'b'])
   })
 
-  it('TC-UNIT-531 filtra per testo ignorando maiuscole e accenti', () => {
+  it('TC-UNIT-507.13 — filtra per testo ignorando maiuscole e accenti', () => {
     expect(filtraServizi([padova, roma], { testo: 'citta', categoria: null })).toEqual([roma])
     expect(filtraServizi([padova, roma], { testo: 'PADOVA', categoria: null })).toEqual([padova])
   })
 
-  it('TC-UNIT-532 filtra per categoria e restituisce vuoto se non c’è corrispondenza', () => {
+  it('TC-UNIT-507.14 — filtra per categoria e restituisce vuoto se non c’è corrispondenza', () => {
     expect(filtraServizi([padova, roma], { testo: '', categoria: 'SUPPORTO_PSICOLOGICO' })).toEqual([roma])
     expect(filtraServizi([padova], { testo: 'Napoli', categoria: null })).toEqual([])
   })
 
-  it('TC-UNIT-533 individua i servizi nazionali e le categorie presenti', () => {
+  it('TC-UNIT-507.15 — individua i servizi nazionali e le categorie presenti', () => {
     expect(serviziNazionali([padova, roma, nazionale])).toEqual([nazionale])
     expect(categoriePresenti([roma, nazionale])).toEqual(['EMERGENZA_NAZIONALE', 'SUPPORTO_PSICOLOGICO'])
   })
 
-  it('TC-UNIT-534 costruisce i link telefono e mappa', () => {
+  it('TC-UNIT-507.16 — costruisce i link telefono e mappa', () => {
     expect(hrefTelefono('+39 049 123-456')).toBe('tel:+39049123456')
     expect(hrefTelefono('1522')).toBe('tel:1522')
     expect(hrefMappa('Via Roma 1, Padova')).toBe(
@@ -59,14 +59,14 @@ describe('dominio rubrica servizi', () => {
     )
   })
 
-  it('TC-UNIT-535 i numeri di emergenza incorporati sono nazionali e hanno un telefono', () => {
+  it('TC-UNIT-507.17 — i numeri di emergenza incorporati sono nazionali e hanno un telefono', () => {
     expect(SERVIZI_EMERGENZA_INCORPORATI.map((s) => s.telefono)).toEqual(['1522', '112'])
     expect(SERVIZI_EMERGENZA_INCORPORATI.every((s) => s.ambito === 'NAZIONALE')).toBe(true)
   })
 })
 
 describe('urlHttpSicuro', () => {
-  it('TC-UNIT-604 accetta solo indirizzi http e https', () => {
+  it('TC-UNIT-507.18 — accetta solo indirizzi http e https', () => {
     expect(urlHttpSicuro('https://www.1522.eu')).toBe('https://www.1522.eu')
     expect(urlHttpSicuro('http://example.org')).toBe('http://example.org')
     expect(urlHttpSicuro('javascript:alert(1)')).toBeNull()
