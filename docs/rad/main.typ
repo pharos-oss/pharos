@@ -17,9 +17,9 @@
 #let metadata = (
   ("Riferimento", "RAD_Pharos"),
   ("Data", "23/11/2026"),
-  ("Destinatario", ""),
-  ("Presentato da", ""),
-  ("Approvato da", ""),
+  ("Destinatario", "Stakeholder di progetto"),
+  ("Presentato da", "Team Member"),
+  ("Approvato da", "Project Manager"),
 )
 
 // One row per change: (date, version, description, authors).
