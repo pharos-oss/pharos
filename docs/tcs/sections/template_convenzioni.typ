@@ -28,7 +28,7 @@ Tutti i casi di test specificati nel presente TCS appartengono al livello di *Si
 
 == Struttura della scheda di caso di test
 
-Ogni scheda operativa è organizzata in cinque blocchi essenziali, progettati per consentire l'esecuzione immediata senza ambiguità:
+Ogni scheda operativa è organizzata in sei blocchi essenziali, progettati per consentire l'esecuzione immediata senza ambiguità:
 
 + *Intestazione (`Test Case ID` | `Test Frame`):* riporta l'identificativo univoco `TC-SYS-<NNN>` e il codice del Test Frame accompagnato dall'elenco completo di tutti i codici scelta che lo compongono.
 + *Elementi oggetto di test:* elenca, per ciascun caso, la feature del `TP_Pharos` (`FT_04`, `FT_06`, `FT_08`) e il flusso `[F3]` di appartenenza, l'oggetto puntuale della verifica (funzionalità, guardia di stato, vincolo o scenario di guasto), i moduli, i sottosistemi, le classi e le Edge Function coinvolti, la tracciabilità verso `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos` e `ADR-002` e le versioni dei documenti e dell'ambiente (Supabase CLI, Deno, build del frontend) con l'eventuale configurazione specifica del caso. I contenuti sono mantenuti in `docs/tcs/data/test_items.typ`, una voce per identificativo `TC-SYS-<NNN>`: la compilazione si interrompe se una scheda ne è priva.
@@ -37,6 +37,7 @@ Ogni scheda operativa è organizzata in cinque blocchi essenziali, progettati pe
   - passo `1`: tabella interna `INPUT | VALORE` che associa a ogni parametro o condizione ambientale del Test Frame il valore esatto (con tipo di dato, formato, intervallo, MIME/dimensione o payload JSON) secondo le regole di @specifiche_input;
   - passi `2..N`: sequenza esatta delle azioni utente o delle invocazioni HTTP necessarie per innescare l'operazione sotto test.
 + *Oracolo (Output atteso e criteri Pass/Fail):* formalizza in modo oggettivo e deterministico le *Output specifications* del caso di test secondo le quattro dimensioni definite in @specifiche_output.
++ *Dipendenze tra casi di test:* indica gli identificativi dei casi di test che devono concludersi con esito `PASS` prima del caso corrente, con tipo (creazione di entità, cambio di stato, percorso nominale) e motivazione di ciascuna dipendenza, oppure «Nessuna» per i casi indipendenti. Il livello di esecuzione e l'assenza di dipendenze circolari sono verificati a tempo di compilazione (@dipendenze_casi_di_test); i dati sono in `docs/tcs/data/dipendenze.typ`.
 
 == Specifiche di Input e dati iniziali di riferimento <specifiche_input>
 

@@ -19,6 +19,7 @@
   ("09/12/2026", "0.4", "Aggiunta degli elementi oggetto di test (feature, componenti, tracciabilità RAD/SDD/DPD/ADR-002, versioni e configurazione) a tutte le schede dei casi di test di sistema", "Carmine Saggese"),
   ("09/12/2026", "0.5", "Formalizzazione delle Output specifications (UI, API, postcondizioni DB/Audit/Notifiche, rollback e criteri oggettivi Pass/Fail allineati al TPD) per tutti i 48 casi di test", "Gianmarco Raimondi, Mario Senatore"),
   ("09/12/2026", "0.6", "Formalizzazione delle specifiche di ingresso (Input specifications): dati iniziali di seed, tipi, formati, intervalli, casi limite, precondizioni riproducibili e sequenze operative per tutti i 48 casi di test", "Gianmarco Raimondi"),
+  ("09/12/2026", "0.7", "Aggiunta delle dipendenze tra casi di test (Intercase Dependencies): campo nelle schede, ordine di esecuzione per livelli e verifica di assenza di dipendenze circolari", "Carmine Saggese"),
 )
 
 #show: doc-template.with(
@@ -43,3 +44,7 @@
 #pagebreak(weak: true)
 
 #include "sections/identificativi_casi_di_test.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/dipendenze_casi_di_test.typ"
