@@ -193,6 +193,14 @@ Deno.test('dettaglio: 200 con cronologia, note cifrate e DEK utente', async () =
             data_inserimento: '2026-11-12T09:45:00Z',
           },
         ],
+        esito_pratica: {
+          id: 'e1',
+          esito: 'RISOLTA_PROCEDURA_INFORMALE',
+          nota_conclusiva_cifrata: null,
+          iv: null,
+          versione_algoritmo: 'E2EE-AES256GCM-RSAOAEP-SHA256-v1',
+          data_chiusura: '2026-11-20T10:00:00Z',
+        },
       },
     },
   });
@@ -207,4 +215,5 @@ Deno.test('dettaglio: 200 con cronologia, note cifrate e DEK utente', async () =
   assertEquals(corpo.noteVisibili[0].payloadCifrato, 'Y2lmcmF0bw==');
   assertEquals(corpo.dekCifrataUtente, 'ZGVr');
   assertEquals(corpo.numeroAllegati, 3);
+  assertEquals(corpo.esitoPratica?.esito, 'RISOLTA_PROCEDURA_INFORMALE');
 });

@@ -204,3 +204,45 @@ Deno.test('dettaglio pratica: se l’audit delle integrazioni fallisce risponde 
   assertEquals(r.status, 500);
   assertEquals(JSON.stringify(corpo).includes('i-1'), false);
 });
+
+Deno.test('dettaglio pratica: gestisce idPratica non valido, errori RPC, NEGATO e wrapper GET', async () => {
+  const invalidReq = new Request('http://localhost/pratiche-cdf-dettaglio?idPratica=non-uuid', {
+    method: 'GET',
+  });
+  assertEquals((await handlerDettaglio({})(invalidReq)).status, 400);
+
+  const clientErroreIntegrazioni = {
+    rpc: () => Promise.resolve({ data: null, error: { code: 'XX000' } }),
+  };
+  assertEquals((await handlerDettaglio(clientErroreIntegrazioni)(richiestaDettaglio())).status, 500);
+
+  const clientNotFound = {
+    rpc: () => Promise.resolve({ data: null, error: { code: 'P0002' } }),
+  };
+  assertEquals((await handlerDettaglio(clientNotFound)(richiestaDettaglio())).status, 404);
+
+  const clientErrorePratica = {
+    rpc: (nome: string) =>
+      Promise.resolve(
+        nome === 'rpc_cdf_consulta_integrazioni'
+          ? { data: [], error: null }
+          : { data: null, error: { code: 'XX000' } },
+      ),
+  };
+  assertEquals((await handlerDettaglio(clientErrorePratica)(richiestaDettaglio())).status, 500);
+
+  const { client: clientNegato } = creaClientDettaglio({
+    integrazioni: [{ id: 'i-1' }],
+    esitoAudit: 'NEGATO',
+  });
+  assertEquals((await handlerDettaglio(clientNegato)(richiestaDettaglio())).status, 404);
+
+  assertEquals(
+    (await handlerDettaglio({})(new Request('http://localhost/x', { method: 'OPTIONS' }))).status,
+    200,
+  );
+  assertEquals(
+    (await handlerDettaglio({})(new Request('http://localhost/x', { method: 'POST' }))).status,
+    405,
+  );
+});

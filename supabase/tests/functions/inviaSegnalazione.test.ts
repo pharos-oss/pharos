@@ -189,3 +189,24 @@ Deno.test('handler crea segnalazione + pratica e restituisce 201 con codicePrati
   assertEquals(json.codicePratica, 'PH-2026-ABCDEF')
   assertEquals(json.stato, 'INVIATA')
 })
+
+Deno.test('handler gestisce preflight OPTIONS, 405, JSON malformato e validazioni su idBozza/metadato', async () => {
+  const handler = creaHandlerInviaSegnalazione(creaDipendenzeMock())
+  assertEquals((await handler(new Request('http://localhost/invia-segnalazione', { method: 'OPTIONS' }))).status, 200)
+  assertEquals((await handler(new Request('http://localhost/invia-segnalazione', { method: 'GET' }))).status, 405)
+
+  const malformato = await handler(
+    new Request('http://localhost/invia-segnalazione', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-jwt', 'Content-Type': 'application/json' },
+      body: '{non-json',
+    }),
+  )
+  assertEquals(malformato.status, 400)
+
+  const base = bodyValido()
+  assertEquals(validaRichiestaInvio('non-oggetto').valido, false)
+  assertEquals(validaRichiestaInvio({ ...base, idBozza: 'non-uuid' }).valido, false)
+  assertEquals(validaRichiestaInvio({ ...base, metadatoStatistico: { ...base.metadatoStatistico, mese: 13 } }).valido, false)
+  assertEquals(validaRichiestaInvio({ ...base, numeroAllegati: -1 }).valido, false)
+})
