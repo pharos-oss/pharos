@@ -15,7 +15,7 @@
 
 #let revision-history = (
   ("09/12/2026", "0.1", "Stesura del manuale di installazione", "Francesco Imbriaco"),
-  ("09/12/2026", "0.2", "Correzione di comandi, impaginazione e credenziali; versione e storico revisioni in copertina e piè di pagina", "Francesco Imbriaco, Carmine Saggese"),
+  
 )
 
 #show: doc-template.with(
