@@ -2,7 +2,7 @@
 
 = Identificativi dei casi di test (Catalogo e Tracciabilità) <identificativi_casi_di_test>
 
-La presente sezione assegna formalmente gli identificativi univoci di Livello 1 (`TC-<LIVELLO>-<NNN>`) a tutti i casi di test logici previsti nella baseline dell'MVP di Pharos. L'assegnazione è priva di collisioni, riflette la mappatura integrale con i 50 Test Frame (_Category Partition_) derivati nella sezione @casi_test del presente documento e garantisce la coerenza trasversale con `RAD` v1.0, `SDD` v1.0, `DPD` v1.0 e `ADR-002`.
+La presente sezione assegna formalmente gli identificativi univoci di Livello 1 (`TC-<LIVELLO>-<NNN>`) a tutti i casi di test logici previsti nella baseline dell'MVP di Pharos. L'assegnazione è priva di collisioni, riflette la mappatura integrale con i 48 Test Frame (_Category Partition_) derivati nella sezione @casi_test del presente documento e garantisce la coerenza trasversale con `RAD` v1.2, `SDD` v1.5, `DPD` v1.0 e `ADR-002`.
 
 Ogni identificativo censito in questo catalogo funge da contenitore logico stabile per i relativi sotto-casi automatizzati di Livello 2 (`TC-<LIVELLO>-<NNN>.<NN>`) sviluppati nelle suite CI; le fasce numeriche a centinaia mantengono un ampio margine di crescita controllata per eventuali nuovi contratti senza alterare gli identificativi già assegnati.
 
@@ -20,9 +20,9 @@ Ogni identificativo censito in questo catalogo funge da contenitore logico stabi
     [*Flusso / Fonte*],
   ),
   [`TC-SYS`], [`001–099`], [Flussi E2E trasversali: autenticazione/MFA (`[F1]`), Diario offline/Panic Button/Rubrica (`[F2]`), operazioni workflow residue (`[F3]`), Report CUG e Audit (`[F4]`)], [`[F1]`–`[F4]`, ADR-002],
-  [`TC-SYS`], [`100–199`], [Area _Category Partition_: *Invio segnalazione* (`FT_04`) — `TF_INV_01`–`TF_INV_16`], [`[F3]`, Sez. Casi di Test],
+  [`TC-SYS`], [`100–199`], [Area _Category Partition_: *Invio segnalazione* (`FT_04`) — `TF_INV_01`–`TF_INV_12`], [`[F3]`, Sez. Casi di Test],
   [`TC-SYS`], [`200–299`], [Area _Category Partition_: *Richiesta integrazioni* (`FT_06`) — `TF_RIC_01`–`TF_RIC_11`], [`[F3]`, Sez. Casi di Test],
-  [`TC-SYS`], [`300–399`], [Area _Category Partition_: *Chiusura formale della pratica* (`FT_08`) — `TF_CHI_01`–`TF_CHI_14`], [`[F3]`, Sez. Casi di Test],
+  [`TC-SYS`], [`300–399`], [Area _Category Partition_: *Chiusura formale della pratica* (`FT_08`) — `TF_CHI_01`–`TF_CHI_16`], [`[F3]`, Sez. Casi di Test],
   [`TC-SYS`], [`400–499`], [Area _Category Partition_: *Ricezione notifiche di stato* (`FT_06`) — `TF_NOT_01`–`TF_NOT_09`], [`[F3]`, Sez. Casi di Test],
   [`TC-UNIT`], [`100–199`], [Crittografia client Web Crypto (`AES-256-GCM`, `RSA-OAEP`, `PBKDF2`), _Recovery Key_ e igiene chiavi in RAM], [`[F1]`–`[F3]`, ADR-002],
   [`TC-UNIT`], [`200–299`], [Gestore dello Stato (pattern `State` DPD): transizioni lecite, divieti, stati terminali e gestione errori], [`[F3]`, SDD/DPD],
@@ -88,15 +88,15 @@ Ogni identificativo censito in questo catalogo funge da contenitore logico stabi
     [*Riferimenti*],
   ),
   [`TC-SYS-100`], [`TF_INV_01`], [Invio segnalazione nuova con 0 eventi e nessun allegato], [P1], [`RF_GU_05`, `RNF_A_01`, `UC_03`],
-  [`TC-SYS-101`], [`TF_INV_03`, `TF_INV_05`], [Invio segnalazione nuova con 1 evento (senza e con allegati)], [P1], [`RF_GU_05`, `RNF_A_01`],
-  [`TC-SYS-102`], [`TF_INV_07`, `TF_INV_09`], [Invio segnalazione nuova con > 1 eventi (senza e con allegati)], [P2], [`RF_GU_05`, `RNF_A_01`],
-  [`TC-SYS-103`], [`TF_INV_02`, `TF_INV_04`, `TF_INV_06`, `TF_INV_08`, `TF_INV_10`], [Invio segnalazione a partire da bozza cifrata (0, 1 o > 1 eventi, con/senza allegati) con eliminazione della bozza post-invio], [P2], [`RF_GU_04`, `RF_GU_05`, `STD_01`],
-  [`TC-SYS-104`], [`TF_INV_11`], [Errore validazione: tipologia non selezionata (`[ERROR]`)], [P2], [`RF_GU_05`, `RNF_U_02`],
-  [`TC-SYS-105`], [`TF_INV_12`], [Errore validazione: descrizione vuota (`[ERROR]`)], [P2], [`RF_GU_05`, `RNF_U_02`],
-  [`TC-SYS-106`], [`TF_INV_13`], [Errore integrità: selezione di evento già associato a pratica esistente (`[ERROR]`)], [P2], [`RF_GU_03`, `RF_GU_05`],
-  [`TC-SYS-107`], [`TF_INV_14`], [Errore server HTTP 5xx durante l'invio (`[ERROR]`)], [P1], [`RF_GU_04`, `RNF_A_03`],
-  [`TC-SYS-108`], [`TF_INV_15`], [Errore sicurezza: payload in chiaro rifiutato dal server (`[ERROR]`)], [P1], [`RNF_A_01`, `RNF_S_01`],
-  [`TC-SYS-109`], [`TF_INV_16`], [Errore allegato non conforme: formato/MIME vietato o dimensione > 50 MB (`[ERROR]`)], [P2], [`RNF_U_02`, `RF_GU_05`],
+  [`TC-SYS-101`], [`TF_INV_02`, `TF_INV_03`], [Invio segnalazione nuova con 1 evento (senza e con allegati)], [P1], [`RF_GU_05`, `RNF_A_01`],
+  [`TC-SYS-102`], [`TF_INV_04`, `TF_INV_05`], [Invio segnalazione nuova con > 1 eventi (senza e con allegati)], [P2], [`RF_GU_05`, `RNF_A_01`],
+  [`TC-SYS-103`], [`TF_INV_06`], [Invio segnalazione da bozza cifrata riaperta (`[SINGLE]`) con eliminazione della bozza post-invio], [P2], [`RF_GU_04`, `RF_GU_05`, `STD_01`],
+  [`TC-SYS-104`], [`TF_INV_07`], [Errore validazione: tipologia non selezionata (`[ERROR]`)], [P2], [`RF_GU_05`, `RNF_U_02`],
+  [`TC-SYS-105`], [`TF_INV_08`], [Errore validazione: descrizione vuota (`[ERROR]`)], [P2], [`RF_GU_05`, `RNF_U_02`],
+  [`TC-SYS-106`], [`TF_INV_09`], [Errore integrità: selezione di evento già associato a pratica esistente (`[ERROR]`)], [P2], [`RF_GU_03`, `RF_GU_05`],
+  [`TC-SYS-107`], [`TF_INV_10`], [Errore server HTTP 5xx durante l'invio (`[ERROR]`)], [P1], [`RF_GU_04`, `RNF_A_03`],
+  [`TC-SYS-108`], [`TF_INV_11`], [Errore sicurezza: payload in chiaro rifiutato dal server (`[ERROR]`)], [P1], [`RNF_A_01`, `RNF_S_01`],
+  [`TC-SYS-109`], [`TF_INV_12`], [Errore allegato non conforme: formato/MIME vietato o dimensione > 50 MB (`[ERROR]`)], [P2], [`RNF_U_02`, `RF_GU_05`],
 )
 
 === Fascia `200–299`: Area Richiesta integrazioni (`FT_06`, flusso `[F3]`) — Sez. Casi di Test
@@ -138,17 +138,17 @@ Ogni identificativo censito in questo catalogo funge da contenitore logico stabi
     [*Priorità*],
     [*Riferimenti*],
   ),
-  [`TC-SYS-300`], [`TF_CHI_01`, `TF_CHI_02`, `TF_CHI_03`], [Chiusura formale da `IN_LAVORAZIONE` con i tre esiti ammessi], [P1], [`RF_GCDF_06`, `RNF_A_02`, `RNF_L_02`],
-  [`TC-SYS-301`], [`TF_CHI_04`], [Chiusura vietata da `PRESA_IN_CARICO` (`[ERROR]`)], [P2], [`STD_01`, DPD _State_],
-  [`TC-SYS-302`], [`TF_CHI_05`], [Chiusura vietata da `IN_ATTESA_INTEGRAZIONI` (`[ERROR]`)], [P2], [`STD_01`, DPD _State_],
-  [`TC-SYS-303`], [`TF_CHI_06`], [Chiusura vietata da `INVIATA` (`[ERROR]`)], [P2], [`STD_01`, DPD _State_],
-  [`TC-SYS-304`], [`TF_CHI_07`, `TF_CHI_08`], [Chiusura su pratica terminale `CHIUSA` o `ARCHIVIATA` (`[ERROR]`)], [P1], [`RNF_A_02`, DPD _State_],
-  [`TC-SYS-305`], [`TF_CHI_09`], [Errore validazione: esito non selezionato (`[ERROR]`)], [P2], [`RF_GCDF_06`],
-  [`TC-SYS-306`], [`TF_CHI_10`], [Errore validazione: nota conclusiva vuota (`[ERROR]`)], [P2], [`RF_GCDF_06`, `FT_08`],
-  [`TC-SYS-307`], [`TF_CHI_11`], [Violazione RBAC/RLS: tentativo di chiusura con ruolo `UTENTE` (`[ERROR]`)], [P1], [`RNF_S_01`, ADR-002 Sez. 4.5],
-  [`TC-SYS-308`], [`TF_CHI_12`], [Nota conclusiva in chiaro rifiutata da `verificaTransitoCifrato` (`[ERROR]`)], [P1], [`RNF_A_01`, `RF_GCDF_06`],
-  [`TC-SYS-309`], [`TF_CHI_13`], [Errore simulato sull'Audit Log: rollback ACID (`[ERROR]`)], [P1], [`RNF_L_02`, DPD Sez. 2.3],
-  [`TC-SYS-310`], [`TF_CHI_14`], [Errore temporaneo canale notifiche durante la chiusura (`[ERROR]`)], [P2], [`RF_GCDF_06`, DPD Sez. 2.3],
+  [`TC-SYS-300`], [`TF_CHI_01`–`TF_CHI_05`], [Chiusura formale da `IN_LAVORAZIONE` con i tre esiti ammessi (con nota e senza nota facoltativa)], [P1], [`RF_GCDF_06`, `RNF_A_02`, `RNF_L_02`],
+  [`TC-SYS-301`], [`TF_CHI_06`], [Chiusura formale valida da `PRESA_IN_CARICO` (`[SINGLE]`)], [P2], [`RF_GCDF_06`, `STD_01`, DPD _State_],
+  [`TC-SYS-302`], [`TF_CHI_07`], [Chiusura formale valida da `IN_ATTESA_INTEGRAZIONI` (`[SINGLE]`)], [P2], [`RF_GCDF_06`, `STD_01`, DPD _State_],
+  [`TC-SYS-303`], [`TF_CHI_08`], [Chiusura vietata da `INVIATA` (`[ERROR]`)], [P2], [`STD_01`, DPD _State_],
+  [`TC-SYS-304`], [`TF_CHI_09`, `TF_CHI_10`], [Chiusura su pratica terminale `CHIUSA` o `ARCHIVIATA` (`[ERROR]`)], [P1], [`RNF_A_02`, DPD _State_],
+  [`TC-SYS-305`], [`TF_CHI_11`], [Errore validazione: esito non selezionato (`[ERROR]`)], [P2], [`RF_GCDF_06`],
+  [`TC-SYS-306`], [`TF_CHI_12`], [Errore validazione: nota conclusiva assente con `NON_PROCEDIBILE` (`[ERROR]`)], [P2], [`RF_GCDF_06`, `FT_08`],
+  [`TC-SYS-307`], [`TF_CHI_13`], [Violazione RBAC/RLS: tentativo di chiusura con ruolo `UTENTE` (`[ERROR]`)], [P1], [`RNF_S_01`, ADR-002 Sez. 4.5],
+  [`TC-SYS-308`], [`TF_CHI_14`], [Nota conclusiva in chiaro o IV non valido rifiutati dal server (`[ERROR]`)], [P1], [`RNF_A_01`, `RF_GCDF_06`],
+  [`TC-SYS-309`], [`TF_CHI_15`], [Errore simulato sull'Audit Log: rollback ACID (`[ERROR]`)], [P1], [`RNF_L_02`, DPD Sez. 2.3],
+  [`TC-SYS-310`], [`TF_CHI_16`], [Errore temporaneo canale notifiche durante la chiusura (`[ERROR]`)], [P2], [`RF_GCDF_06`, DPD Sez. 2.3],
 )
 
 === Fascia `400–499`: Area Ricezione notifiche di stato (`FT_06`, flusso `[F3]`) — Sez. Casi di Test

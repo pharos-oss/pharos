@@ -14,7 +14,7 @@
 
 #let revision-history = (
   ("30/11/2026", "0.1", "Stesura sezioni: introduzione, template e convenzione nei casi di test", "Alessia D'Amico, Gianmarco Raimondi"),
-  ("06/12/2026", "0.2", "Formalizzazione convenzione a fasce numeriche, allineamento con TPD/RAD/SDD/DPD v1.0 e catalogo completo degli identificativi (Test Cases Identifier)", "Team V&V Pharos"),
+  ("09/12/2026", "0.3", "Raffinamento derivazione Category-Partition (vincoli [PROPERTY], [IF], [SINGLE], allineamento RF_GCDF_06) e aggiornamento catalogo identificativi", "Gianmarco Raimondi, Alessia D'Amico"),
 )
 
 #show: doc-template.with(

@@ -50,11 +50,11 @@ La specifica include inoltre i casi di test dedicati ai requisiti non funzionali
 == Riferimenti
 - *Statement of Work (SoW / Scope Statement) - Progetto Pharos:* Documento fondativo che definisce lo _scope_ contrattuale, la suddivisione modulare iniziale e le esclusioni originarie (tra cui gli iter presso le Forze dell'Ordine).
 
-- *Test Plan Document (TPD) - Progetto Pharos:* Documento di pianificazione primaria da cui derivano la strategia, i livelli di test, gli ambienti, le priorità di copertura; i 50 Test Frame (_Category Partition_) sono derivati nel presente TCS in @casi_test.
+- *Test Plan Document (TPD) - Progetto Pharos:* Documento di pianificazione primaria da cui derivano la strategia, i livelli di test, gli ambienti, le priorità di copertura; i 48 Test Frame (_Category Partition_) sono derivati nel presente TCS in @casi_test.
 
-- *Requirements Analysis Document (RAD) - Progetto Pharos, v1.0 (23/11/2026):* Fonte primaria dei requisiti funzionali, non funzionali e dei casi d'uso utilizzati come oracolo per la definizione dei test.
+- *Requirements Analysis Document (RAD) - Progetto Pharos, v1.2:* Fonte primaria dei requisiti funzionali, non funzionali e dei casi d'uso utilizzati come oracolo per la definizione dei test.
 
-- *System Design Document (SDD) - Progetto Pharos, v1.1:* Riferimento architetturale per la decomposizione in sottosistemi, le firme dei metodi e le interfacce coinvolte nei test di integrazione e sistema.
+- *System Design Document (SDD) - Progetto Pharos, v1.5:* Riferimento architetturale per la decomposizione in sottosistemi, le firme dei metodi e le interfacce coinvolte nei test di integrazione e sistema.
 
 - *Design Pattern Document (DPD) - Progetto Pharos, v1.0:* Riferimento per la verifica del disaccoppiamento, del pattern `State` (transizioni e stati terminali), del pattern `Observer` (isolamento notifiche e atomicità Audit Log) e dell'`Adapter`.
 
@@ -75,4 +75,4 @@ Il testo è strutturato come segue:
 - @introduzione: *Introduzione*: Definisce l'obiettivo del TCS, il perimetro dell'MVP, la terminologia adottata, i riferimenti documentali e la struttura del documento.
 - @template_convenzioni: *Template e convenzione nei casi di test*: Formalizza lo schema di nomenclatura a due livelli (`TC-<LIVELLO>-<NNN>[.<NN>]`), i criteri di allocazione e unicità, la mappatura con i Test Frame derivati in @casi_test, la scala delle priorità, la guida ai sette campi della scheda IEEE 829 e un esempio di compilazione.
 - @casi_test: *Casi di Test*: Formalizza la derivazione dei test di sistema con il metodo _Category-Partition_ (parametri, categorie, scelte, vincoli), la tracciabilità verso RAD, SDD e DPD e i _Test Frame_ con i relativi oracoli.
-- @identificativi_casi_di_test: *Identificativi dei casi di test (Catalogo e Tracciabilità)*: Assegna in modo univoco gli identificativi della baseline dell'MVP suddivisi per livello e fascia modulare (`TC-SYS`, `TC-UNIT`, `TC-INT-DB`, `TC-INT-API`, `TC-A11Y`) formalizza la mappatura integrale con i 50 Test Frame (_Category Partition_) derivati in @casi_test e riporta la tracciabilità dei test automatizzati implementati verso i casi di Livello 1.
+- @identificativi_casi_di_test: *Identificativi dei casi di test (Catalogo e Tracciabilità)*: Assegna in modo univoco gli identificativi della baseline dell'MVP suddivisi per livello e fascia modulare (`TC-SYS`, `TC-UNIT`, `TC-INT-DB`, `TC-INT-API`, `TC-A11Y`), formalizza la mappatura integrale con i 48 Test Frame (_Category Partition_) derivati in @casi_test e riporta la tracciabilità dei test automatizzati implementati verso i casi di Livello 1.

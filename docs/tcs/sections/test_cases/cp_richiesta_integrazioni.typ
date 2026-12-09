@@ -6,7 +6,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
 
 === Riferimenti architetturali e firma del metodo
 
-- *Tracciabilità documentale:* `RAD_Pharos` v1.1 (`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`), `SDD_Pharos` v1.0, `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos`, `ADR-002` (`FT_06`).
+- *Tracciabilità documentale:* `RAD_Pharos` v1.2 (`RF_GCDF_05`, `RF_GU_07`, `RF_GU_08`, `RNF_A_02`, `RNF_L_02`, `UC_01`, `SC_U_03`), `SDD_Pharos` v1.5, `STD_01`, `DPD_Pharos` v1.0 (_State_, _Observer_), `TP_Pharos` v0.4, `ADR-002` (`FT_06`).
 
 - *Firma SDD e componenti MVP:*
 
@@ -64,7 +64,7 @@ Questa sezione formalizza i parametri, le categorie, i vincoli e i Test Frame (`
       - `[ERROR]`
       - `[ERROR]`
     ],
-    [*`sessione.ruolo`*],
+    [*`sessione.ruolo`* \ _(ambiente)_],
     [Autorizzazione RBAC (`GestoreAccessiSicurezza`)],
     [
       - `RuoloSistema.CDF` autenticato (MFA TOTP)

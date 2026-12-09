@@ -2,7 +2,7 @@
 
 = Casi di Test <casi_test>
 
-La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma Pharos. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` v1.1) ai contratti progettuali del *System Design Document* (`SDD_Pharos` v1.1) e del *Design Pattern Document* (`DPD_Pharos` v1.0).
+La presente sezione formalizza le specifiche tecniche per la derivazione dei test di sistema e dei metodi critici di _business logic_ della piattaforma Pharos. L'obiettivo è definire in modo sistematico e tracciabile i parametri di ingresso, le categorie funzionali, i vincoli di dominio e i relativi *Test Frame* per ciascuna funzionalità critica del sistema, collegando le specifiche funzionali e non funzionali del *Requirements Analysis Document* (`RAD_Pharos` v1.2) ai contratti progettuali del *System Design Document* (`SDD_Pharos` v1.5) e del *Design Pattern Document* (`DPD_Pharos` v1.0).
 
 L'adozione del metodo *Category-Partition* per la derivazione dei *Test Frame* consente di:
 
@@ -33,7 +33,7 @@ Un codice `TF_<AREA>_<NN>` riportato nella scheda di un caso di test non basta a
     inset: 6pt,
     align: left + horizon,
     table.header([*Funzionalità*], [*Tecnica*], [*Test Frame (`TF_*`)*]),
-    [Invio segnalazione, richiesta integrazioni, chiusura pratica, notifiche di stato (più parametri e condizioni ambientali che interagiscono)], [_Category-Partition_], [Sì: 50 frame (`TF_INV`, `TF_RIC`, `TF_CHI`, `TF_NOT`)],
+    [Invio segnalazione, richiesta integrazioni, chiusura pratica, notifiche di stato (più parametri e condizioni ambientali che interagiscono)], [_Category-Partition_], [Sì: 48 frame (`TF_INV`, `TF_RIC`, `TF_CHI`, `TF_NOT`)],
     [Dominio e-mail istituzionale, lunghezza passphrase CDF, dimensione allegato, soglia di anonimato CUG, rate limiting (un solo input significativo)], [_Equivalence Class Partitioning_ e valori limite], [No: le partizioni sono nella scheda],
     [Logica di business e viste (`TC-UNIT`)], [White-box, _line coverage_], [No],
     [RLS, trigger, contratti delle Edge Functions (`TC-INT-*`)], [Test di integrazione su schema e contratto], [No],
@@ -50,7 +50,7 @@ Un codice `TF_<AREA>_<NN>` riportato nella scheda di un caso di test non basta a
 
 - `[IF: <nome>]`: vincolo condizionale che limita l'applicabilità di una scelta ai soli frame che soddisfano la proprietà indicata, prevenendo combinazioni inconsistenti.
 
-- `[SINGLE]`: scelta valida esercitata in un solo frame, senza combinarla con le altre. Le scelte `[ERROR]` seguono implicitamente questa regola; nelle quattro aree attuali nessuna scelta valida richiede `[SINGLE]`, che resta disponibile per le estensioni.
+- `[SINGLE]`: scelta valida esercitata in un solo frame, senza combinarla con tutte le altre scelte per evitare combinazioni ridondanti (usata su `Bozza salvata riaperta` in *Invio segnalazione* e sugli stati attivi secondari `PRESA_IN_CARICO` e `IN_ATTESA_INTEGRAZIONI` in *Chiusura formale della pratica*). Le scelte `[ERROR]` seguono implicitamente questa regola.
 
 === Struttura della specifica di ogni area
 
@@ -97,7 +97,7 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     [`Gestione Utente` (`MO_GU`) \ _Observer_ (`ConcreteSubject`)],
     [`GestoreSegnalazione.inviaSegnalazione(datiCifrati: Byte[], metadati: MetadatoStatistico, allegati: List<Allegato>): Segnalazione` \ (`GestoreCifraturaClient.cifraE2EE`)],
     [`RF_GU_05`, `RF_GU_04`, `RNF_A_01`, `RNF_U_02`, `UC_03`, `SC_U_01`, `SC_U_06`],
-    [`allegati-prepara-upload`, `segnalazione-invia`, `notifica-invia-cieca`],
+    [*`allegati-prepara-upload`, `invia-segnalazione`, `notifica-invia-cieca`*],
     [*Richiesta integrazioni* \ (`FT_06`, flusso `[F3]`)],
     [`Gestione CDF` (`MO_GCDF`) \ _State_, _Observer_ (`ConcreteSubject`)],
     [`GestorePratiche.richiediIntegrazioni(idPratica: String, richiestaCifrata: Byte[]): void` \ (`Pratica.richiediIntegrazioni`)],
@@ -105,7 +105,7 @@ La tabella seguente riepiloga le classi, le firme dei metodi di _business logic_
     [`pratica-richiedi-integrazioni`, `rpc_registra_voce_audit`, `notifica-invia-cieca`],
     [*Chiusura formale pratica* \ (`FT_08`, flusso `[F3]`)],
     [`Gestione CDF` (`MO_GCDF`) \ _State_ (stato terminale `CHIUSA`), _Observer_],
-    [`GestorePratiche.chiudiPratica(idPratica: String, esito: String, notaCifrata: Byte[]): void` \ (`Pratica.chiudi`, `GestoreAuditLog.registraOperazione`)],
+    [`GestorePratiche.chiudiPratica(richiesta: RichiestaChiusuraPratica): RispostaChiusuraPraticaDTO` \ (`Pratica.chiudi`, `GestoreAuditLog.registraOperazione`)],
     [`RF_GCDF_06`, `RF_GU_07`, `RNF_A_02`, `RNF_L_02`, `RNF_S_01`, `UC_CDF_02`, `SC_CDF_03`],
     [`pratica-chiudi`, `rpc_registra_voce_audit`, trigger read-only DB],
     [*Ricezione notifiche di stato* \ (`FT_06`--`FT_08`, flusso `[F3]`)],
