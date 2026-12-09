@@ -276,7 +276,8 @@
     "webp",
     "RACI",
     "RACI",
-    "Galluzzo"
+    "Galluzzo",
+    "Intercase"
   ],
   "ignorePaths": [
     "docs/out/**",
