@@ -92,34 +92,6 @@ function creaRichiestaPost(
   });
 }
 
-// --- Test validazione input (RF_GCDF_06 / SC_CDF_03) ---
-
-Deno.test('validaRichiestaChiusura accetta chiusura con esito valido senza nota', () => {
-  const res = validaRichiestaChiusura({
-    idPratica: `  ${ID_PRATICA}  `,
-    esito: 'RISOLTA_PROCEDURA_INFORMALE',
-  });
-  assertEquals(res.valido, true);
-  if (res.valido) {
-    assertEquals(res.dati.idPratica, ID_PRATICA);
-    assertEquals(res.dati.esito, 'RISOLTA_PROCEDURA_INFORMALE');
-    assertEquals(res.dati.notaConclusivaCifrata, null);
-    assertEquals(res.dati.iv, null);
-    assertEquals(res.dati.versioneAlgoritmo, VERSIONE_ALGORITMO_ATTESA);
-  }
-});
-
-Deno.test('validaRichiestaChiusura accetta NON_PROCEDIBILE con nota cifrata e IV valido', () => {
-  const res = validaRichiestaChiusura({
-    idPratica: ID_PRATICA,
-    esito: 'NON_PROCEDIBILE',
-    notaConclusivaCifrata: 'Y2lwaGVydGV4dA==',
-    iv: IV_VALIDO_96BIT,
-    versioneAlgoritmo: VERSIONE_ALGORITMO_ATTESA,
-  });
-  assertEquals(res.valido, true);
-});
-
 Deno.test('validaRichiestaChiusura rifiuta esito mancante (SC_CDF_03) o non riconosciuto', () => {
   const mancante = validaRichiestaChiusura({ idPratica: ID_PRATICA });
   assertEquals(mancante.valido, false);

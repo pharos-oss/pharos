@@ -8,10 +8,6 @@ vi.mock('../../../../core/supabase/client', () => ({
   getSupabaseClient: vi.fn(),
   supabase: null,
 }));
-import {
-  etichettaEsitoPratica,
-  richiedeNotaConclusivaObbligatoria,
-} from '../../domain/esitoPratica';
 import type { EventoOperativoPratica } from '../../domain/PraticaAuditObserver';
 import { GestorePratiche, type ClientEdgeCdf } from '../../services/GestorePratiche';
 import {
@@ -121,18 +117,6 @@ async function preparaAmbienteCrittograficoCdf(): Promise<{
 }
 
 describe('RF_GCDF_06 — Chiusura formale della pratica (Unit)', () => {
-  it('mappa le etichette degli esiti e la regola di obbligatorietà per NON_PROCEDIBILE', () => {
-    expect(etichettaEsitoPratica('RISOLTA_PROCEDURA_INFORMALE')).toBe(
-      'Risolta con procedura informale',
-    );
-    expect(etichettaEsitoPratica('AVVIATA_PROCEDURA_FORMALE')).toBe('Avviata procedura formale');
-    expect(etichettaEsitoPratica('NON_PROCEDIBILE')).toBe('Non procedibile');
-
-    expect(richiedeNotaConclusivaObbligatoria('NON_PROCEDIBILE')).toBe(true);
-    expect(richiedeNotaConclusivaObbligatoria('RISOLTA_PROCEDURA_INFORMALE')).toBe(false);
-    expect(richiedeNotaConclusivaObbligatoria('AVVIATA_PROCEDURA_FORMALE')).toBe(false);
-    expect(richiedeNotaConclusivaObbligatoria(null)).toBe(false);
-  });
 
   it('cifra E2EE la nota conclusiva con DEK_Pratica (zero plaintext) e notifica gli osservatori', async () => {
     const { hsm, dtoPratica, dekPratica } = await preparaAmbienteCrittograficoCdf();

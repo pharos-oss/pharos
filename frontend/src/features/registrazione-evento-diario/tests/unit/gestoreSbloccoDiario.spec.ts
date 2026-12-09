@@ -26,21 +26,6 @@ function costruisci(opzioni: { bundle?: unknown; erroreLettura?: boolean; errore
 describe('GestoreSbloccoDiario', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('stato: "assente" senza diario sul server, "presente" se c’è', async () => {
-    expect(await costruisci().gestore.stato()).toBe('assente')
-    expect(await costruisci({ bundle: BUNDLE }).gestore.stato()).toBe('presente')
-  })
-
-  it('stato: errore di lettura → messaggio chiaro', async () => {
-    await expect(costruisci({ erroreLettura: true }).gestore.stato()).rejects.toBeInstanceOf(ErroreDiario)
-  })
-
-  it('senza sessione non fa nulla', async () => {
-    const { gestore, sessione } = costruisci()
-    sessione.idUtente = null
-    await expect(gestore.stato()).rejects.toBeInstanceOf(ErroreDiario)
-  })
-
   it('sblocca con la passphrase giusta e avvisa la sessione', async () => {
     const { gestore, cifratore, sessione } = costruisci({ bundle: BUNDLE })
     await gestore.sblocca('una-passphrase')

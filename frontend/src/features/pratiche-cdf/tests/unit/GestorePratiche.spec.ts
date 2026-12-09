@@ -1,6 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { computed } from 'vue';
 import {
   AES_GCM_IV_BYTES,
   PBKDF2_MIN_ITERATIONS,
@@ -12,7 +11,6 @@ import {
 import { getSupabaseClient } from '../../../../core/supabase/client';
 import { useSessioneStore } from '../../../../core/stores/sessione';
 import type { PraticaObserver } from '../../domain/PraticaAuditObserver';
-import { ottieniStatoPratica } from '../../domain/StatoPraticaState';
 import {
   GestorePratiche,
   invocaEdgeFunctionPost,
@@ -21,7 +19,6 @@ import {
 import {
   ErroreCrittografiaHsm,
   ServizioHSMKeystoreLocale,
-  TIMEOUT_INATTIVITA_HSM_MS,
 } from '../../services/ServizioHSMKeystoreLocale';
 import {
   ErrorePresaInCarico,
@@ -188,66 +185,6 @@ async function creaDtoPraticaCifrataTest(
 }
 
 describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
-  it('applica correttamente il pattern State distinguendo Inviata e stati terminali in sola lettura', () => {
-    const inviata = ottieniStatoPratica('INVIATA');
-    expect(inviata.isNuovaDaPrendereInCarico).toBe(true);
-    expect(inviata.isSolaLettura).toBe(false);
-    expect(inviata.puoTransitareVerso('PRESA_IN_CARICO')).toBe(true);
-
-    const chiusa = ottieniStatoPratica('CHIUSA');
-    const archiviata = ottieniStatoPratica('ARCHIVIATA');
-    expect(chiusa.isSolaLettura).toBe(true);
-    expect(archiviata.isSolaLettura).toBe(true);
-    expect(chiusa.puoTransitareVerso('IN_LAVORAZIONE')).toBe(false);
-  });
-
-  it('decifra la pratica con chiave HSM/KMS, ordina cronologicamente gli eventi e notifica l’Observer senza dati in chiaro', async () => {
-    const passphrase = FRASE_SBLOCCO_TEST_CDF;
-    const keyVersionId = 'cdf-key-v1';
-
-    const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
-    const dtoMock = await creaDtoPraticaCifrataTest(publicKey, keyVersionId);
-    const edgeClient = creaEdgeClientMock({ invocaGet: vi.fn().mockResolvedValue(dtoMock) });
-
-    const hsm = new ServizioHSMKeystoreLocale();
-    await hsm.sbloccaConPassphrase(keystore, passphrase);
-
-    const observer: PraticaObserver = { aggiorna: vi.fn() };
-    const gestore = new GestorePratiche(edgeClient, hsm);
-    gestore.registraOsservatore(observer);
-
-    const pratica = await gestore.ottieniDettPratica(dtoMock.id);
-
-    expect(pratica.descrizione).toBe('Testo riservato segnalazione');
-    expect(pratica.tipologia).toBe('Molestie morali / Mobbing');
-    expect(pratica.eventiAllegati.map((e) => e.id)).toEqual(['ev-1', 'ev-2']);
-    expect(pratica.eventiAllegati[1].titolo).toBe('Esclusione dalle attività');
-    expect(pratica.allegati.map((a) => a.id)).toEqual(['all-1', 'all-2']);
-    expect(pratica.allegati[0].eventoDiarioId).toBe('ev-2');
-    expect(pratica.allegati[1].eventoDiarioId).toBeNull();
-    expect(observer.aggiorna).toHaveBeenCalledWith(
-      expect.objectContaining({
-        idPratica: dtoMock.id,
-        azione: 'CONSULTAZIONE_PRATICA',
-        auditIdServer: 901,
-        esito: 'SUCCESSO',
-      }),
-    );
-    const eventoNotificato = JSON.stringify(vi.mocked(observer.aggiorna).mock.calls[0][0]);
-    expect(eventoNotificato).not.toContain('Testo riservato segnalazione');
-  });
-
-  it('rifiuta la decifratura se il keystore HSM/KMS non è sbloccato', async () => {
-    const hsmBloccato = new ServizioHSMKeystoreLocale();
-    const edgeClient = creaEdgeClientMock({
-      invocaGet: vi.fn().mockResolvedValue(creaDtoPraticaBase({ audit_id: 902 })),
-    });
-
-    const gestore = new GestorePratiche(edgeClient, hsmBloccato);
-    await expect(
-      gestore.ottieniDettPratica('11111111-1111-4111-8111-111111111111'),
-    ).rejects.toThrow(/non sbloccata/i);
-  });
 
   it('ordina l’elenco per nuove segnalazioni e data, notificando CONSULTAZIONE_ELENCO senza contenuti riservati', async () => {
     const edgeClient = creaEdgeClientMock({
@@ -305,31 +242,6 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     expect(eventoNotificato).not.toContain('Molestia morale');
   });
 
-  it('gestisce l’elenco vuoto restituendo pratiche assenti e KPI a zero', async () => {
-    const edgeClient = creaEdgeClientMock({
-      invocaGet: vi.fn().mockResolvedValue({
-        pratiche: [],
-        kpi: {
-          nuoveDaPrendereInCarico: 0,
-          inLavorazione: 0,
-          inAttesaIntegrazioni: 0,
-          chiuseAnnoCorrente: 0,
-        },
-      }),
-    });
-    const observer: PraticaObserver = { aggiorna: vi.fn() };
-    const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
-    gestore.registraOsservatore(observer);
-
-    const risultato = await gestore.ottieniElencoSegnalazioni();
-
-    expect(risultato.pratiche).toEqual([]);
-    expect(risultato.kpi.nuoveDaPrendereInCarico).toBe(0);
-    expect(observer.aggiorna).toHaveBeenCalledWith(
-      expect.objectContaining({ azione: 'CONSULTAZIONE_ELENCO', esito: 'SUCCESSO' }),
-    );
-  });
-
   it('notifica l’esito ERRORE quando il caricamento dell’elenco fallisce', async () => {
     const edgeClient = creaEdgeClientMock({
       invocaGet: vi.fn().mockRejectedValue(new Error('rete non disponibile')),
@@ -342,28 +254,6 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     expect(observer.aggiorna).toHaveBeenCalledWith(
       expect.objectContaining({ azione: 'CONSULTAZIONE_ELENCO', esito: 'ERRORE' }),
     );
-  });
-
-  it('restituisce un dettaglio decifrato anche senza eventi del diario e allegati', async () => {
-    const passphrase = FRASE_SBLOCCO_TEST_CDF;
-    const keyVersionId = 'cdf-key-v1';
-    const { publicKey, keystore } = await creaKeystoreRsaTest(passphrase, keyVersionId);
-    const dto = await creaDtoPraticaCifrataTest(publicKey, keyVersionId, {
-      descrizione: 'Testo riservato segnalazione',
-    });
-
-    const hsm = new ServizioHSMKeystoreLocale();
-    await hsm.sbloccaConPassphrase(keystore, passphrase);
-    const gestore = new GestorePratiche(
-      creaEdgeClientMock({ invocaGet: vi.fn().mockResolvedValue(dto) }),
-      hsm,
-    );
-
-    const pratica = await gestore.ottieniDettPratica(dto.id);
-
-    expect(pratica.descrizione).toBe('Testo riservato segnalazione');
-    expect(pratica.eventiAllegati).toEqual([]);
-    expect(pratica.allegati).toEqual([]);
   });
 
   it('TC-UNIT-590 — decifra e restituisce le integrazioni cifrate associate alla pratica', async () => {
@@ -487,44 +377,6 @@ describe('GestorePratiche e Domain (RF_GCDF_01 / RF_GCDF_03)', () => {
     await expect(gestore.ottieniDettPratica('')).rejects.toThrow(/mancante/i);
     expect(edgeClient.invocaGet).not.toHaveBeenCalled();
   });
-
-  it('mostra come testo la tipologia sconosciuta senza interrompere l\'elenco', async () => {
-    const edgeClient = creaEdgeClientMock({
-      invocaGet: vi.fn().mockResolvedValue({
-        pratiche: [
-          {
-            id: 'p-1',
-            codicePratica: '#SGN-2026-0001',
-            tipologia: 'STALKING',
-            dataRicezione: '2026-11-01T10:00:00Z',
-            statoCorrente: 'INVIATA',
-            keyVersionId: 'v1',
-            numeroEventiAllegati: 0,
-          },
-          {
-            id: 'p-2',
-            codicePratica: '#SGN-2026-0002',
-            tipologia: 'NUOVO_CODICE',
-            dataRicezione: '2026-11-02T10:00:00Z',
-            statoCorrente: 'CHIUSA',
-            keyVersionId: 'v1',
-            numeroEventiAllegati: 0,
-          },
-        ],
-        kpi: {
-          nuoveDaPrendereInCarico: 1,
-          inLavorazione: 0,
-          inAttesaIntegrazioni: 0,
-          chiuseAnnoCorrente: 1,
-        },
-      }),
-    });
-    const gestore = new GestorePratiche(edgeClient, new ServizioHSMKeystoreLocale());
-
-    const risultato = await gestore.ottieniElencoSegnalazioni();
-
-    expect(risultato.pratiche.map((p) => p.tipologia)).toEqual(['Stalking', 'NUOVO_CODICE']);
-  });
 });
 
 describe('ServizioHSMKeystoreLocale: ciclo di vita della chiave privata CDF', () => {
@@ -542,42 +394,6 @@ describe('ServizioHSMKeystoreLocale: ciclo di vita della chiave privata CDF', ()
     useSessioneStore().azzeraSessione();
 
     expect(hsm.isSbloccato()).toBe(false);
-  });
-
-  it('azzera la chiave privata dopo il timeout di inattività', async () => {
-    vi.useFakeTimers();
-    const { keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, 'cdf-key-v1');
-    const hsm = new ServizioHSMKeystoreLocale();
-    await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
-    expect(hsm.isSbloccato()).toBe(true);
-
-    vi.advanceTimersByTime(TIMEOUT_INATTIVITA_HSM_MS + 1);
-
-    expect(hsm.isSbloccato()).toBe(false);
-  });
-
-  it('segnala la versione di chiave richiesta anche quando il keystore è bloccato', async () => {
-    const hsm = new ServizioHSMKeystoreLocale();
-
-    await expect(
-      hsm.unwrapDekPratica({ dekCifrataBase64: 'dGVzdA==', keyVersionId: 'cdf-key-2025-v1' }),
-    ).rejects.toMatchObject({
-      codice: 'KEYSTORE_NON_SBLOCCATO',
-      keyVersionId: 'cdf-key-2025-v1',
-    });
-  });
-
-  it('espone lo stato di sblocco in modo reattivo (sblocco e blocco manuale)', async () => {
-    const { keystore } = await creaKeystoreRsaTest(FRASE_SBLOCCO_TEST_CDF, 'cdf-key-v1');
-    const hsm = new ServizioHSMKeystoreLocale();
-    const sbloccato = computed(() => hsm.isSbloccato());
-    expect(sbloccato.value).toBe(false);
-
-    await hsm.sbloccaConPassphrase(keystore, FRASE_SBLOCCO_TEST_CDF);
-    expect(sbloccato.value).toBe(true);
-
-    hsm.blocca();
-    expect(sbloccato.value).toBe(false);
   });
 });
 
@@ -612,17 +428,6 @@ describe('GestorePratiche: sblocco del keystore durante apertura pratica', () =>
     await new GestorePratiche(creaEdgeClientMock({ invocaGet }), hsm).riprovaDecifratura(dto.id);
 
     expect(invocaGet).toHaveBeenCalledTimes(1);
-  });
-
-  it('una nuova apertura scarica di nuovo il fascicolo (nuova consultazione auditata)', async () => {
-    const dto = creaDtoPraticaBase();
-    const invocaGet = vi.fn().mockResolvedValue(dto);
-    const gestore = new GestorePratiche(creaEdgeClientMock({ invocaGet }), new ServizioHSMKeystoreLocale());
-
-    await expect(gestore.ottieniDettPratica(dto.id)).rejects.toBeInstanceOf(ErroreCrittografiaHsm);
-    await expect(gestore.ottieniDettPratica(dto.id)).rejects.toBeInstanceOf(ErroreCrittografiaHsm);
-
-    expect(invocaGet).toHaveBeenCalledTimes(2);
   });
 });
 

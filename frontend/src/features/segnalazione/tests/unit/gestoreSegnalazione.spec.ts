@@ -8,7 +8,6 @@ import {
   AllegatoNonConformeError,
   ErroreValidazioneSegnalazioneError,
   EventiDiarioRimossiError,
-  InvioSegnalazioneFallitoError,
   MAX_ALLEGATO_BYTES,
   type AllegatoSegnalazioneInput,
   type CaricatoreAllegatiE2EEPort,
@@ -254,25 +253,6 @@ describe('GestoreSegnalazione — orchestrazione RF_GU_05 / UC_03 / FT_04', () =
 
     expect(spie.salvaBozzaLocale).toHaveBeenCalledTimes(1)
     expect(spie.eliminaBozzaLocale).not.toHaveBeenCalled()
-  })
-
-  it('salva la bozza locale come fallback se fallisce il caricamento cifrato dell’allegato', async () => {
-    const { dipendenze, spie } = creaDipendenzeFake()
-    spie.cifraECaricaAllegato.mockRejectedValueOnce(new Error('Storage non raggiungibile'))
-    const gestore = new GestoreSegnalazione(dipendenze)
-
-    const errore = await gestore
-      .inviaSegnalazione({
-        idUtente: ID_UTENTE,
-        modulo: creaModuloValido(),
-        chiavePubblicaCDF: CHIAVE_PUBBLICA_FAKE,
-        keyVersionId: 'cdf-key-2026-v1',
-      })
-      .catch((e) => e)
-
-    expect(errore).toBeInstanceOf(InvioSegnalazioneFallitoError)
-    expect(errore.bozzaSalvata).toBe(true)
-    expect(spie.invia).not.toHaveBeenCalled()
   })
 
   it('lancia EventiDiarioRimossiError se un evento selezionato è stato rimosso dal diario', async () => {

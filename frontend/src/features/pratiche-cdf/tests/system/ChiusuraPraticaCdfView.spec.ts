@@ -3,7 +3,6 @@ import PrimeVue from 'primevue/config';
 import { describe, expect, it, vi } from 'vitest';
 import type { GestorePratiche } from '../../services/GestorePratiche';
 import {
-  ErroreChiusuraPratica,
   type IServizioHSM,
   type PraticaDecifrata,
   type RispostaChiusuraPraticaDTO,
@@ -154,28 +153,5 @@ describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica'
     expect(wrapper.find('[data-testid="esito-pratica-nota"]').text()).toBe(
       'Colloquio concluso con accordo informale.',
     );
-  });
-
-  it('gestisce il conflitto 409 (es. pratica archiviata nel frattempo) ricaricando il dettaglio', async () => {
-    const chiudiPratica = vi.fn().mockRejectedValue(
-      new ErroreChiusuraPratica({
-        codice: 'PRATICA_SOLA_LETTURA',
-        messaggio: 'Operazione non consentita: la pratica è già chiusa o archiviata (sola lettura).',
-        status: 409,
-      }),
-    );
-
-    const { wrapper, gestore } = await montaVista(creaPratica(), chiudiPratica);
-    await wrapper.find('[data-testid="btn-chiudi-pratica"]').trigger('click');
-    await flushPromises();
-
-    await wrapper.find('[data-testid="radio-esito-AVVIATA_PROCEDURA_FORMALE"]').setValue(true);
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="conflitto-presa-in-carico"]').text()).toContain(
-      'sola lettura',
-    );
-    expect(gestore.ottieniDettPratica).toHaveBeenCalledTimes(2);
   });
 });

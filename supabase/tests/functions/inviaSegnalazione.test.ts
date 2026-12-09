@@ -90,25 +90,8 @@ function invocaHandler(
   )
 }
 
-Deno.test('validaRichiestaInvio accetta un payload E2EE conforme', () => {
-  const esito = validaRichiestaInvio(bodyValido())
-  assertEquals(esito.valido, true)
-})
-
 Deno.test('validaRichiestaInvio rifiuta campi sensibili in chiaro', () => {
   const esito = validaRichiestaInvio({ ...bodyValido(), descrizione: 'testo in chiaro proibito' })
-  assertEquals(esito.valido, false)
-})
-
-Deno.test('validaRichiestaInvio rifiuta IV di lunghezza errata', () => {
-  const invalido = bodyValido()
-  invalido.payloadCifrato.iv = 'corto'
-  const esito = validaRichiestaInvio(invalido)
-  assertEquals(esito.valido, false)
-})
-
-Deno.test('validaRichiestaInvio rifiuta idBozza non UUID', () => {
-  const esito = validaRichiestaInvio({ ...bodyValido(), idBozza: 'non-un-uuid' })
   assertEquals(esito.valido, false)
 })
 

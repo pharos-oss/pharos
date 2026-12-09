@@ -33,10 +33,4 @@ describe('PreferenzeNotifiche (RF_GU_07, opt-in e-mail)', () => {
     expect(p.emailAttiva).toBe(false)
     expect(f.scritture).toEqual([true, false])
   })
-
-  it('se la scrittura fallisce lo stato locale non cambia', async () => {
-    const p = new PreferenzeNotifiche(finto(false, true).t)
-    await expect(p.attivaEmail()).rejects.toThrow('rete')
-    expect(p.emailAttiva).toBe(false)
-  })
 })

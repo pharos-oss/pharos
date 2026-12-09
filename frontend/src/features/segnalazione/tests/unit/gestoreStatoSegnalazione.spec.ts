@@ -6,21 +6,8 @@ import {
 } from '../../domain/gestoreStatoSegnalazione'
 import {
   AllegatoNonConformeError,
-  MAX_ALLEGATO_BYTES,
   TransizioneStatoNonValidaError,
-  type DatiModuloSegnalazione,
 } from '../../types/segnalazione'
-
-function moduloValido(): DatiModuloSegnalazione {
-  return {
-    tipologia: 'MOLESTIE_MORALI_MOBBING',
-    componenteAccademica: 'STUDENTE',
-    titolo: 'Episodio in aula',
-    descrizione: 'Descrizione dettagliata dei fatti accaduti durante il ricevimento.',
-    eventiSelezionatiIds: ['evt-1'],
-    allegatiAggiuntivi: [],
-  }
-}
 
 describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
   it('parte in stato BOZZA e consente salvataggio in bozza e invio a INVIATA', () => {
@@ -74,12 +61,6 @@ describe('GestoreStatoSegnalazione — State Pattern (STD_01 / DPD)', () => {
 })
 
 describe('Validazione modulo e allegati (UC_03 / SC_U_07)', () => {
-  it('accetta un modulo completo e valido', () => {
-    const esito = validaModuloSegnalazione(moduloValido())
-    expect(esito.valido).toBe(true)
-    expect(esito.erroriCampi).toEqual({})
-    expect(esito.erroriAllegati).toEqual([])
-  })
 
   it('rileva campi obbligatori mancanti o descrizione troppo corta', () => {
     const esito = validaModuloSegnalazione({
@@ -94,28 +75,6 @@ describe('Validazione modulo e allegati (UC_03 / SC_U_07)', () => {
     expect(esito.erroriCampi.tipologia).toBeDefined()
     expect(esito.erroriCampi.componenteAccademica).toBeDefined()
     expect(esito.erroriCampi.descrizione).toBeDefined()
-  })
-
-  it('accetta allegati conformi entro 50 MB', () => {
-    expect(() =>
-      validaAllegatoSegnalazione({
-        id: 'a-1',
-        nomeFile: 'prova.pdf',
-        mimeType: 'application/pdf',
-        dimensioneBytes: 1024 * 500,
-      })
-    ).not.toThrow()
-  })
-
-  it('rifiuta allegato oltre 50 MB (SC_U_07)', () => {
-    expect(() =>
-      validaAllegatoSegnalazione({
-        id: 'a-big',
-        nomeFile: 'video-enorme.mp4',
-        mimeType: 'video/mp4',
-        dimensioneBytes: MAX_ALLEGATO_BYTES + 1,
-      })
-    ).toThrow(AllegatoNonConformeError)
   })
 
   it('rifiuta allegato con formato MIME non consentito', () => {

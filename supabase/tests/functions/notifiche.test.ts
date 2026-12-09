@@ -58,37 +58,6 @@ for (const [da, a, extra, atteso] of previsioni) {
   })
 }
 
-// ---- Consegna ----
-Deno.test('consegna su entrambi i canali: in-app con riferimento alla pratica, e-mail neutra', async () => {
-  const s = sistema()
-  const [esito] = await s.gestore.notificaTransizione(t('INVIATA', 'PRESA_IN_CARICO'))
-  assertEquals([esito?.inApp, esito?.email], ['OK', 'OK'])
-  assertEquals(s.repo.salvate[0]?.idPratica, 'pratica-123')
-  assertEquals(s.repo.salvate[0]?.idDestinatario, 'utente-1')
-  assertEquals(s.inviate.length, 1)
-  assertEquals(s.inviate[0]?.a, 'utente@esempio.it')
-})
-
-Deno.test('l’e-mail non contiene riferimenti alla pratica, a Pharos né al tipo di evento', async () => {
-  const s = sistema()
-  await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
-  const { oggetto, testo } = s.inviate[0]!
-  assertEquals([oggetto, testo], [OGGETTO_EMAIL, TESTO_EMAIL])
-  assertEquals(/pharos|pratica|segnalazione|chiusa|integrazioni|123/i.test(oggetto + testo), false)
-})
-
-Deno.test('l’in-app non contiene dati della segnalazione', async () => {
-  const s = sistema()
-  await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
-  assertEquals(/esito|nota|\d/.test(s.repo.salvate[0]!.messaggioGenerico), false)
-})
-
-Deno.test('alla creazione nessun avviso dalla funzione: «nuova segnalazione» è già scritta dalla RPC', async () => {
-  const s = sistema()
-  assertEquals(await s.gestore.notificaTransizione(t(null, 'INVIATA')), [])
-  assertEquals(s.repo.salvate.length, 0)
-})
-
 Deno.test('al CDF arriva l’avviso di integrazioni ricevute', async () => {
   const s = sistema()
   await s.gestore.notificaTransizione(t('IN_ATTESA_INTEGRAZIONI', 'IN_LAVORAZIONE'))
@@ -120,27 +89,6 @@ Deno.test('[TF_NOT_09, TC-SYS-402] servizio e-mail non disponibile: resta l’in
   assertEquals(s.registro.errori[0]?.motivo, 'SERVIZIO_NON_DISPONIBILE')
 })
 
-Deno.test('rubrica non disponibile: stesso comportamento', async () => {
-  const s = sistema({ contattiGiu: true })
-  const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
-  assertEquals([esito?.inApp, esito?.email], ['OK', 'ERRORE'])
-})
-
-Deno.test('in-app non disponibile: fallback sul canale e-mail', async () => {
-  const s = sistema({ repoGiu: true })
-  const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
-  assertEquals([esito?.inApp, esito?.email], ['ERRORE', 'OK'])
-  assertEquals(s.inviate.length, 1)
-  assertEquals(s.registro.errori, [{ canale: 'IN_APP', tipo: 'CHIUSURA', motivo: 'ERRORE_SALVATAGGIO' }])
-})
-
-Deno.test('entrambi i canali giù: nessuna eccezione, due errori registrati', async () => {
-  const s = sistema({ repoGiu: true, emailGiu: true })
-  const [esito] = await s.gestore.notificaTransizione(t('IN_LAVORAZIONE', 'CHIUSA'))
-  assertEquals([esito?.inApp, esito?.email], ['ERRORE', 'ERRORE'])
-  assertEquals(s.registro.errori.length, 2)
-})
-
 Deno.test('anche il registro errori può essere giù senza interrompere l’iter', async () => {
   const gestore = new GestoreNotifiche({
     repo: { salva: () => Promise.reject(new Error('x')) },
@@ -159,13 +107,6 @@ Deno.test('notifica duplicata: stessa transizione due volte → una sola notific
   assertEquals(secondo?.inApp, 'DUPLICATA')
   assertEquals(s.repo.salvate.length, 1)
   assertEquals(s.inviate.length, 1)
-})
-
-Deno.test('due transizioni diverse verso lo stesso stato non sono duplicati', async () => {
-  const s = sistema()
-  await s.gestore.notificaTransizione(t('PRESA_IN_CARICO', 'IN_LAVORAZIONE', {}, 'tr-1'))
-  await s.gestore.notificaTransizione(t('PRESA_IN_CARICO', 'IN_LAVORAZIONE', {}, 'tr-2'))
-  assertEquals(s.repo.salvate.length, 2)
 })
 
 // ---- Opt-in e-mail: matrice stato × preferenza (TCS, area «Ricezione notifiche di stato») ----

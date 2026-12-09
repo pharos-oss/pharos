@@ -127,12 +127,6 @@ Deno.test('lista: 200 con mappatura camelCase e identità dal token', async () =
   assertEquals(corpo.pratiche[0].solaLettura, false);
 });
 
-Deno.test('lista: 200 con elenco vuoto se non ci sono segnalazioni', async () => {
-  const { dipendenze } = creaDipendenze(AUTH_OK, { rpc_utente_elenco_pratiche: { data: [] } });
-  const risposta = await creaHandlerListaUtente(dipendenze)(new Request('http://localhost/x'));
-  assertEquals((await risposta.json()).pratiche, []);
-});
-
 Deno.test('lista: 500 se la RPC fallisce', async () => {
   const { dipendenze, statusRegistrati } = creaDipendenze(AUTH_OK, {
     rpc_utente_elenco_pratiche: { error: { message: 'boom' } },

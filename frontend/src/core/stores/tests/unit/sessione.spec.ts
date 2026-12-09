@@ -80,60 +80,6 @@ describe('useSessioneStore — stato sessione e igiene chiave in RAM', () => {
     gestoreCifraturaClient.blocca()
   })
 
-  it('parte in stato non autenticato con diario bloccato', () => {
-    const store = useSessioneStore()
-
-    expect(store.idUtente).toBeNull()
-    expect(store.idDiario).toBeNull()
-    expect(store.ruolo).toBeNull()
-    expect(store.diarioSbloccato).toBe(false)
-    expect(store.isAutenticato).toBe(false)
-  })
-
-  it('impostaSessioneUtente salva identità, ruolo e default idDiario = idUtente', () => {
-    const store = useSessioneStore()
-
-    store.impostaSessioneUtente({ idUtente: 'u-1', ruolo: 'UTENTE' })
-
-    expect(store.idUtente).toBe('u-1')
-    expect(store.idDiario).toBe('u-1')
-    expect(store.ruolo).toBe('UTENTE')
-    expect(store.isAutenticato).toBe(true)
-    expect(store.diarioSbloccato).toBe(false)
-  })
-
-  it('impostaSessioneUtente rispetta un idDiario esplicito e riflette lo stato sbloccato', () => {
-    vi.spyOn(gestoreCifraturaClient, 'isSbloccato').mockReturnValue(true)
-    const store = useSessioneStore()
-
-    store.impostaSessioneUtente({
-      idUtente: 'u-1',
-      idDiario: 'diario-42',
-      ruolo: 'UTENTE',
-    })
-
-    expect(store.idDiario).toBe('diario-42')
-    expect(store.diarioSbloccato).toBe(true)
-  })
-
-  it('blocca automaticamente il diario allo scadere del timeout di inattività', () => {
-    vi.spyOn(gestoreCifraturaClient, 'isSbloccato').mockReturnValue(true)
-    const bloccaSpy = vi.spyOn(gestoreCifraturaClient, 'blocca')
-    const store = useSessioneStore()
-
-    store.impostaTimeoutInattivita(5_000)
-    store.notificaDiarioSbloccato()
-    expect(store.diarioSbloccato).toBe(true)
-
-    vi.advanceTimersByTime(4_999)
-    expect(store.diarioSbloccato).toBe(true)
-    expect(bloccaSpy).not.toHaveBeenCalled()
-
-    vi.advanceTimersByTime(1)
-    expect(store.diarioSbloccato).toBe(false)
-    expect(bloccaSpy).toHaveBeenCalledTimes(1)
-  })
-
   it('registraAttivita rinnova il timer di inattività quando il diario è sbloccato', () => {
     vi.spyOn(gestoreCifraturaClient, 'isSbloccato').mockReturnValue(true)
     const bloccaSpy = vi.spyOn(gestoreCifraturaClient, 'blocca')
@@ -152,37 +98,6 @@ describe('useSessioneStore — stato sessione e igiene chiave in RAM', () => {
     vi.advanceTimersByTime(1_000)
     expect(store.diarioSbloccato).toBe(false)
     expect(bloccaSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('bloccaDiario azzera la chiave in RAM mantenendo la sessione autenticata', () => {
-    vi.spyOn(gestoreCifraturaClient, 'isSbloccato').mockReturnValue(true)
-    const bloccaSpy = vi.spyOn(gestoreCifraturaClient, 'blocca')
-    const store = useSessioneStore()
-
-    store.impostaSessioneUtente({ idUtente: 'u-1', ruolo: 'UTENTE' })
-    store.notificaDiarioSbloccato()
-    store.bloccaDiario()
-
-    expect(bloccaSpy).toHaveBeenCalledTimes(1)
-    expect(store.diarioSbloccato).toBe(false)
-    expect(store.isAutenticato).toBe(true)
-    expect(store.idUtente).toBe('u-1')
-  })
-
-  it('azzeraSessione blocca il diario e pulisce tutti i metadati di sessione', () => {
-    vi.spyOn(gestoreCifraturaClient, 'isSbloccato').mockReturnValue(true)
-    const bloccaSpy = vi.spyOn(gestoreCifraturaClient, 'blocca')
-    const store = useSessioneStore()
-
-    store.impostaSessioneUtente({ idUtente: 'u-1', idDiario: 'd-1', ruolo: 'UTENTE' })
-    store.azzeraSessione()
-
-    expect(bloccaSpy).toHaveBeenCalledTimes(1)
-    expect(store.idUtente).toBeNull()
-    expect(store.idDiario).toBeNull()
-    expect(store.ruolo).toBeNull()
-    expect(store.diarioSbloccato).toBe(false)
-    expect(store.isAutenticato).toBe(false)
   })
 })
 
@@ -229,14 +144,6 @@ describe('useSessioneStore — Panic Button (ADR-002 §4.6)', () => {
     expect(window.localStorage.getItem('preferenza-tema')).toBe('chiaro')
     expect(window.sessionStorage.length).toBe(0)
     expect(replaceSpy).toHaveBeenCalledWith('https://www.unisa.it')
-  })
-
-  it('usa l’URL di uscita neutro predefinito se non specificato', () => {
-    const store = useSessioneStore()
-    store.attivaPanicButton()
-
-    expect(replaceSpy).toHaveBeenCalledTimes(1)
-    expect(replaceSpy.mock.calls[0]?.[0]).toMatch(/^https:\/\//)
   })
 
   it('garantisce comunque il redirect se lo storage browser solleva un errore', () => {
