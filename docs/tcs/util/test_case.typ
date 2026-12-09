@@ -10,7 +10,7 @@
   livello: "",      // Livello: Unità | Integrazione (DB) | Integrazione (API) | Sistema (E2E) | Accessibilità
   strumento: "",    // Strumento ADR-002: Vitest | pgTAP | Deno Test | Playwright | @axe-core/playwright
   priorita: "",     // Priorità di rilascio: Critica (P1) | Alta (P2) | Media (P3)
-  test-frame: "",   // Codice/i Test Frame del TPD (es. "TF_INV_01") o tecnica applicata
+  test-frame: "",   // Codice/i Test Frame (es. "TF_INV_01") o tecnica applicata (ECP, white-box, ...)
   sotto-casi: "",   // Opzionale: prefisso/riferimento ai sotto-casi automatizzati (es. "TC-UNIT-100.01–.NN")
   esempio: false,   // Se true, esclude l'ID dal controllo di unicità (riservato a TC-*-000)
   // 2. Elementi oggetto di test
@@ -26,10 +26,12 @@
   // 7. Dipendenze tra casi di test
   dipendenze: [],   // ID di eventuali test propedeutici oppure "Nessuna"
 ) = {
+  // Il campo può contenere markup (es. `TF_INV_01`): le stringhe sono valutate come markup.
+  let tf = if type(test-frame) == str { eval(test-frame, mode: "markup") } else { test-frame }
   let frame-cell = if sotto-casi != "" {
-    [#test-frame \ _Sotto-casi automatizzati:_ `#sotto-casi`]
+    [#tf \ _Sotto-casi automatizzati:_ `#sotto-casi`]
   } else {
-    [#test-frame]
+    [#tf]
   }
 
   let scheda = block(
@@ -67,7 +69,7 @@
           [*Requisiti ambientali*], table.cell(colspan: 3)[#ambiente],
           [*Requisiti procedurali speciali*], table.cell(colspan: 3)[#procedura],
           [*Dipendenze tra casi di test*], table.cell(colspan: 3)[#dipendenze],
-        ),
+        )
       ]
     ),
   )

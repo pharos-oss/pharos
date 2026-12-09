@@ -6,7 +6,7 @@
 
 #let metadata = (
   ("Riferimento", "TCS_Pharos"),
-  ("Data", "06/12/2026"),
+  ("Data", "09/12/2026"),
   ("Destinatario", ""),
   ("Presentato da", ""),
   ("Approvato da", ""),
@@ -31,5 +31,11 @@
 #include "sections/introduzione.typ"
 
 #include "sections/template_convenzioni.typ"
+
+#pagebreak(weak: true)
+
+#include "sections/casi_di_test.typ"
+
+#pagebreak(weak: true)
 
 #include "sections/identificativi_casi_di_test.typ"

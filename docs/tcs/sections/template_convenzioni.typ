@@ -42,7 +42,7 @@ Il prefisso fisso `TC` distingue univocamente i casi di test dagli altri artefat
   [`TC-SYS`],
   [Sistema (End-to-End)],
   [`Playwright`],
-  [Flussi funzionali e di sicurezza completi `[F1]`–`[F4]` su browser reale, casi derivati dai Test Frame _Category Partition_ del TPD, modalità _offline-first_ PWA, ispezione del traffico di rete e notifiche cieche.],
+  [Flussi funzionali e di sicurezza completi `[F1]`–`[F4]` su browser reale, casi derivati dai Test Frame _Category Partition_ di @casi_test, modalità _offline-first_ PWA, ispezione del traffico di rete e notifiche cieche.],
   [`TC-A11Y`],
   [Non Funzionale (Accessibilità)],
   [`@axe-core/playwright`],
@@ -72,13 +72,13 @@ Per consentire al team di aggiungere test durante lo sviluppo senza destabilizza
 
 + *Unicità globale e verifica a tempo di compilazione:* ogni stringa `TC-<LIVELLO>-<NNN>` può essere assegnata a una sola scheda nel TCS. La macro `#test-case` registra ogni codice operativo in un registro statico Typst (`_tc-registry`) e interrompe la compilazione in caso di duplicazione. Il codice `000` (es. `TC-SYS-000`) è riservato esclusivamente agli esempi illustrativi.
 + *Immutabilità storica:* un identificativo assegnato non viene mai riutilizzato per uno scenario diverso; un caso rimosso viene contrassegnato come deprecato per preservare la coerenza storica di `TIR`, `TSR` e log CI.
-+ *Mappatura con i Test Frame del Test Plan (`TF_<AREA>_<NN>`):* per le quattro aree critiche formalizzate tramite _Category Partition_ nel TPD (Sez. 4), ogni Test Case di sistema appartiene alla fascia dedicata (`100` Invio segnalazione, `200` Richiesta integrazioni, `300` Chiusura pratica, `400` Ricezione notifiche) e dichiara i Test Frame coperti. La cardinalità `TF → TC` è `1:1` per i frame d'errore o scenari isolati e `N:1` per combinazioni nominali o stati equivalenti raggruppati in un unico caso parametrizzato (es. `TF_CHI_01–TF_CHI_03 → TC-SYS-300`).
++ *Mappatura con i Test Frame (`TF_<AREA>_<NN>`):* per le quattro aree critiche formalizzate tramite _Category Partition_ in @casi_test, ogni Test Case di sistema appartiene alla fascia dedicata (`100` Invio segnalazione, `200` Richiesta integrazioni, `300` Chiusura pratica, `400` Ricezione notifiche) e dichiara i Test Frame coperti. La cardinalità `TF → TC` è `1:1` per i frame d'errore o scenari isolati e `N:1` per combinazioni nominali o stati equivalenti raggruppati in un unico caso parametrizzato (es. `TF_CHI_01–TF_CHI_03 → TC-SYS-300`). Il codice non è un'etichetta: nel campo «Specifiche di input» la scheda riporta, per ogni Test Frame coperto, la tupla astratta di scelte derivata in @processo_derivazione e i dati concreti che la istanziano; per le funzionalità con un solo input significativo non si usano Test Frame e la scheda indica la tecnica _Equivalence Class Partitioning_ (ECP).
 + *Tracciabilità verso le suite automatizzate e il TSR:* ciascuna test suite riporta l'identificativo di Livello 1 nel blocco radice del test (es. blocco `describe` o sezione SQL `pgTAP`) e l'identificativo di Livello 2 (`.01`, `.02`, ...) nei singoli casi atomici (`it`, `test`, asserzioni `ok`), garantendo correlazione diretta tra i log della CI GitHub Actions, eventuali `TIR` e il presente TCS. Nel `TSR` conclusivo vengono riportate congiuntamente entrambe le metriche: copertura dei casi di test logici specificati nel TCS (Livello 1) e numero totale di test automatizzati eseguiti in CI (Livello 2).
 
 == Tecniche di progettazione e classificazione delle priorità
 Per massimizzare l'efficacia nell'individuazione dei difetti, i casi di test sono progettati combinando tecniche *black-box* e verifiche orientate alla sicurezza:
 
-- *Category-Partition (Test Frame):* scomposizione sistematica di parametri, categorie, scelte e vincoli (`[PROPERTY]`, `[IF]`, `[ERROR]` con _Single-Error partitioning_) definita nella Sezione 4 del TPD per generare i Test Frame `TF_<AREA>_<NN>` (`TF_INV_*`, `TF_RIC_*`, `TF_CHI_*`, `TF_NOT_*`).
+- *Category-Partition (Test Frame):* scomposizione sistematica di parametri, categorie, scelte e vincoli (`[PROPERTY]`, `[IF]`, `[ERROR]` con _Single-Error partitioning_) definita in @casi_test per generare i Test Frame `TF_<AREA>_<NN>` (`TF_INV_*`, `TF_RIC_*`, `TF_CHI_*`, `TF_NOT_*`).
 - *Partizionamento in classi di equivalenza e valori limite:* suddivisione dei domini di ingresso (es. domini e-mail ammessi/non ammessi, lunghezza passphrase CDF ≥ 20 caratteri, dimensioni allegati, soglie minime di anonimato CUG) in partizioni valide e non valide.
 - *Negative & Security Testing:* simulazione di tentativi di accesso non autorizzato, escalation di ruolo (`UTENTE → CDF`), alterazione di byte nei payload cifrati (`payload_cifrato`/`iv`), richieste prive di MFA e scritture dirette su tabelle protette o pratiche chiuse.
 
@@ -91,7 +91,7 @@ A ogni caso di test è assegnata una priorità che ne regola l'ordine di esecuzi
 == Guida ai campi del template (Struttura IEEE 829)
 La scheda utilizzata nei capitoli successivi organizza le informazioni di specifica nelle sette parti previste dal modello metodologico di riferimento:
 
-+ *Identificativo della specifica del caso di test (Intestazione e metadati):* riunisce il codice univoco (`TC-<LIVELLO>-<NNN>`), il titolo descrittivo, il livello/strumento di esecuzione, la priorità (`P1`–`P3`), il riferimento ai _Test Frame_ del TPD (`TF_<AREA>_<NN>`) o alla tecnica impiegata e, ove utile, il prefisso dei sotto-casi automatizzati (`.01–.NN`).
++ *Identificativo della specifica del caso di test (Intestazione e metadati):* riunisce il codice univoco (`TC-<LIVELLO>-<NNN>`), il titolo descrittivo, il livello/strumento di esecuzione, la priorità (`P1`–`P3`), il riferimento ai _Test Frame_ (`TF_<AREA>_<NN>`) derivati in @casi_test o, in loro assenza, alla tecnica impiegata (ECP, white-box, contratto, audit WCAG) e, ove utile, il prefisso dei sotto-casi automatizzati (`.01–.NN`).
 + *Elementi oggetto di test:* elenca il flusso architetturale (`[F1]`–`[F4]` o area trasversale), i sottosistemi/componenti software esercitati e la tracciabilità puntuale verso i requisiti del `RAD`, le specifiche di `SDD`/`DPD` e le decisioni dell'`ADR-002`.
 + *Specifiche di input:* definisce in modo esatto e riproducibile tutti i valori in ingresso forniti al sistema (campi dei form, file cifrati, token JWT, intestazioni HTTP, eventi utente o payload manipolati).
 + *Specifiche di output:* descrive l'oracolo di test, ovvero l'insieme delle condizioni osservabili che determinano il superamento del caso (messaggi a schermo, codici di risposta HTTP, stato finale dei record nel database o in IndexedDB, voci di Audit Log, assenza di dati in chiaro e vincoli temporali).

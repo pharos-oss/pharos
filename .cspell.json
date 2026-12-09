@@ -6,6 +6,12 @@
   "language": "it,en",
   "words": [
     "Typst",
+    "istanziano",
+    "istanziata",
+    "istanziato",
+    "istanziazione",
+    "tupla",
+    "tuple",
     "DPIA",
     "decifratura",
     "pseudonimizzazione",
@@ -261,6 +267,8 @@
     "monospazio",
     "calt",
     "liga",
+    "selez",
+    "istanzia",
     "loggato",
     "Estendibilità",
     "describedby"
