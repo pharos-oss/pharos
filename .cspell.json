@@ -271,7 +271,8 @@
     "istanzia",
     "loggato",
     "Estendibilità",
-    "describedby"
+    "describedby",
+    "tracc"
   ],
   "ignorePaths": [
     "docs/out/**",

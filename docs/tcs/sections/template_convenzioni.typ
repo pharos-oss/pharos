@@ -28,9 +28,10 @@ Tutti i casi di test specificati nel presente TCS appartengono al livello di *Si
 
 == Struttura della scheda di caso di test
 
-Ogni scheda operativa è organizzata in quattro blocchi essenziali, progettati per consentire l'esecuzione immediata senza ambiguità:
+Ogni scheda operativa è organizzata in cinque blocchi essenziali, progettati per consentire l'esecuzione immediata senza ambiguità:
 
 + *Intestazione (`Test Case ID` | `Test Frame`):* riporta l'identificativo univoco `TC-SYS-<NNN>` e il codice del Test Frame accompagnato dall'elenco completo di tutti i codici scelta che lo compongono.
++ *Elementi oggetto di test:* elenca, per ciascun caso, la feature del `TP_Pharos` (`FT_04`, `FT_06`, `FT_08`) e il flusso `[F3]` di appartenenza, l'oggetto puntuale della verifica (funzionalità, guardia di stato, vincolo o scenario di guasto), i moduli, i sottosistemi, le classi e le Edge Function coinvolti, la tracciabilità verso `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos` e `ADR-002` e le versioni dei documenti e dell'ambiente (Supabase CLI, Deno, build del frontend) con l'eventuale configurazione specifica del caso. I contenuti sono mantenuti in `docs/tcs/data/test_items.typ`, una voce per identificativo `TC-SYS-<NNN>`: la compilazione si interrompe se una scheda ne è priva.
 + *Pre-condizione:* descrive lo stato iniziale del sistema, l'utenza autenticata, il ruolo, lo stato della pratica e la configurazione dei servizi richiesti prima di avviare il flusso.
 + *Flusso di eventi:* descrive la sequenza operativa numerata:
   - passo `1`: tabella interna a due colonne `INPUT | VALORE`, che associa a ogni parametro o condizione ambientale del Test Frame (con il relativo codice scelta) il dato concreto inserito o predisposto;

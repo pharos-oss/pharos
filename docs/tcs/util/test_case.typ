@@ -1,4 +1,5 @@
 #import "../../templates/common.typ": palette-primary
+#import "../data/test_items.typ": test-items as dati-test-items
 
 // Registro di compilazione per garantire l'unicità globale degli ID nel TCS
 #let _tc-registry = state("tcs-registered-ids", ())
@@ -8,6 +9,7 @@
 
 // Scheda di specifica di un Test Case di sistema (stile GreenTrails con palette Pharos).
 // Ogni scheda corrisponde 1:1 a un Test Frame completo di tutte le scelte.
+// Gli elementi oggetto di test (issue #124) sono letti da data/test_items.typ tramite l'id.
 #let test-case(
   id: "",              // Identificativo univoco: TC-SYS-<NNN> (es. "TC-SYS-101")
   titolo: "",          // Titolo sintetico opzionale mostrato sopra la scheda
@@ -20,6 +22,13 @@
   oracolo: [],         // Risultato atteso verificabile
   esempio: false,      // Se true, esclude l'ID dal controllo di unicità (riservato a TC-SYS-000)
 ) = {
+  // Elementi oggetto di test: obbligatori per ogni scheda (assert a tempo di compilazione)
+  assert(
+    id == "" or dati-test-items.keys().contains(id),
+    message: "Elementi oggetto di test mancanti in data/test_items.typ per " + id,
+  )
+  let elementi = dati-test-items.at(id, default: [])
+
   let fill-header = palette-primary
   let fill-light = palette-primary.lighten(88%)
   let fill-zebra-a = palette-primary.lighten(93%)
@@ -72,13 +81,16 @@
         fill: (x, y) => {
           if y == 0 and (x == 0 or x == 2) { fill-header }
           else if y == 0 { fill-light }
-          else if y == 1 or y == 3 or y == 5 { fill-header }
+          else if y == 1 or y == 3 or y == 5 or y == 7 { fill-header }
           else { fill-light }
         },
         text(fill: white, weight: "bold")[Test Case ID],
         text(weight: "bold")[#id],
         text(fill: white, weight: "bold")[Test Frame],
         text(weight: "bold", size: 8pt)[#test-frame],
+
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Elementi oggetto di test]],
+        table.cell(colspan: 4, inset: (x: 8pt, y: 6pt))[#elementi],
 
         table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Pre-condizione]],
         table.cell(colspan: 4)[#precondizione],
