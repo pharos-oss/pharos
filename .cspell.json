@@ -271,7 +271,13 @@
     "istanzia",
     "loggato",
     "Estendibilità",
-    "describedby"
+    "describedby",
+    "tracc",
+    "webp",
+    "RACI",
+    "RACI",
+    "Galluzzo",
+    "Intercase"
   ],
   "ignorePaths": [
     "docs/out/**",

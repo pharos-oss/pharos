@@ -17,7 +17,7 @@ I test di integrazione verificano le interfacce, le transazioni ACID e i confini
 
 1. *Persistenza e Sicurezza Database (`pgTAP`):* verifica diretta su PostgreSQL delle policy RLS _default-deny_ (in positivo e in negativo per `UTENTE`, `CDF`, `AUDIT_AUTORIZZATO` e utente non autenticato), dei vincoli `CHECK`, dei trigger di sola lettura su `CHIUSA`/`ARCHIVIATA` (`RNF_A_02`), dei trigger _append-only_ con _hash-chaining_ (`hashPrecedente` → `hashCorrente`) su `VoceAudit` e `StoricoTransizione` (`RNF_L_02`), dell'isolamento di `MetadatoStatistico` e del `search_path` fissato sulle funzioni `SECURITY DEFINER`.
 
-2. *Logica Applicativa Server (`Deno Test`):* verifica delle Supabase Edge Functions incluse nell'MVP contro PostgreSQL containerizzato, Storage privato (UUID opachi) e server SMTP locale (`Mailpit`/`Inbucket`), accertando validazione JWT/ruolo/MFA, rate limiting, neutralità delle notifiche _opt-in_ e ≥ 80% di _line coverage_ sulle funzioni critiche (`auth-guard`, `segnalazione-invia`, `pratica-chiudi`, `report-genera-cug`).
+2. *Logica Applicativa Server (`Deno Test`):* verifica delle Supabase Edge Functions incluse nell'MVP contro PostgreSQL containerizzato, Storage privato (UUID opachi) e server SMTP locale (`Mailpit`/`Inbucket`), accertando validazione JWT/ruolo/MFA, rate limiting, neutralità delle notifiche _opt-in_ e ≥ 80% di _line coverage_ sulle Edge Functions dell'MVP (`auth-guard`, `invia-segnalazione`, `pratica-aggiorna-stato`, `pratica-chiudi`, `notifica-invia-cieca`, `report-genera-cug`).
 
 3. *Integrazione Client–Persistenza Locale (`Vitest` + `fake-indexeddb`):* verifica della cooperazione tra Web Crypto API, `Dexie.js` (`ArchivioOfflineLocale`) e `sync_queue` (salvataggio _offline_ e risoluzione conflitti Last-Write-Wins).
 
@@ -29,7 +29,7 @@ I test di integrazione verificano le interfacce, le transazioni ACID e i confini
 
 I test di sistema, validano il System Under Test (SUT) integrato (PWA/CDF ↔ Edge Functions ↔ PostgreSQL/Auth/Storage/Realtime ↔ SMTP locale) lungo l'intero stack applicativo in due momenti complementari:
 
-- *Functional Testing:* esecuzione automatizzata multi-browser (*Black-Box*) lungo i flussi `[F1]`–`[F4]` e le feature `FT_01`–`FT_09` su percorsi nominali, alternativi e di errore, affiancata da:
+- *Functional Testing:* esecuzione automatizzata multi-browser (*Black-Box*) lungo i flussi `[F1]`–`[F4]` e le feature `FT_01`–`FT_09` su percorsi nominali, alternativi e di errore, guidata per le quattro aree critiche del flusso `[F3]` dai 48 casi di test derivati con metodologia *Category-Partition* (Test Frame completi) nel `TCS_Pharos`, affiancata da:
 
   - _Verifiche negative di sicurezza ed E2EE:_ ispezione di richieste HTTP, bucket Storage e tabelle PostgreSQL per dimostrare l'assenza di testo in chiaro (`RNF_A_01`), la non correlabilità di `LogTecnico` (`RNF_S_01`), il blocco di accessi trasversali tra utenti, la neutralità delle notifiche cieche e la soppressione delle celle sotto soglia nei report CUG.
   
@@ -71,9 +71,9 @@ La tabella riepiloga gli strumenti adottati in coerenza con la toolchain definit
     [*`@axe-core/playwright`*],
     [Sistema - Accessibilità],
     [Audit automatizzato WCAG 2.1 livello AA sulle viste core dell'Applicazione Web Utente (PWA) e dell'Applicazione Web CDF.],
-    [*`vue-tsc`*, *`ESLint`*, *`deno check`*, *`deno lint`*, *`deno fmt`*],
+    [*`vue-tsc`*, *`prek`* (`Gitleaks`, `CSpell`), *`deno check`*, *`deno lint`*, *`deno fmt`*],
     [Analisi statica e Qualità del codice],
-    [Controllo statico dei tipi TypeScript su client Vue 3 (`vue-tsc`) ed Edge Functions (`deno check`), analisi sintattica e standardizzazione dello stile (`ESLint`, `deno lint`, `deno fmt --check`) eseguite automaticamente in CI prima del merge.],
+    [Controllo statico dei tipi TypeScript su client Vue 3 (`vue-tsc` via `npm run build`) ed Edge Functions (`deno check`), analisi sintattica e formattazione (`deno lint`, `deno fmt --check`) e hook di qualità/sicurezza (`prek`: `Gitleaks`, `CSpell`, limiti file) eseguite automaticamente in CI prima del merge.],
     [*`Supabase CLI`*, *`Mailpit`/`Inbucket`*, *`GitHub Actions`*],
     [Infrastruttura, Mock SMTP, CI],
     [Avvio containerizzato dello stack locale, intercettazione e-mail _opt-in_ e di verifica via API HTTP, esecuzione automatica delle suite di regressione in CI.],
@@ -85,12 +85,12 @@ La tabella riepiloga gli strumenti adottati in coerenza con la toolchain definit
 == Revisione del codice
 A complemento delle verifiche dinamiche, la qualità del codice è garantita attraverso un flusso uniforme di analisi statica e revisione su GitHub:
 
-- *Analisi statica automatizzata:* ogni modifica è sottoposta al controllo statico dei tipi TypeScript (`vue-tsc` sul client Vue 3 e `deno check` sulle Edge Functions), all'analisi sintattica e di stile (`ESLint`, `deno lint`, `deno fmt --check`), alla verifica della compilazione del frontend e alla validazione dell'applicazione pulita delle migrazioni SQL sullo stack `Supabase CLI`.
+- *Analisi statica automatizzata:* ogni modifica è sottoposta al controllo statico dei tipi TypeScript (`vue-tsc` sul client Vue 3 tramite `npm run build` e `deno check` sulle Edge Functions), all'analisi sintattica e di stile (`deno lint`, `deno fmt --check`), agli hook `prek` (`Gitleaks` e `CSpell`), alla verifica della compilazione del frontend e alla validazione dell'applicazione pulita delle migrazioni SQL sullo stack `Supabase CLI`.
 
-- *Flusso di Pull Request su GitHub:* ogni sviluppo o correzione avviene su un branch dedicato collegato alla relativa Issue. Il merge verso il branch principale è consentito solo tramite Pull Request che soddisfi congiuntamente:
+- *Flusso di Pull Request su GitHub:* ogni sviluppo o correzione avviene su un branch dedicato collegato alla relativa Issue (ramificato da `dev`). Il merge è consentito solo tramite Pull Request che soddisfi congiuntamente:
 
   1. Superamento in `GitHub Actions` dei controlli di analisi statica e dell'intera batteria di regressione (`Vitest`, `pgTAP`, `Deno Test`, `Playwright`, `@axe-core/playwright`), incluse le soglie di copertura.
   
-  2. Revisione paritaria (peer review) da parte di almeno un altro membro del team secondo la checklist di progetto (`PRCheck_Pharos`), verificando aderenza a `SDD_Pharos`, `DPD_Pharos` e `ADR-002` e assenza di regressioni di sicurezza.
+  2. Revisione paritaria (peer review) da parte di almeno due revisori (un `TM` e un `PM`, con approvazione esplicita del `PM`) secondo la checklist di progetto (`RC1`–`RC17` in `CONTRIBUTING.md`), verificando aderenza a `RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos` e `ADR-002` e assenza di regressioni di sicurezza.
   
   3. Risoluzione di tutti i commenti bloccanti e, in caso di correzione di un Test Incident Report (`TIR`), presenza del relativo test automatizzato di regressione.

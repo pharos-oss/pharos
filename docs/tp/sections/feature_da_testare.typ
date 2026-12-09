@@ -1,7 +1,7 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Feature da Testare e da Non Testare <feature_da_testare>
-Il perimetro funzionale e qualitativo della campagna di Verifica e Convalida (V&V) della piattaforma *Pharos* è definito secondo un approccio _risk-based_ e _priority-driven_. Le scelte di inclusione ed esclusione assicurano il pieno allineamento con i casi d'uso e i requisiti a priorità elevata formalizzati in `RAD_Pharos` (v1.1), con i criteri qualitativi stabiliti nello Statement of Work (SoW), con la decomposizione modulare di `SDD_Pharos` (v1.0) e con le decisioni architetturali e di _scope_ dell'MVP formalizzate nella Minuta n. 7 (`C09_Minuta_2026-11-27`) e nell'`ADR-002`.
+Il perimetro funzionale e qualitativo della campagna di Verifica e Convalida (V&V) della piattaforma *Pharos* è definito secondo un approccio _risk-based_ e _priority-driven_. Le scelte di inclusione ed esclusione assicurano il pieno allineamento con i casi d'uso e i requisiti a priorità elevata formalizzati in `RAD_Pharos` (v1.3), con i criteri qualitativi stabiliti nello Statement of Work (SoW), con la decomposizione modulare di `SDD_Pharos` (v1.5) e con le decisioni architetturali e di _scope_ dell'MVP formalizzate nella Minuta n. 7 (`C09_Minuta_2026-11-27`) e nell'`ADR-002`.
 
 Lo sforzo di testing è concentrato su tutte e sole le funzionalità e gli Use Case ad alta priorità critici per la tutela dell'utente, la riservatezza End-to-End, l'integrità probatoria, la disponibilità _offline-first_, l'immodificabilità dell'Audit Log e l'usabilità del sistema, integrati dai controlli di sicurezza trasversali e di anonimato statistico previsti per i quattro flussi architetturali attivi (`[F1]`–`[F4]`).
 
@@ -50,7 +50,7 @@ La tabella seguente documenta le feature selezionate per i test di unità, integ
     [*Composizione e Inoltro Segnalazione E2EE*],
     [`UC_03` (`SC_U_01`, `SC_U_06`)],
     [`RF_GU_05`, `RF_GU_04`\*, `RNF_A_01`],
-    [*Gestione Utente (`MO_GU`)*, *Persistenza Dati*: `allegati-prepara-upload`, `segnalazione-invia`, Storage privato UUID],
+    [*Gestione Utente (`MO_GU`)*, *Persistenza Dati*: `invia-segnalazione`, `rpc_invia_segnalazione`, Storage privato `allegati-segnalazioni` (UUID opachi)],
     [Creazione della segnalazione con allegazione di eventi dal Diario e upload cifrato su bucket privato (nomi UUID opachi); cifratura ibrida con `DEK_Pratica` cifrata via `RSA-OAEP` per `CDF` e `UTENTE`; separazione logica tra anagrafica e contenuto; rimozione di eventuali bozze cifrate; passaggio in stato `INVIATA` e creazione atomica di `MetadatoStatistico`.],
     [*`FT_05`* \ (`[F3]`)],
     [*Monitoraggio Stato e Interruzione dell'Iter*],
@@ -62,13 +62,13 @@ La tabella seguente documenta le feature selezionate per i test di unità, integ
     [*Richiesta e Invio Integrazioni Cifrate*],
     [`UC_01` (`SC_U_03`, `SC_U_07`)],
     [`RF_GU_08`, `RF_GCDF_05`\*, `RF_GU_07`\*],
-    [*Gestione Utente (`MO_GU`)*, *Gestione CDF (`MO_GCDF`)*, *Gestione Notifiche*: `pratica-richiedi-integrazioni`, `segnalazione-integra`, `notifica-invia-cieca`],
+    [*Gestione Utente (`MO_GU`)*, *Gestione CDF (`MO_GCDF`)*, *Gestione Notifiche*: `pratica-aggiorna-stato`, `segnalazione-integra`, `notifica-invia-cieca`],
     [Passaggio in stato `IN_ATTESA_INTEGRAZIONI` lato `CDF`; recapito di notifica cieca all'utente (Realtime in-app e, su _opt-in_, e-mail neutra); caricamento cifrato di nuovi eventi/allegati conformi ai limiti; ritorno automatico allo stato `IN_LAVORAZIONE` con notifica al `CDF`.],
     [*`FT_07`* \ (`[F3]`)],
     [*Presa in Carico e Avanzamento Pratica (Lato CDF)*],
     [`UC_CDF_01` (`SC_CDF_01`, `SC_CDF_02`)],
     [`RF_GCDF_01`, `RF_GCDF_03`, `RF_GCDF_04`],
-    [*Applicazione Web CDF*, *Gestione CDF (`MO_GCDF`)*: `pratica-prendi-in-carico`, `pratica-aggiorna-stato`, `pratica-aggiungi-nota`],
+    [*Applicazione Web CDF*, *Gestione CDF (`MO_GCDF`)*: `pratiche-cdf-lista`, `pratiche-cdf-dettaglio`, `pratica-prendi-in-carico`, `pratica-aggiorna-stato`],
     [Visualizzazione dashboard `CDF` con evidenziazione delle nuove segnalazioni; decifratura client-side dei fascicoli in ordine cronologico; transizioni controllate (`INVIATA` → `PRESA_IN_CARICO` → `IN_LAVORAZIONE`); separazione crittografica tra note condivise (`DEK_Pratica`) e note riservate (`DEK_Interna_Pratica`); blocco modifiche su pratiche archiviate.],
     [*`FT_08`* \ (`[F3]`)],
     [*Chiusura Formale, Immutabilità e Audit Log _Append-Only_*],

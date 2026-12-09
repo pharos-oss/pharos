@@ -1,4 +1,6 @@
 #import "../../templates/common.typ": palette-primary
+#import "../data/test_items.typ": test-items as dati-test-items
+#import "dipendenze.typ": render-dipendenze
 
 // Registro di compilazione per garantire l'unicità globale degli ID nel TCS
 #let _tc-registry = state("tcs-registered-ids", ())
@@ -8,6 +10,8 @@
 
 // Scheda di specifica di un Test Case di sistema (stile GreenTrails con palette Pharos).
 // Ogni scheda corrisponde 1:1 a un Test Frame completo di tutte le scelte.
+// Gli elementi oggetto di test (issue #124) sono letti da data/test_items.typ tramite l'id.
+// Le dipendenze tra casi di test (issue #129) sono lette da data/dipendenze.typ tramite l'id.
 #let test-case(
   id: "",              // Identificativo univoco: TC-SYS-<NNN> (es. "TC-SYS-101")
   titolo: "",          // Titolo sintetico opzionale mostrato sopra la scheda
@@ -17,9 +21,16 @@
   input-rows: (),      // Coppie ((input, valore), ...) per la tabella interna INPUT | VALORE
   azione-finale: "",   // Passo 2 del flusso di eventi (es. "L'utente invia la segnalazione.")
   passi-extra: (),     // Eventuali passi numerati aggiuntivi (3, 4, ...) dopo azione-finale
-  oracolo: [],         // Risultato atteso verificabile
+  oracolo: [],         // Output specifications: UI, API, persistenza/postcondizioni e criterio Pass/Fail
   esempio: false,      // Se true, esclude l'ID dal controllo di unicità (riservato a TC-SYS-000)
 ) = {
+  // Elementi oggetto di test: obbligatori per ogni scheda (assert a tempo di compilazione)
+  assert(
+    id == "" or dati-test-items.keys().contains(id),
+    message: "Elementi oggetto di test mancanti in data/test_items.typ per " + id,
+  )
+  let elementi = dati-test-items.at(id, default: [])
+
   let fill-header = palette-primary
   let fill-light = palette-primary.lighten(88%)
   let fill-zebra-a = palette-primary.lighten(93%)
@@ -29,7 +40,7 @@
   let inner-input-table = if input-rows.len() > 0 {
     table(
       columns: (40%, 60%),
-      inset: (x: 6pt, y: 3.2pt),
+      inset: (x: 6pt, y: 3pt),
       align: (left + horizon, left + horizon),
       stroke: 0.4pt + white,
       fill: (x, y) => {
@@ -58,38 +69,42 @@
 
   let scheda = block(
     breakable: false,
-    above: 0.75em,
-    below: 0.75em,
+    above: 0.7em,
+    below: 0.7em,
     {
       titolo-block
-      set par(justify: false, leading: 0.52em)
-      set text(hyphenate: false, size: 8.3pt)
+      set par(justify: false, leading: 0.48em)
+      set list(spacing: 2.8pt, indent: 2pt, body-indent: 4pt)
+      set text(hyphenate: false, size: 8.2pt)
       table(
         columns: (17%, 17%, 16%, 50%),
-        inset: (x: 6pt, y: 4pt),
+        inset: (x: 6pt, y: 3.8pt),
         align: left + horizon,
         stroke: border,
         fill: (x, y) => {
           if y == 0 and (x == 0 or x == 2) { fill-header }
           else if y == 0 { fill-light }
-          else if y == 1 or y == 3 or y == 5 { fill-header }
+          else if y == 1 or y == 3 or y == 5 or y == 7 or y == 9 { fill-header }
           else { fill-light }
         },
         text(fill: white, weight: "bold")[Test Case ID],
         text(weight: "bold")[#id],
         text(fill: white, weight: "bold")[Test Frame],
-        text(weight: "bold", size: 8pt)[#test-frame],
+        text(weight: "bold", size: 7.9pt)[#test-frame],
+
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Elementi oggetto di test]],
+        table.cell(colspan: 4, inset: (x: 8pt, y: 6pt))[#elementi],
 
         table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Pre-condizione]],
         table.cell(colspan: 4)[#precondizione],
 
         table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Flusso di eventi]],
-        table.cell(colspan: 4, inset: (x: 7pt, y: 4.5pt))[
+        table.cell(colspan: 4, inset: (x: 7pt, y: 4.2pt))[
           *1.* #_render-markup(azione-input)
           #if inner-input-table != none [
-            #v(3pt)
+            #v(2.5pt)
             #inner-input-table
-            #v(3pt)
+            #v(2.5pt)
           ] else [
             #v(2pt)
           ]
@@ -99,8 +114,11 @@
           ]
         ],
 
-        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Oracolo]],
-        table.cell(colspan: 4)[#oracolo],
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Oracolo (Output atteso e criteri Pass/Fail)]],
+        table.cell(colspan: 4, inset: (x: 7pt, y: 4.2pt))[#oracolo],
+
+        table.cell(colspan: 4, align: center)[#text(fill: white, weight: "bold")[Dipendenze tra casi di test]],
+        table.cell(colspan: 4, inset: (x: 8pt, y: 6pt))[#render-dipendenze(id)],
       )
     },
   )

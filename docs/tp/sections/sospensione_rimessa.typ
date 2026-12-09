@@ -66,7 +66,7 @@ Le attività sospese riprendono esclusivamente al soddisfacimento di tutti i req
     ),
     [*RR_01*],
     [Risoluzione e verifica dei TIR bloccanti],
-    [Tutti i TIR S1 (e i TIR S2 responsabili del superamento soglia) risultano corretti tramite Pull Request revisionata (PRCheck_Pharos) e verificati PASS con relativo test di regressione.],
+    [Tutti i TIR `S1` (e i TIR `S2` responsabili del superamento soglia) risultano corretti tramite Pull Request revisionata (`RC1`–`RC17` in `CONTRIBUTING.md`) e verificati `PASS` con relativo test di regressione.],
     [CS_01, CS_02],
     [*RR_02*],
     [Build pulita, analisi statica e suite propedeutiche verdi],
