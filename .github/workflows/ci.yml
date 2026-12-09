@@ -233,6 +233,13 @@ jobs:
           set -euo pipefail
           ./node_modules/.bin/vitest run tests/system/
 
+      - name: Frontend — Controllo line coverage (Vitest, soglia minima 80%)
+        if: needs.quality-checks.outputs.has_frontend_unit == 'true'
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/vitest run --coverage
+
   # ===========================================================================
   # Macroarea 2 (parallel) — Backend Tests (Unit Deno / Integration pgTAP)
   # ===========================================================================
@@ -261,7 +268,19 @@ jobs:
         if: needs.quality-checks.outputs.has_backend_unit == 'true'
         run: |
           set -euo pipefail
-          deno test --allow-env --config supabase/functions/deno.json supabase/tests/functions/
+          deno test --allow-env --config supabase/functions/deno.json --coverage=cov_deno supabase/tests/functions/
+
+      - name: Backend — Controllo line coverage (Deno, soglia minima 80%)
+        if: needs.quality-checks.outputs.has_backend_unit == 'true'
+        run: |
+          set -euo pipefail
+          deno coverage cov_deno --lcov --include='supabase/functions/' --exclude='supabase/tests/' > cov_deno.lcov
+          awk -F: '/^LF:/ {lf += $2} /^LH:/ {lh += $2} END {
+            if (lf == 0) { print "Nessuna riga misurata: coverage non calcolabile"; exit 1 }
+            pct = lh * 100 / lf
+            printf "Line coverage Deno: %.2f%% (%d/%d righe)\n", pct, lh, lf
+            if (pct < 80) { print "Sotto la soglia minima dell'80%"; exit 1 }
+          }' cov_deno.lcov
 
       - name: Setup Supabase CLI
         if: needs.quality-checks.outputs.has_backend_integration == 'true'
