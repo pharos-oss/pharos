@@ -279,7 +279,7 @@ jobs:
             if (lf == 0) { print "Nessuna riga misurata: coverage non calcolabile"; exit 1 }
             pct = lh * 100 / lf
             printf "Line coverage Deno: %.2f%% (%d/%d righe)\n", pct, lh, lf
-            if (pct < 80) { print "Sotto la soglia minima dell'80%"; exit 1 }
+            if (pct < 80) { print "Line coverage sotto la soglia minima (80%)"; exit 1 }
           }' cov_deno.lcov
 
       - name: Setup Supabase CLI
