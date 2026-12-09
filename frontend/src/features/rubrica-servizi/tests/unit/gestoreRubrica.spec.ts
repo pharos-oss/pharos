@@ -28,23 +28,23 @@ function crea(opzioni: { remoto?: () => Promise<ServizioTerritoriale[]>; copia?:
 }
 
 describe('GestoreRubrica', () => {
-  it('TC-UNIT-536 con la rete mostra l’elenco e lo salva per l’uso offline', async () => {
+  it('TC-UNIT-507.06 — con la rete mostra l’elenco e lo salva per l’uso offline', async () => {
     const { gestore, salva } = crea({})
     expect(await gestore.carica()).toEqual({ servizi: [uno], fonte: 'RETE' })
     expect(salva).toHaveBeenCalledWith([uno])
   })
 
-  it('TC-UNIT-537 un errore di salvataggio locale non nasconde l’elenco scaricato', async () => {
+  it('TC-UNIT-507.07 — un errore di salvataggio locale non nasconde l’elenco scaricato', async () => {
     const { gestore } = crea({ salvaFallisce: true })
     expect((await gestore.carica()).fonte).toBe('RETE')
   })
 
-  it('TC-UNIT-538 senza connessione usa l’ultima copia salvata', async () => {
+  it('TC-UNIT-507.08 — senza connessione usa l’ultima copia salvata', async () => {
     const { gestore } = crea({ remoto: async () => Promise.reject(new Error('offline')), copia: [uno] })
     expect(await gestore.carica()).toEqual({ servizi: [uno], fonte: 'OFFLINE' })
   })
 
-  it('TC-UNIT-539 senza rete né copia mostra i numeri di emergenza incorporati', async () => {
+  it('TC-UNIT-507.09 — senza rete né copia mostra i numeri di emergenza incorporati', async () => {
     const { gestore } = crea({ remoto: async () => Promise.reject(new Error('offline')) })
     expect(await gestore.carica()).toEqual({
       servizi: [...SERVIZI_EMERGENZA_INCORPORATI],
@@ -52,7 +52,7 @@ describe('GestoreRubrica', () => {
     })
   })
 
-  it('TC-UNIT-540 un elenco remoto vuoto azzera la copia locale e mostra i numeri di emergenza', async () => {
+  it('TC-UNIT-507.10 — un elenco remoto vuoto azzera la copia locale e mostra i numeri di emergenza', async () => {
     const { gestore, salva } = crea({ remoto: async () => [], copia: [uno] })
     expect(await gestore.carica()).toEqual({
       servizi: [...SERVIZI_EMERGENZA_INCORPORATI],
@@ -61,7 +61,7 @@ describe('GestoreRubrica', () => {
     expect(salva).toHaveBeenCalledWith([])
   })
 
-  it('TC-UNIT-600 con la rete il salvataggio sostituisce la copia anche se contiene meno servizi', async () => {
+  it('TC-UNIT-507.11 — con la rete il salvataggio sostituisce la copia anche se contiene meno servizi', async () => {
     const { gestore, salva } = crea({ remoto: async () => [uno], copia: [uno, { ...uno, id: '2' }] })
     await gestore.carica()
     expect(salva).toHaveBeenCalledWith([uno])

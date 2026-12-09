@@ -26,7 +26,7 @@ beforeEach(() => {
 })
 
 describe('ArchivioOfflineLocale — copia offline della rubrica (RNF_A_03)', () => {
-  it('TC-UNIT-601 la nuova copia sostituisce la precedente: i servizi rimossi non restano sul dispositivo', async () => {
+  it('TC-UNIT-303.03 — la nuova copia sostituisce la precedente: i servizi rimossi non restano sul dispositivo', async () => {
     await archivio.salvaRubricaOffline([servizio('1', 'Centro A'), servizio('2', 'Centro B')])
     await archivio.salvaRubricaOffline([servizio('2', 'Centro B')])
 
@@ -34,14 +34,14 @@ describe('ArchivioOfflineLocale — copia offline della rubrica (RNF_A_03)', () 
     expect(copia.map((s) => s.id)).toEqual(['2'])
   })
 
-  it('TC-UNIT-602 un elenco vuoto azzera la copia locale', async () => {
+  it('TC-UNIT-303.04 — un elenco vuoto azzera la copia locale', async () => {
     await archivio.salvaRubricaOffline([servizio('1', 'Centro A')])
     await archivio.salvaRubricaOffline([])
 
     expect(await archivio.ottieniRubricaOffline()).toEqual([])
   })
 
-  it('TC-UNIT-603 un servizio già presente viene aggiornato, non duplicato', async () => {
+  it('TC-UNIT-303.05 — un servizio già presente viene aggiornato, non duplicato', async () => {
     await archivio.salvaRubricaOffline([servizio('1', 'Vecchio nome')])
     await archivio.salvaRubricaOffline([servizio('1', 'Nuovo nome')])
 

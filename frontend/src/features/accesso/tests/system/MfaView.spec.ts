@@ -21,7 +21,7 @@ describe('MfaView (verifica in due passaggi del CDF)', () => {
     vi.clearAllMocks()
   })
 
-  it('al primo accesso mostra QR e chiave, poi verifica il codice e porta all’area CDF', async () => {
+  it('TC-UNIT-600.01 — al primo accesso mostra QR e chiave, poi verifica il codice e porta all’area CDF', async () => {
     accesso.statoMfa.mockResolvedValue({ attivo: false })
     accesso.avviaAttivazioneMfa.mockResolvedValue({ fattoreId: 'f1', qrCode: 'data:image/svg+xml;utf8,<svg/>', segreto: 'ABCDEF' })
     accesso.verificaCodiceMfa.mockResolvedValue(undefined)
@@ -39,7 +39,7 @@ describe('MfaView (verifica in due passaggi del CDF)', () => {
     expect(push).toHaveBeenCalledWith('/cdf')
   })
 
-  it('se il secondo fattore è già attivo chiede solo il codice, senza QR', async () => {
+  it('TC-UNIT-600.02 — se il secondo fattore è già attivo chiede solo il codice, senza QR', async () => {
     accesso.statoMfa.mockResolvedValue({ attivo: true, fattoreId: 'f9' })
     const w = monta()
     await flushPromises()
@@ -48,7 +48,7 @@ describe('MfaView (verifica in due passaggi del CDF)', () => {
     expect(w.find('[data-testid="mfa-codice"]').exists()).toBe(true)
   })
 
-  it('con un codice sbagliato mostra l’errore e non cambia pagina', async () => {
+  it('TC-UNIT-600.03 — con un codice sbagliato mostra l’errore e non cambia pagina', async () => {
     accesso.statoMfa.mockResolvedValue({ attivo: true, fattoreId: 'f9' })
     accesso.verificaCodiceMfa.mockRejectedValue(new Error('Codice non valido o scaduto. Riprova.'))
     const w = monta()

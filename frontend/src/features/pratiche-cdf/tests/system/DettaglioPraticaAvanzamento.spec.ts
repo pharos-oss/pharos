@@ -48,7 +48,7 @@ const esito: EsitoAggiornamento = {
 };
 
 describe('DettaglioPraticaCdfView con avanzamento iter (RF_GCDF_04)', () => {
-  it('TC-UNIT-575 dopo il salvataggio aggiorna badge e note senza riaprire la pratica', async () => {
+  it('TC-UNIT-607.01 — dopo il salvataggio aggiorna badge e note senza riaprire la pratica', async () => {
     const ottieniDettPratica = vi.fn().mockResolvedValue(structuredClone(pratica));
     const aggiorna = vi.fn().mockResolvedValue(esito);
     const wrapper = mount(DettaglioPraticaCdfView, {
@@ -71,7 +71,7 @@ describe('DettaglioPraticaCdfView con avanzamento iter (RF_GCDF_04)', () => {
     expect(ottieniDettPratica).toHaveBeenCalledTimes(1);
   });
 
-  it('TC-UNIT-576 su un conflitto rilegge lo stato reale mantenendo visibile l’avviso', async () => {
+  it('TC-UNIT-607.02 — su un conflitto rilegge lo stato reale mantenendo visibile l’avviso', async () => {
     const archiviata = { ...structuredClone(pratica), statoCorrente: 'ARCHIVIATA' as const };
     const ottieniDettPratica = vi
       .fn()

@@ -47,7 +47,7 @@ function creaDipendenze(overrides: Partial<DipendenzeIntegrazione> = {}): Dipend
   };
 }
 
-Deno.test('valida payload E2EE e rifiuta nomi file non cifrati', () => {
+Deno.test('TC-INT-API-202.01 — valida payload E2EE e rifiuta nomi file non cifrati', () => {
   const valido = validaRichiestaIntegrazione(corpoValido(), ID_UTENTE);
   assert(valido.valido);
 
@@ -70,7 +70,7 @@ Deno.test('valida payload E2EE e rifiuta nomi file non cifrati', () => {
   assert(!validaRichiestaIntegrazione(conNomeInChiaro, ID_UTENTE).valido);
 });
 
-Deno.test('l’handler invoca la RPC e restituisce il nuovo stato senza contenuto sensibile', async () => {
+Deno.test('TC-INT-API-202.02 — l’handler invoca la RPC e restituisce il nuovo stato senza contenuto sensibile', async () => {
   const richiesteRpc: RichiestaIntegrazione[] = [];
   const handler = creaHandlerIntegrazione(creaDipendenze({
     eseguiRpc: async (_utenteId, richiesta) => {
@@ -92,7 +92,7 @@ Deno.test('l’handler invoca la RPC e restituisce il nuovo stato senza contenut
   assert(!JSON.stringify(body).includes('descrizione'));
 });
 
-Deno.test('un conflitto di stato è restituito come HTTP 409', async () => {
+Deno.test('TC-INT-API-202.03 — un conflitto di stato è restituito come HTTP 409', async () => {
   const handler = creaHandlerIntegrazione(creaDipendenze({
     eseguiRpc: async () => ({
       data: { esito: 'CONFLITTO', id_pratica: ID_PRATICA, stato_corrente: 'IN_LAVORAZIONE', audit_id: 2 },
@@ -107,12 +107,12 @@ Deno.test('un conflitto di stato è restituito come HTTP 409', async () => {
   assertEquals(response.status, 409);
 });
 
-Deno.test('l’elenco degli eventi del diario non viaggia in chiaro verso il server', () => {
+Deno.test('TC-INT-API-202.04 — l’elenco degli eventi del diario non viaggia in chiaro verso il server', () => {
   const body = { ...corpoValido(), eventiDiarioIds: ['cccccccc-cccc-4ccc-8ccc-cccccccccccc'] };
   assert(!validaRichiestaIntegrazione(body, ID_UTENTE).valido);
 });
 
-Deno.test('un allegato non valido segnalato dalla RPC è restituito come HTTP 400', async () => {
+Deno.test('TC-INT-API-202.05 — un allegato non valido segnalato dalla RPC è restituito come HTTP 400', async () => {
   const handler = creaHandlerIntegrazione(creaDipendenze({
     eseguiRpc: async () => ({ data: null, error: { code: '22023' } }),
   }));
@@ -124,7 +124,7 @@ Deno.test('un allegato non valido segnalato dalla RPC è restituito come HTTP 40
   assertEquals(response.status, 400);
 });
 
-Deno.test('se la notifica cieca e il fallback falliscono l’invio resta riuscito', async () => {
+Deno.test('TC-INT-API-202.06 — se la notifica cieca e il fallback falliscono l’invio resta riuscito', async () => {
   const handler = creaHandlerIntegrazione(creaDipendenze({
     inviaNotificaCieca: async () => {
       throw new Error('rete non disponibile');

@@ -64,7 +64,7 @@ async function montaVista(
 }
 
 describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica', () => {
-  it('mostra il pulsante "Chiudi pratica" sugli stati attivi post-presa in carico e lo nasconde su INVIATA/CHIUSA/ARCHIVIATA', async () => {
+  it('TC-UNIT-606.01 — mostra il pulsante "Chiudi pratica" sugli stati attivi post-presa in carico e lo nasconde su INVIATA/CHIUSA/ARCHIVIATA', async () => {
     const aperta = await montaVista(creaPratica({ statoCorrente: 'PRESA_IN_CARICO' }));
     expect(aperta.wrapper.find('[data-testid="btn-chiudi-pratica"]').exists()).toBe(true);
 
@@ -82,7 +82,7 @@ describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica'
     expect(archiviata.wrapper.find('[data-testid="avviso-sola-lettura-cdf"]').exists()).toBe(true);
   });
 
-  it('valida SC_CDF_03: richiede esito se non selezionato e nota obbligatoria per NON_PROCEDIBILE', async () => {
+  it('TC-UNIT-606.02 — valida SC_CDF_03: richiede esito se non selezionato e nota obbligatoria per NON_PROCEDIBILE', async () => {
     const { wrapper, chiudiPratica } = await montaVista(creaPratica());
 
     await wrapper.find('[data-testid="btn-chiudi-pratica"]').trigger('click');
@@ -106,7 +106,7 @@ describe('DettaglioPraticaCdfView — RF_GCDF_06 Chiusura formale della pratica'
     expect(chiudiPratica).not.toHaveBeenCalled();
   });
 
-  it('chiude la pratica, aggiorna stato a CHIUSA, mostra esito e blocca ulteriori modifiche', async () => {
+  it('TC-UNIT-606.03 — chiude la pratica, aggiorna stato a CHIUSA, mostra esito e blocca ulteriori modifiche', async () => {
     const risposta: RispostaChiusuraPraticaDTO = {
       idPratica: 'p-1',
       codicePratica: '#SGN-2026-0099',

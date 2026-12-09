@@ -29,14 +29,14 @@ function richiestaConBearer(token?: string, method = 'POST', body?: string): Req
 
 // --- authGuard: decodificaPayloadJwt e verificaAuthCdfMfa --------------------------------
 
-Deno.test('decodificaPayloadJwt gestisce JWT validi, senza padding, incompleti e malformati', () => {
+Deno.test('TC-INT-API-100.01 — decodificaPayloadJwt gestisce JWT validi, senza padding, incompleti e malformati', () => {
   const jwt = creaJwtConClaims({ sub: 'cdf-1', aal: 'aal2' });
   assertEquals(decodificaPayloadJwt(jwt)?.aal, 'aal2');
   assertEquals(decodificaPayloadJwt('solo-due.parti'), null);
   assertEquals(decodificaPayloadJwt('hdr.@@@.sig'), null);
 });
 
-Deno.test('verificaAuthCdfMfa: 401 se manca Bearer token o sessione non valida', async () => {
+Deno.test('TC-INT-API-100.02 — verificaAuthCdfMfa: 401 se manca Bearer token o sessione non valida', async () => {
   const senzaToken = await verificaAuthCdfMfa(richiestaConBearer());
   assertEquals(senzaToken, {
     ok: false,
@@ -57,7 +57,7 @@ Deno.test('verificaAuthCdfMfa: 401 se manca Bearer token o sessione non valida',
   });
 });
 
-Deno.test('verificaAuthCdfMfa: 403 se ruolo non CDF oppure MFA non aal2', async () => {
+Deno.test('TC-INT-API-101.01 — verificaAuthCdfMfa: 403 se ruolo non CDF oppure MFA non aal2', async () => {
   const jwtAal1 = creaJwtConClaims({ aal: 'aal1' });
   const ruoloUtente = await verificaAuthCdfMfa(
     richiestaConBearer(jwtAal1),
@@ -80,7 +80,7 @@ Deno.test('verificaAuthCdfMfa: 403 se ruolo non CDF oppure MFA non aal2', async 
   }
 });
 
-Deno.test('verificaAuthCdfMfa: ok per CDF con aal2', async () => {
+Deno.test('TC-INT-API-101.02 — verificaAuthCdfMfa: ok per CDF con aal2', async () => {
   const jwtAal2 = creaJwtConClaims({ aal: 'aal2' });
   const esito = await verificaAuthCdfMfa(
     richiestaConBearer(jwtAal2),
@@ -91,7 +91,7 @@ Deno.test('verificaAuthCdfMfa: ok per CDF con aal2', async () => {
 
 // --- logTecnico: solo metadati privi di PII ------------------------------------------------
 
-Deno.test('registraLogTecnico emette JSON INFO/ERROR privo di PII', async () => {
+Deno.test('TC-INT-API-102.01 — registraLogTecnico emette JSON INFO/ERROR privo di PII', async () => {
   const logEmessi: string[] = [];
   const originale = console.info;
   console.info = (msg?: unknown) => logEmessi.push(String(msg));
@@ -113,7 +113,7 @@ Deno.test('registraLogTecnico emette JSON INFO/ERROR privo di PII', async () => 
 
 // --- cdfPostEndpoint: mappa errori, fallback notifica, wrapper POST e contesto ------------
 
-Deno.test('mappaErroreRpcCdf mappa P0002, 42501, 22023 e fallback 500', () => {
+Deno.test('TC-INT-API-301.10 — mappaErroreRpcCdf mappa P0002, 42501, 22023 e fallback 500', () => {
   assertEquals(mappaErroreRpcCdf({ code: 'P0002' }, 'default').status, 404);
   assertEquals(mappaErroreRpcCdf({ code: '42501' }, 'default').status, 403);
   assertEquals(mappaErroreRpcCdf({ code: '22023' }, 'default', 'msg 400'), {
@@ -128,7 +128,7 @@ Deno.test('mappaErroreRpcCdf mappa P0002, 42501, 22023 e fallback 500', () => {
   });
 });
 
-Deno.test('inviaNotificaConFallback gestisce successo primario, fallback e doppio errore', async () => {
+Deno.test('TC-INT-API-303.10 — inviaNotificaConFallback gestisce successo primario, fallback e doppio errore', async () => {
   assertEquals(
     await inviaNotificaConFallback(
       async () => true,
@@ -164,7 +164,7 @@ Deno.test('inviaNotificaConFallback gestisce successo primario, fallback e doppi
   );
 });
 
-Deno.test('creaHandlerPostCdf gestisce OPTIONS, 405, auth err, JSON malformato e catch 500', async () => {
+Deno.test('TC-INT-API-300.25 — creaHandlerPostCdf gestisce OPTIONS, 405, auth err, JSON malformato e catch 500', async () => {
   const logStatus: number[] = [];
   const handler = creaHandlerPostCdf({
     autenticaCdf: async (req) =>
@@ -204,7 +204,7 @@ Deno.test('creaHandlerPostCdf gestisce OPTIONS, 405, auth err, JSON malformato e
   assertEquals(logStatus, [405, 403, 400, 500]);
 });
 
-Deno.test('creaContestoSupabaseCdf inizializza logger e inviaNotificaCieca con env e fetch simulato', async () => {
+Deno.test('TC-INT-API-300.26 — creaContestoSupabaseCdf inizializza logger e inviaNotificaCieca con env e fetch simulato', async () => {
   const prevUrl = Deno.env.get('SUPABASE_URL');
   const prevService = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const prevSecret = Deno.env.get('SUPABASE_SECRET_KEY');

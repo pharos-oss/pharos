@@ -79,7 +79,7 @@ async function montaDettaglio(pratica: PraticaDecifrata) {
 }
 
 describe('DettaglioPraticaCdfView (MU_08 / RF_GCDF_01)', () => {
-  it('mostra tipologia, descrizione decifrata, eventi e allegati', async () => {
+  it('TC-UNIT-605.01 — mostra tipologia, descrizione decifrata, eventi e allegati', async () => {
     const wrapper = await montaDettaglio(creaPratica());
 
     expect(wrapper.text()).toContain('Segnalazione #SGN-2026-0048');
@@ -91,7 +91,7 @@ describe('DettaglioPraticaCdfView (MU_08 / RF_GCDF_01)', () => {
     expect(wrapper.text()).toContain('screenshot_chat.png');
   });
 
-  it('indica "In attesa di presa in carico" per le pratiche in stato Inviata', async () => {
+  it('TC-UNIT-605.02 — indica "In attesa di presa in carico" per le pratiche in stato Inviata', async () => {
     const wrapper = await montaDettaglio(creaPratica());
 
     expect(wrapper.find('[data-testid="badge-stato-dettaglio"]').text()).toBe(
@@ -99,7 +99,7 @@ describe('DettaglioPraticaCdfView (MU_08 / RF_GCDF_01)', () => {
     );
   });
 
-  it('TC-UNIT-589 — mostra le integrazioni decifrate nella pratica', async () => {
+  it('TC-UNIT-605.03 — mostra le integrazioni decifrate nella pratica', async () => {
     const wrapper = await montaDettaglio(
       creaPratica({
         integrazioni: [

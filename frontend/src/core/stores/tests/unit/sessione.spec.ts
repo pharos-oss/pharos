@@ -80,7 +80,7 @@ describe('useSessioneStore — stato sessione e igiene chiave in RAM', () => {
     gestoreCifraturaClient.blocca()
   })
 
-  it('registraAttivita rinnova il timer di inattività quando il diario è sbloccato', () => {
+  it('TC-UNIT-401.01 — registraAttivita rinnova il timer di inattività quando il diario è sbloccato', () => {
     vi.spyOn(gestoreCifraturaClient, 'isSbloccato').mockReturnValue(true)
     const bloccaSpy = vi.spyOn(gestoreCifraturaClient, 'blocca')
     const store = useSessioneStore()
@@ -122,7 +122,7 @@ describe('useSessioneStore — Panic Button (ADR-002 §4.6)', () => {
     gestoreCifraturaClient.blocca()
   })
 
-  it('azzera RAM, rimuove token Supabase dallo storage ed esegue redirect immediato', () => {
+  it('TC-UNIT-400.01 — azzera RAM, rimuove token Supabase dallo storage ed esegue redirect immediato', () => {
     vi.spyOn(gestoreCifraturaClient, 'isSbloccato').mockReturnValue(true)
     const bloccaSpy = vi.spyOn(gestoreCifraturaClient, 'blocca')
 
@@ -146,7 +146,7 @@ describe('useSessioneStore — Panic Button (ADR-002 §4.6)', () => {
     expect(replaceSpy).toHaveBeenCalledWith('https://www.unisa.it')
   })
 
-  it('garantisce comunque il redirect se lo storage browser solleva un errore', () => {
+  it('TC-UNIT-400.02 — garantisce comunque il redirect se lo storage browser solleva un errore', () => {
     vi.spyOn(window.sessionStorage, 'clear').mockImplementation(() => {
       throw new DOMException('SecurityError')
     })

@@ -35,14 +35,14 @@ describe('CampanellaNotifiche', () => {
     vi.clearAllMocks()
   })
 
-  it('mostra il numero di notifiche non lette sul pulsante', async () => {
+  it('TC-UNIT-608.01 — mostra il numero di notifiche non lette sul pulsante', async () => {
     const t = trasporti([NUOVA, VECCHIA])
     const w = mount(CampanellaNotifiche, { props: t })
     await flushPromises()
     expect(w.get('[data-testid="badge-notifiche"]').text()).toBe('1')
   })
 
-  it('senza notifiche non mostra il numero e dice che non ce ne sono', async () => {
+  it('TC-UNIT-608.02 — senza notifiche non mostra il numero e dice che non ce ne sono', async () => {
     const w = mount(CampanellaNotifiche, { props: trasporti([]) })
     await flushPromises()
     expect(w.find('[data-testid="badge-notifiche"]').exists()).toBe(false)
@@ -50,7 +50,7 @@ describe('CampanellaNotifiche', () => {
     expect(w.get('[data-testid="nessuna-notifica"]').text()).toContain('Nessuna notifica')
   })
 
-  it('per il CDF una notifica porta al dettaglio nella sua area', async () => {
+  it('TC-UNIT-608.03 — per il CDF una notifica porta al dettaglio nella sua area', async () => {
     const t = trasporti([{ ...NUOVA, tipo: 'NUOVA_SEGNALAZIONE', idPratica: 'p-9' }])
     useSessioneStore().impostaSessioneUtente({ idUtente: 'cdf-1', ruolo: 'CDF' })
     const w = mount(CampanellaNotifiche, { props: t })

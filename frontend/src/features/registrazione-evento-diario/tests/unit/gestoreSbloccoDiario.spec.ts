@@ -26,21 +26,21 @@ function costruisci(opzioni: { bundle?: unknown; erroreLettura?: boolean; errore
 describe('GestoreSbloccoDiario', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('sblocca con la passphrase giusta e avvisa la sessione', async () => {
+  it('TC-UNIT-403.01 — sblocca con la passphrase giusta e avvisa la sessione', async () => {
     const { gestore, cifratore, sessione } = costruisci({ bundle: BUNDLE })
     await gestore.sblocca('una-passphrase')
     expect(cifratore.sbloccaConPassphrase).toHaveBeenCalledWith({ passphrase: 'una-passphrase', bundle: BUNDLE })
     expect(sessione.notificaDiarioSbloccato).toHaveBeenCalled()
   })
 
-  it('sblocca con passphrase errata: errore e nessun avviso alla sessione', async () => {
+  it('TC-UNIT-403.02 — sblocca con passphrase errata: errore e nessun avviso alla sessione', async () => {
     const { gestore, cifratore, sessione } = costruisci({ bundle: BUNDLE })
     cifratore.sbloccaConPassphrase.mockRejectedValue(new Error('no'))
     await expect(gestore.sblocca('sbagliata')).rejects.toThrow('Password errata!')
     expect(sessione.notificaDiarioSbloccato).not.toHaveBeenCalled()
   })
 
-  it('crea: salva il bundle sul server, restituisce la Recovery Key e sblocca solo a conferma', async () => {
+  it('TC-UNIT-403.03 — crea: salva il bundle sul server, restituisce la Recovery Key e sblocca solo a conferma', async () => {
     const { gestore, insert, sessione } = costruisci()
     const chiave = await gestore.crea('una-passphrase')
     expect(chiave).toBe('AAAA-BBBB')
@@ -50,7 +50,7 @@ describe('GestoreSbloccoDiario', () => {
     expect(sessione.notificaDiarioSbloccato).toHaveBeenCalledTimes(1)
   })
 
-  it('crea: passphrase troppo corta → errore, nulla salvato', async () => {
+  it('TC-UNIT-403.04 — crea: passphrase troppo corta → errore, nulla salvato', async () => {
     const { gestore, cifratore, insert } = costruisci()
     cifratore.inizializzaChiaveDiario.mockRejectedValue(
       new ErroreCifraturaClient({ codice: 'PASSPHRASE_NON_VALIDA', messaggio: 'Almeno 8 caratteri.' }),
@@ -59,7 +59,7 @@ describe('GestoreSbloccoDiario', () => {
     expect(insert).not.toHaveBeenCalled()
   })
 
-  it('crea: se il server rifiuta, la chiave in memoria viene azzerata', async () => {
+  it('TC-UNIT-403.05 — crea: se il server rifiuta, la chiave in memoria viene azzerata', async () => {
     const { gestore, cifratore } = costruisci({ erroreInserimento: true })
     await expect(gestore.crea('una-passphrase')).rejects.toBeInstanceOf(ErroreDiario)
     expect(cifratore.blocca).toHaveBeenCalled()

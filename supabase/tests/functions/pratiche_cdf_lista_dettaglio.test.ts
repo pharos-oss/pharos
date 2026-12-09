@@ -89,13 +89,13 @@ function creaPraticheCampione(): RigaPraticaRpc[] {
   ];
 }
 
-Deno.test('estrae le iterazioni PBKDF2 dalla versione algoritmo del keystore', () => {
+Deno.test('TC-INT-API-304.01 — estrae le iterazioni PBKDF2 dalla versione algoritmo del keystore', () => {
   assertEquals(estraiIterazioniPbkdf2('AES-256-GCM+PBKDF2-SHA256-600K'), 600_000);
   assertEquals(estraiIterazioniPbkdf2('AES-256-GCM+PBKDF2-SHA256-600000'), 600_000);
   assertEquals(estraiIterazioniPbkdf2('PBKDF2-SHA256-1M'), 0);
 });
 
-Deno.test('mappa il keystore CDF cifrato nel DTO del client', () => {
+Deno.test('TC-INT-API-304.02 — mappa il keystore CDF cifrato nel DTO del client', () => {
   const dto = mappaKeystoreDto(creaKeystoreRpc('AES-256-GCM+PBKDF2-SHA256-600K'));
 
   assertEquals(dto.keyVersionId, CHIAVE_2026);
@@ -105,7 +105,7 @@ Deno.test('mappa il keystore CDF cifrato nel DTO del client', () => {
   assertEquals(dto.iterazioniPbkdf2, PBKDF2_ITERAZIONI_MINIME);
 });
 
-Deno.test('rifiuta un keystore CDF con iterazioni PBKDF2 insufficienti', () => {
+Deno.test('TC-INT-API-304.03 — rifiuta un keystore CDF con iterazioni PBKDF2 insufficienti', () => {
   assertThrows(
     () => mappaKeystoreDto(creaKeystoreRpc('AES-256-GCM+PBKDF2-SHA256-10K')),
     Error,
@@ -113,7 +113,7 @@ Deno.test('rifiuta un keystore CDF con iterazioni PBKDF2 insufficienti', () => {
   );
 });
 
-Deno.test('rifiuta un keystore CDF con algoritmo o formato non supportato', () => {
+Deno.test('TC-INT-API-304.04 — rifiuta un keystore CDF con algoritmo o formato non supportato', () => {
   for (const versione of ['AES-128-GCM+PBKDF2-SHA256-600K', 'AES-256-GCM+PBKDF2-SHA512-600K', 'PBKDF2-600000']) {
     assertThrows(
       () => mappaKeystoreDto(creaKeystoreRpc(versione)),
@@ -123,7 +123,7 @@ Deno.test('rifiuta un keystore CDF con algoritmo o formato non supportato', () =
   }
 });
 
-Deno.test('la dashboard CDF calcola i KPI per stato e anno corrente', () => {
+Deno.test('TC-INT-API-304.05 — la dashboard CDF calcola i KPI per stato e anno corrente', () => {
   const risposta = creaRispostaElencoCdf(creaPraticheCampione(), 2026);
 
   assertEquals(risposta.kpi, {
@@ -181,7 +181,7 @@ function handlerDettaglio(client: unknown) {
   });
 }
 
-Deno.test('dettaglio pratica: l’accesso alle integrazioni è registrato dopo la consultazione auditata', async () => {
+Deno.test('TC-INT-API-304.06 — dettaglio pratica: l’accesso alle integrazioni è registrato dopo la consultazione auditata', async () => {
   const { client, chiamate } = creaClientDettaglio({ integrazioni: [{ id: 'i-1' }, { id: 'i-2' }] });
   const r = await handlerDettaglio(client)(richiestaDettaglio());
   const corpo = await r.json();
@@ -197,7 +197,7 @@ Deno.test('dettaglio pratica: l’accesso alle integrazioni è registrato dopo l
   assertEquals(JSON.stringify(chiamate[2].args).includes('i-1'), false);
 });
 
-Deno.test('dettaglio pratica: se l’audit delle integrazioni fallisce risponde 500 senza restituire il materiale', async () => {
+Deno.test('TC-INT-API-304.07 — dettaglio pratica: se l’audit delle integrazioni fallisce risponde 500 senza restituire il materiale', async () => {
   const { client } = creaClientDettaglio({ integrazioni: [{ id: 'i-1' }], erroreAudit: true });
   const r = await handlerDettaglio(client)(richiestaDettaglio());
   const corpo = await r.json();
@@ -205,7 +205,7 @@ Deno.test('dettaglio pratica: se l’audit delle integrazioni fallisce risponde 
   assertEquals(JSON.stringify(corpo).includes('i-1'), false);
 });
 
-Deno.test('dettaglio pratica: gestisce idPratica non valido, errori RPC, NEGATO e wrapper GET', async () => {
+Deno.test('TC-INT-API-304.08 — dettaglio pratica: gestisce idPratica non valido, errori RPC, NEGATO e wrapper GET', async () => {
   const invalidReq = new Request('http://localhost/pratiche-cdf-dettaglio?idPratica=non-uuid', {
     method: 'GET',
   });

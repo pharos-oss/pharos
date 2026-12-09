@@ -8,7 +8,7 @@ const riga = {
 const comeDb = (d: unknown) => d as SupabaseClient
 
 describe('trasportoSupabase (RF_GU_07)', () => {
-  it('elenca: legge dalla tabella notifiche e converte le colonne', async () => {
+  it('TC-UNIT-509.07 — elenca: legge dalla tabella notifiche e converte le colonne', async () => {
     const limit = vi.fn().mockResolvedValue({ data: [riga], error: null })
     const order = vi.fn(() => ({ limit }))
     const eq = vi.fn(() => ({ order }))
@@ -24,7 +24,7 @@ describe('trasportoSupabase (RF_GU_07)', () => {
     ])
   })
 
-  it('sottoscrivi: filtra sul destinatario, converte gli INSERT e chiude il canale', () => {
+  it('TC-UNIT-509.08 — sottoscrivi: filtra sul destinatario, converte gli INSERT e chiude il canale', () => {
     let callback: (p: { new: unknown }) => void = () => {}
     let filtro: unknown
     const canale = { id: 'canale' }
@@ -54,7 +54,7 @@ describe('trasportoSupabase (RF_GU_07)', () => {
     return { db: { from: () => ({ update }) }, update, eq, select }
   }
 
-  it('segnaLetta: aggiorna solo la colonna letta della notifica indicata', async () => {
+  it('TC-UNIT-509.09 — segnaLetta: aggiorna solo la colonna letta della notifica indicata', async () => {
     const m = dbUpdate({ data: [{ id: 'n1' }], error: null })
     await trasportoSupabase(comeDb(m.db), 'u1').segnaLetta('n1')
     expect(m.update).toHaveBeenCalledWith({ letta: true })
@@ -68,11 +68,11 @@ describe('preferenzeSupabase (RF_GU_07, opt-in e-mail)', () => {
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data, error }) }) }) }),
   })
 
-  it('leggi: nessuna riga = disattivata', async () => {
+  it('TC-UNIT-509.10 — leggi: nessuna riga = disattivata', async () => {
     expect(await preferenzeSupabase(comeDb(lettura(null)), 'u1').leggi()).toBe(false)
   })
 
-  it('imposta: scrive la riga dell’utente con upsert', async () => {
+  it('TC-UNIT-509.11 — imposta: scrive la riga dell’utente con upsert', async () => {
     const upsert = vi.fn().mockResolvedValue({ error: null })
     await preferenzeSupabase(comeDb({ from: () => ({ upsert }) }), 'u1').imposta(true)
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ id_utente: 'u1', email_attiva: true }))

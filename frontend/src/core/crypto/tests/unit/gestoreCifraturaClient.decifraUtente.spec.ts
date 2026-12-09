@@ -38,7 +38,7 @@ async function gestoreSbloccato(): Promise<GestoreCifraturaClient> {
 }
 
 describe('GestoreCifraturaClient.decifraE2EEUtente (RF_GU_06 — note visibili del CDF)', () => {
-  it('TC-UNIT-110.01 — decifra con la copia utente della DEK_Pratica (round-trip con cifraE2EE)', async () => {
+  it('TC-UNIT-106.01 — decifra con la copia utente della DEK_Pratica (round-trip con cifraE2EE)', async () => {
     const gestore = await gestoreSbloccato()
     const cifrato = await gestore.cifraE2EE({
       dati: 'Colloquio conoscitivo fissato per il 20/11 alle ore 10:00.',
@@ -56,7 +56,7 @@ describe('GestoreCifraturaClient.decifraE2EEUtente (RF_GU_06 — note visibili d
     expect(testo).toBe('Colloquio conoscitivo fissato per il 20/11 alle ore 10:00.')
   })
 
-  it('TC-UNIT-110.02 — richiede il diario sbloccato', async () => {
+  it('TC-UNIT-106.02 — richiede il diario sbloccato', async () => {
     await expect(
       new GestoreCifraturaClient().decifraE2EEUtente({
         payload_cifrato: 'AAAA',
@@ -67,7 +67,7 @@ describe('GestoreCifraturaClient.decifraE2EEUtente (RF_GU_06 — note visibili d
     ).rejects.toBeInstanceOf(ChiaveDiarioNonDisponibileError)
   })
 
-  it('TC-UNIT-110.03 — rileva la manomissione del payload cifrato', async () => {
+  it('TC-UNIT-106.03 — rileva la manomissione del payload cifrato', async () => {
     const gestore = await gestoreSbloccato()
     const cifrato = await gestore.cifraE2EE({
       dati: 'nota',
@@ -88,7 +88,7 @@ describe('GestoreCifraturaClient.decifraE2EEUtente (RF_GU_06 — note visibili d
     ).rejects.toBeInstanceOf(ErroreDecifraturaError)
   })
 
-  it('TC-UNIT-110.04 — fallisce con un diario diverso da quello che ha wrappato la DEK', async () => {
+  it('TC-UNIT-106.04 — fallisce con un diario diverso da quello che ha wrappato la DEK', async () => {
     const proprietario = await gestoreSbloccato()
     const cifrato = await proprietario.cifraE2EE({
       dati: 'nota',
@@ -110,7 +110,7 @@ describe('GestoreCifraturaClient.decifraE2EEUtente (RF_GU_06 — note visibili d
     ).rejects.toBeInstanceOf(ErroreDecifraturaError)
   }, 30_000)
 
-  it('TC-UNIT-110.05 — rifiuta un IV di lunghezza non valida', async () => {
+  it('TC-UNIT-106.05 — rifiuta un IV di lunghezza non valida', async () => {
     const gestore = await gestoreSbloccato()
     await expect(
       gestore.decifraE2EEUtente({

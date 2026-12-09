@@ -128,7 +128,7 @@ afterEach(() => {
 
 describe('ArchivioOfflineLocale — eventi', () => {
 
-  it('rimuove data e ora in chiaro dai record locali esistenti durante la migrazione', async () => {
+  it('TC-UNIT-300.01 — rimuove data e ora in chiaro dai record locali esistenti durante la migrazione', async () => {
     const dbName = `pharos_legacy_test_${contatoreDb}`
     const dbLegacy = new Dexie(dbName)
     dbLegacy.version(1).stores({
@@ -148,13 +148,13 @@ describe('ArchivioOfflineLocale — eventi', () => {
     expect(migrato).not.toHaveProperty('oraEvento')
   })
 
-  it('LWW: una versione più vecchia non sovrascrive quella più recente', async () => {
+  it('TC-UNIT-302.01 — LWW: una versione più vecchia non sovrascrive quella più recente', async () => {
     await archivio.salvaEventoLocale(evento({ id: 'e1', payload_cifrato: 'NUOVO', updatedAt: '2026-11-02T00:00:00.000Z' }))
     await archivio.salvaEventoLocale(evento({ id: 'e1', payload_cifrato: 'VECCHIO', updatedAt: '2026-11-01T00:00:00.000Z' }))
     expect((await archivio.ottieniEventoLocale({ id: 'e1' }))?.payload_cifrato).toBe('NUOVO')
   })
 
-  it('rimuovere un evento elimina i suoi allegati ma non quelli di altre entità', async () => {
+  it('TC-UNIT-300.02 — rimuovere un evento elimina i suoi allegati ma non quelli di altre entità', async () => {
     await archivio.salvaEventoLocale(evento({ id: 'e1' }))
     await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
     await archivio.salvaAllegatoLocale(allegato({ id: 'a2', idEntita: 'e1' }))
@@ -173,7 +173,7 @@ describe('ArchivioOfflineLocale — eventi', () => {
 
 describe('ArchivioOfflineLocale — allegati multipli', () => {
 
-  it('rimuove un singolo allegato', async () => {
+  it('TC-UNIT-300.03 — rimuove un singolo allegato', async () => {
     await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
     await archivio.salvaAllegatoLocale(allegato({ id: 'a2', idEntita: 'e1' }))
     await archivio.rimuoviAllegatoLocale({ id: 'a1' })
@@ -182,7 +182,7 @@ describe('ArchivioOfflineLocale — allegati multipli', () => {
 })
 
 describe('ArchivioOfflineLocale — bozze', () => {
-  it('salva, elenca (più recente prima) e rilegge le bozze', async () => {
+  it('TC-UNIT-300.04 — salva, elenca (più recente prima) e rilegge le bozze', async () => {
     await archivio.salvaBozzaLocale(bozza({ id: 'b1', updatedAt: '2026-11-01T00:00:00.000Z' }))
     await archivio.salvaBozzaLocale(bozza({ id: 'b2', updatedAt: '2026-11-03T00:00:00.000Z' }))
     await archivio.salvaBozzaLocale(bozza({ id: 'b3', idUtente: ALTRO_UTENTE }))
@@ -190,7 +190,7 @@ describe('ArchivioOfflineLocale — bozze', () => {
     expect((await archivio.ottieniBozzaLocale({ id: 'b1' }))?.id).toBe('b1')
   })
 
-  it('rimuovere una bozza elimina solo i suoi allegati di tipo bozza', async () => {
+  it('TC-UNIT-300.05 — rimuovere una bozza elimina solo i suoi allegati di tipo bozza', async () => {
     await archivio.salvaBozzaLocale(bozza({ id: 'b1' }))
     await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'b1', tipoEntita: 'bozza' }))
     await archivio.salvaAllegatoLocale(allegato({ id: 'a2', idEntita: 'b1', tipoEntita: 'evento' }))
@@ -203,7 +203,7 @@ describe('ArchivioOfflineLocale — bozze', () => {
 
 describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
 
-  it('coalescenza: la stessa entità accodata due volte resta una sola voce', async () => {
+  it('TC-UNIT-301.01 — coalescenza: la stessa entità accodata due volte resta una sola voce', async () => {
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1', operation: 'delete' })
     const coda = await archivio.ottieniCodaSincronizzazione({ idUtente: UTENTE })
@@ -211,7 +211,7 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
     expect(coda[0].operation).toBe('delete')
   })
 
-  it('aggiorna lo stato di sync per ogni tipo di entità', async () => {
+  it('TC-UNIT-301.02 — aggiorna lo stato di sync per ogni tipo di entità', async () => {
     await archivio.salvaBundleChiave(bundleLocale())
     await archivio.salvaAllegatoLocale(allegato({ id: 'a1', idEntita: 'e1' }))
     await archivio.salvaBozzaLocale(bozza({ id: 'b1' }))
@@ -226,7 +226,7 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
     expect((await archivio.ottieniBozzaLocale({ id: 'b1' }))?.syncStatus).toBe('synced')
   })
 
-  it('errore dell’handler: la voce resta, i tentativi crescono e l’entità va in error', async () => {
+  it('TC-UNIT-301.03 — errore dell’handler: la voce resta, i tentativi crescono e l’entità va in error', async () => {
     await archivio.salvaEventoLocale(evento({ id: 'e1' }))
     await archivio.accodaSincronizzazione({ idUtente: UTENTE, entityType: 'evento', entityId: 'e1' })
 
@@ -246,7 +246,7 @@ describe('ArchivioOfflineLocale — coda di sincronizzazione', () => {
 })
 
 describe('ArchivioOfflineLocale — rubrica offline e pulizia', () => {
-  it('salva la rubrica e la restituisce ordinata per nome', async () => {
+  it('TC-UNIT-303.01 — salva la rubrica e la restituisce ordinata per nome', async () => {
     const base = { indirizzo: 'via 1', telefono: '1', email: 'a@b.it', tipologia: 'CAV', aggiornatoIl: '2026-11-01' }
     await archivio.salvaRubricaOffline([
       { id: 's2', nome: 'Zeta', ...base },
@@ -255,7 +255,7 @@ describe('ArchivioOfflineLocale — rubrica offline e pulizia', () => {
     expect((await archivio.ottieniRubricaOffline()).map((s) => s.nome)).toEqual(['Alfa', 'Zeta'])
   })
 
-  it('pulisciDatiUtente elimina tutto dell’utente e lascia intatto quello degli altri', async () => {
+  it('TC-UNIT-303.02 — pulisciDatiUtente elimina tutto dell’utente e lascia intatto quello degli altri', async () => {
     await archivio.salvaBundleChiave(bundleLocale())
     await archivio.salvaBundleChiave(bundleLocale({ idUtente: ALTRO_UTENTE }))
     await archivio.salvaEventoLocale(evento({ id: 'e1' }))

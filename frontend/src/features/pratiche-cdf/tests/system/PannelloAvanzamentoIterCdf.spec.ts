@@ -53,13 +53,13 @@ function monta(p: PraticaDecifrata, aggiorna = vi.fn().mockResolvedValue(esitoOk
 const cerca = (w: ReturnType<typeof monta>['wrapper'], id: string) => w.find(`[data-testid="${id}"]`);
 
 describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
-  it('TC-UNIT-565 su una pratica solo inviata chiede prima la presa in carico', () => {
+  it('TC-UNIT-607.03 — su una pratica solo inviata chiede prima la presa in carico', () => {
     const { wrapper } = monta(pratica('INVIATA'));
     expect(cerca(wrapper, 'avanzamento-non-disponibile').exists()).toBe(true);
     expect(cerca(wrapper, 'testo-nota').exists()).toBe(false);
   });
 
-  it('TC-UNIT-566 su una pratica archiviata o chiusa mostra la sola lettura senza modulo', () => {
+  it('TC-UNIT-607.04 — su una pratica archiviata o chiusa mostra la sola lettura senza modulo', () => {
     for (const stato of ['ARCHIVIATA', 'CHIUSA'] as const) {
       const { wrapper } = monta(pratica(stato));
       expect(cerca(wrapper, 'avanzamento-sola-lettura').exists()).toBe(true);
@@ -67,7 +67,7 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     }
   });
 
-  it('TC-UNIT-567 propone gli stati ammessi e il suggerimento per gli appuntamenti', () => {
+  it('TC-UNIT-607.05 — propone gli stati ammessi e il suggerimento per gli appuntamenti', () => {
     const { wrapper } = monta(pratica('PRESA_IN_CARICO'));
     const opzioni = cerca(wrapper, 'select-stato').findAll('option').map((o) => o.text());
     expect(opzioni).toEqual(['Mantieni lo stato attuale', 'In lavorazione', 'In attesa integrazioni']);
@@ -75,14 +75,14 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     expect(cerca(wrapper, 'btn-salva-avanzamento').attributes('disabled')).toBeDefined();
   });
 
-  it('TC-UNIT-568 in attesa di integrazioni non offre il cambio di stato ma consente le note', () => {
+  it('TC-UNIT-607.06 — in attesa di integrazioni non offre il cambio di stato ma consente le note', () => {
     const { wrapper } = monta(pratica('IN_ATTESA_INTEGRAZIONI'));
     expect(cerca(wrapper, 'select-stato').exists()).toBe(false);
     expect(cerca(wrapper, 'attesa-integrazioni').exists()).toBe(true);
     expect(cerca(wrapper, 'testo-nota').exists()).toBe(true);
   });
 
-  it('TC-UNIT-608 scegliendo «In attesa integrazioni» la nota è obbligatoria e sempre visibile all’utente', async () => {
+  it('TC-UNIT-607.07 — scegliendo «In attesa integrazioni» la nota è obbligatoria e sempre visibile all’utente', async () => {
     const { wrapper, aggiorna } = monta(pratica('PRESA_IN_CARICO'));
     await cerca(wrapper, 'nota-visibile').setValue(false);
     await cerca(wrapper, 'select-stato').setValue('IN_ATTESA_INTEGRAZIONI');
@@ -103,7 +103,7 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     });
   });
 
-  it('TC-UNIT-569 salva stato e nota, conferma, svuota il modulo ed emette l’aggiornamento', async () => {
+  it('TC-UNIT-607.08 — salva stato e nota, conferma, svuota il modulo ed emette l’aggiornamento', async () => {
     const { wrapper, aggiorna } = monta(pratica('PRESA_IN_CARICO'));
     await cerca(wrapper, 'select-stato').setValue('IN_LAVORAZIONE');
     await cerca(wrapper, 'testo-nota').setValue('Colloquio');
@@ -121,7 +121,7 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     expect(wrapper.emitted('aggiornata')?.[0]).toEqual([esitoOk]);
   });
 
-  it('TC-UNIT-570 su un conflitto mostra un avviso accessibile e chiede di rileggere lo stato', async () => {
+  it('TC-UNIT-607.09 — su un conflitto mostra un avviso accessibile e chiede di rileggere lo stato', async () => {
     const aggiorna = vi.fn().mockRejectedValue(
       new ErroreAvanzamentoIter({ codice: 'PRATICA_SOLA_LETTURA', messaggio: 'Operazione non consentita: pratica archiviata.' }),
     );
@@ -136,7 +136,7 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     expect(wrapper.emitted('aggiornata')).toBeUndefined();
   });
 
-  it('TC-UNIT-571 su un errore di salvataggio dice che lo stato è invariato e conserva il testo', async () => {
+  it('TC-UNIT-607.10 — su un errore di salvataggio dice che lo stato è invariato e conserva il testo', async () => {
     const aggiorna = vi.fn().mockRejectedValue(new Error('rete'));
     const { wrapper } = monta(pratica('PRESA_IN_CARICO'), aggiorna);
     await cerca(wrapper, 'testo-nota').setValue('Nota da non perdere');
@@ -148,7 +148,7 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     expect(wrapper.emitted('aggiornata')).toBeUndefined();
   });
 
-  it('TC-UNIT-572 con keystore bloccato non salva e chiede lo sblocco', async () => {
+  it('TC-UNIT-607.11 — con keystore bloccato non salva e chiede lo sblocco', async () => {
     const aggiorna = vi.fn().mockRejectedValue(Object.assign(new Error('bloccato'), { codice: 'KEYSTORE_NON_SBLOCCATO' }));
     const { wrapper } = monta(pratica('PRESA_IN_CARICO'), aggiorna);
     await cerca(wrapper, 'testo-nota').setValue('Nota');
@@ -159,14 +159,14 @@ describe('PannelloAvanzamentoIterCdf (MU_08 / RF_GCDF_04)', () => {
     expect(wrapper.emitted('serve-sblocco')).toHaveLength(1);
   });
 
-  it('TC-UNIT-573 non consente di salvare una nota oltre il limite', async () => {
+  it('TC-UNIT-607.12 — non consente di salvare una nota oltre il limite', async () => {
     const { wrapper } = monta(pratica('PRESA_IN_CARICO'));
     await cerca(wrapper, 'testo-nota').setValue('a'.repeat(2001));
     expect(cerca(wrapper, 'btn-salva-avanzamento').attributes('disabled')).toBeDefined();
     expect(cerca(wrapper, 'conteggio-nota').text()).toContain('2001/2000');
   });
 
-  it('TC-UNIT-574 elenca le note registrate con visibilità e segnala quelle non leggibili', () => {
+  it('TC-UNIT-607.13 — elenca le note registrate con visibilità e segnala quelle non leggibili', () => {
     const { wrapper } = monta(
       pratica('IN_LAVORAZIONE', {
         noteCdf: [

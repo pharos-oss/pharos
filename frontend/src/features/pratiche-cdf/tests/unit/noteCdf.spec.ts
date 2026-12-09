@@ -24,7 +24,7 @@ const hsmFinto = {
 } as unknown as IServizioHSM;
 
 describe('note cifrate del CDF (RF_GCDF_04)', () => {
-  it('TC-UNIT-554 cifra la nota in AES-GCM con IV a 96 bit nel formato letto dall’utente', async () => {
+  it('TC-UNIT-508.18 — cifra la nota in AES-GCM con IV a 96 bit nel formato letto dall’utente', async () => {
     const dek = await nuovaDek();
     const { payloadCifrato, iv } = await cifraNotaCdf(dek, 'Colloquio fissato per il 20/11');
 
@@ -40,7 +40,7 @@ describe('note cifrate del CDF (RF_GCDF_04)', () => {
     expect(JSON.parse(new TextDecoder().decode(chiaro))).toEqual({ testo: 'Colloquio fissato per il 20/11' });
   });
 
-  it('TC-UNIT-555 lo stesso testo produce ogni volta IV e cifrato diversi', async () => {
+  it('TC-UNIT-508.19 — lo stesso testo produce ogni volta IV e cifrato diversi', async () => {
     const dek = await nuovaDek();
     const a = await cifraNotaCdf(dek, 'uguale');
     const b = await cifraNotaCdf(dek, 'uguale');
@@ -48,7 +48,7 @@ describe('note cifrate del CDF (RF_GCDF_04)', () => {
     expect(a.payloadCifrato).not.toBe(b.payloadCifrato);
   });
 
-  it('TC-UNIT-556 decifra le note e segnala come illeggibile quella con una chiave diversa', async () => {
+  it('TC-UNIT-508.20 — decifra le note e segnala come illeggibile quella con una chiave diversa', async () => {
     const dek = await nuovaDek();
     const altra = await cifraNotaCdf(await nuovaDek(), 'altra chiave');
     const buona = await cifraNotaCdf(dek, 'leggibile');

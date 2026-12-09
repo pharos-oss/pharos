@@ -31,18 +31,18 @@ function clientConRisposta(risposta: { data: unknown; error: unknown }) {
 }
 
 describe('adattatori rubrica', () => {
-  it('TC-UNIT-541 mappa la riga usando ambito nazionale se assente e scarta categorie sconosciute', () => {
+  it('TC-UNIT-507.01 — mappa la riga usando ambito nazionale se assente e scarta categorie sconosciute', () => {
     expect(mappaRigaServizio(riga)?.ambito).toBe('NAZIONALE')
     expect(mappaRigaServizio({ ...riga, categoria: 'ALTRO' })).toBeNull()
   })
 
-  it('TC-UNIT-605 scarta un sito web con schema non http(s) ma mantiene il servizio', () => {
+  it('TC-UNIT-507.02 — scarta un sito web con schema non http(s) ma mantiene il servizio', () => {
     const servizio = mappaRigaServizio({ ...riga, url: 'javascript:alert(1)' })
     expect(servizio?.url).toBeNull()
     expect(servizio?.nome).toBe('Centro')
   })
 
-  it('TC-UNIT-542 legge solo i servizi attivi dalla tabella servizio_territoriale', async () => {
+  it('TC-UNIT-507.03 — legge solo i servizi attivi dalla tabella servizio_territoriale', async () => {
     const { client, from, eq } = clientConRisposta({ data: [riga, { ...riga, id: '2', categoria: 'ALTRO' }], error: null })
     const elenco = await new ServiziRemotiSupabase({ client }).elenca()
     expect(from).toHaveBeenCalledWith('servizio_territoriale')
@@ -50,12 +50,12 @@ describe('adattatori rubrica', () => {
     expect(elenco.map((s) => s.id)).toEqual(['1'])
   })
 
-  it('TC-UNIT-543 segnala errore se il servizio non risponde', async () => {
+  it('TC-UNIT-507.04 — segnala errore se il servizio non risponde', async () => {
     const { client } = clientConRisposta({ data: null, error: { message: 'boom' } })
     await expect(new ServiziRemotiSupabase({ client }).elenca()).rejects.toThrow()
   })
 
-  it('TC-UNIT-544 l’archivio locale salva e rilegge i servizi senza perdere i campi', async () => {
+  it('TC-UNIT-507.05 — l’archivio locale salva e rilegge i servizi senza perdere i campi', async () => {
     let memoria: ServizioTerritorialeLocale[] = []
     const archivio = {
       salvaRubricaOffline: async (r: ServizioTerritorialeLocale[]) => {

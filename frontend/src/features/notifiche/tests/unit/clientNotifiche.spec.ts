@@ -17,14 +17,14 @@ function finto(iniziali: NotificaClient[] = []) {
 }
 
 describe('ClientNotifiche', () => {
-  it('carica lo storico all’avvio', async () => {
+  it('TC-UNIT-509.01 — carica lo storico all’avvio', async () => {
     const c = new ClientNotifiche(finto([n('1'), n('2', true)]).t)
     await c.avvia()
     expect(c.elenco).toHaveLength(2)
     expect(c.nonLette).toBe(1)
   })
 
-  it('riceve una nuova notifica in tempo reale', async () => {
+  it('TC-UNIT-509.02 — riceve una nuova notifica in tempo reale', async () => {
     const f = finto()
     const c = new ClientNotifiche(f.t)
     await c.avvia()
@@ -32,7 +32,7 @@ describe('ClientNotifiche', () => {
     expect(c.elenco[0]?.id).toBe('3')
   })
 
-  it('non duplica una notifica già presente', async () => {
+  it('TC-UNIT-509.03 — non duplica una notifica già presente', async () => {
     const f = finto([n('1')])
     const c = new ClientNotifiche(f.t)
     await c.avvia()
