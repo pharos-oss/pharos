@@ -62,3 +62,8 @@ docker-up:
 # Ferma lo stack Docker completo
 docker-down:
     docker compose --env-file .env.docker down
+
+# Avvia le Edge Function in locale: prima aggiorna SMTP_HOST all'IP attuale di Mailpit (cambia a ogni riavvio di Supabase)
+funzioni:
+    @bash scripts/aggiorna-smtp-locale.sh
+    supabase functions serve --env-file supabase/functions/.env

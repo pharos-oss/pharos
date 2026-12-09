@@ -6,9 +6,12 @@ import 'primeicons/primeicons.css'
 import './style.css'
 import App from './App.vue'
 import router from './core/router'
+import { installaGuardiaAccesso } from './core/composizione'
 
-createApp(App)
-  .use(createPinia())
+const app = createApp(App)
+app.use(createPinia())
+installaGuardiaAccesso(router)
+app
   .use(router)
-  .use(PrimeVue, { theme: { preset: Aura } })
+  .use(PrimeVue, { theme: { preset: Aura, options: { darkModeSelector: false } } })
   .mount('#app')

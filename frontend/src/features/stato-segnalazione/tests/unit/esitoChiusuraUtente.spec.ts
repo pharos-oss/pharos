@@ -69,6 +69,26 @@ describe('RF_GCDF_06 / RF_GU_06 — Consultazione esito chiusura lato Utente', (
     expect(dettaglio.esitoPratica?.motivoNotaNonLeggibile).toBe('DIARIO_BLOCCATO')
   })
 
+  it('con diario sbloccato ma senza la copia utente della chiave segnala DECIFRATURA_FALLITA, non DIARIO_BLOCCATO', async () => {
+    const decifraNota = vi.fn()
+    const gestore = new GestoreConsultazioneSegnalazioni({
+      trasporto: {
+        ottieniElenco: vi.fn(),
+        ottieniDettaglio: vi.fn().mockResolvedValue({
+          ...creaDtoChiusa(),
+          dekCifrataUtente: null,
+          ivDekUtente: null,
+        }),
+      },
+      bozze: { elencaBozze: vi.fn().mockResolvedValue([]) },
+      decifratore: { isSbloccato: () => true, decifraNota },
+    })
+
+    const dettaglio = await gestore.ottieniDettaglio('p-1')
+    expect(dettaglio.esitoPratica?.motivoNotaNonLeggibile).toBe('DECIFRATURA_FALLITA')
+    expect(decifraNota).not.toHaveBeenCalled()
+  })
+
   it('gestisce esito senza nota conclusiva senza tentare decifratura', async () => {
     const decifraNota = vi.fn()
     const gestore = new GestoreConsultazioneSegnalazioni({

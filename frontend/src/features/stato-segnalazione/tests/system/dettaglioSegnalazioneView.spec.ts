@@ -104,6 +104,24 @@ describe('DettaglioSegnalazioneView (MU_06 / SC_U_05)', () => {
     expect(nonLeggibile.text()).toContain('Sblocca il diario')
   })
 
+  it('TC-UNIT-610 — con note illeggibili offre lo sblocco del diario nella pagina', async () => {
+    const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio()))
+    await flushPromises()
+
+    const sblocco = wrapper.get('[data-testid="sblocco-note"]')
+    expect(sblocco.text()).toContain('non si trovano nel diario')
+    expect(wrapper.find('[data-testid="sblocco-diario"]').exists()).toBe(true)
+  })
+
+  it('TC-UNIT-611 — senza note illeggibili non mostra lo sblocco', async () => {
+    const dettaglio = creaDettaglio({
+      cronologia: [{ id: 's1', stato: 'INVIATA', data: '2026-11-05T10:22:00Z', corrente: true, note: [] }],
+    })
+    const wrapper = monta(vi.fn().mockResolvedValue(dettaglio))
+    await flushPromises()
+    expect(wrapper.find('[data-testid="sblocco-note"]').exists()).toBe(false)
+  })
+
   it('TC-UNIT-521.03 — usa il singolare per un solo allegato', async () => {
     const wrapper = monta(vi.fn().mockResolvedValue(creaDettaglio({ numeroAllegati: 1 })))
     await flushPromises()

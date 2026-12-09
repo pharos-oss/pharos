@@ -5,7 +5,7 @@
 
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(18);
 
 -- 1. Presenza tabelle
 SELECT has_table('public', 'segnalazione', 'Tabella public.segnalazione presente');
@@ -57,6 +57,11 @@ VALUES
     now(), now(), '', '', '', ''
   )
 ON CONFLICT (id) DO NOTHING;
+
+-- Profilo CDF attivo: l'avviso «nuova segnalazione» viene creato per ogni CDF attivo.
+INSERT INTO public.cdf (account_id, attivo)
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-000000000011', true)
+ON CONFLICT (account_id) DO NOTHING;
 
 -- 4. Hardening SECURITY DEFINER: authenticated NON può invocare direttamente rpc_invia_segnalazione
 SELECT ok(
@@ -211,9 +216,30 @@ SELECT set_config(
   true
 );
 
-SELECT ok(
-  (SELECT count(*)::int FROM public.notifica WHERE destinatario_ruolo = 'CDF') >= 1,
-  'CDF riceve la notifica cieca per la nuova segnalazione'
+SELECT is(
+  (
+    SELECT count(*)::int
+    FROM public.notifica
+    WHERE destinatario_id = 'bbbbbbbb-bbbb-4bbb-8bbb-000000000011'
+      AND tipo = 'NUOVA_SEGNALAZIONE'
+      AND id_pratica IS NOT NULL
+      AND letta = false
+  ),
+  1,
+  'CDF riceve una notifica personale con riferimento alla pratica per la nuova segnalazione'
+);
+
+-- 11. L'avviso al CDF non è visibile all'utente segnalante
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-000000000011","role":"authenticated","app_metadata":{"ruolo":"UTENTE"}}',
+  true
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.notifica WHERE tipo = 'NUOVA_SEGNALAZIONE'),
+  0,
+  'L''utente non vede gli avvisi di nuova segnalazione destinati al CDF'
 );
 
 SELECT * FROM finish();

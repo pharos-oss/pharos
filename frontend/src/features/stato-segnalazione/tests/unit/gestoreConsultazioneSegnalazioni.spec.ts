@@ -152,10 +152,11 @@ describe('GestoreConsultazioneSegnalazioni — dettaglio (SC_U_05)', () => {
     expect(decifraNota).not.toHaveBeenCalled()
   })
 
-  it('TC-UNIT-511.07 — segnala le note non leggibili se manca la copia utente della chiave', async () => {
-    const { gestore } = crea({ dettaglio: dettaglio({ dekCifrataUtente: null, ivDekUtente: null }) })
+  it('TC-UNIT-511.07 — con diario sbloccato ma senza la copia utente della chiave, la nota non è decifrabile (non «bloccata»)', async () => {
+    const { gestore, decifraNota } = crea({ dettaglio: dettaglio({ dekCifrataUtente: null, ivDekUtente: null }) })
     const d = await gestore.ottieniDettaglio('p-1')
-    expect(d.cronologia[0].note[0].motivoNonLeggibile).toBe('DIARIO_BLOCCATO')
+    expect(d.cronologia[0].note[0].motivoNonLeggibile).toBe('DECIFRATURA_FALLITA')
+    expect(decifraNota).not.toHaveBeenCalled()
   })
 
   it('TC-UNIT-511.08 — isola il fallimento di decifratura a singola nota', async () => {

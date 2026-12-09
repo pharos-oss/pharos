@@ -6,6 +6,7 @@ import Message from 'primevue/message';
 import { useRouter } from 'vue-router';
 import { useSessioneStore } from '../../../core/stores/sessione';
 import NuovoEventoDiarioForm from '../components/NuovoEventoDiarioForm.vue';
+import SbloccoDiario from '../components/SbloccoDiario.vue';
 import { GestoreDiario, type EventoDiarioVisualizzato } from '../services/gestoreDiario';
 
 const sessione = useSessioneStore();
@@ -91,7 +92,10 @@ onUnmounted(() => window.removeEventListener('online', sincronizzaEventi));
       </p>
     </header>
 
-    <Message v-if="!diarioDisponibile" severity="info" role="status">
+    <SbloccoDiario
+      v-if="!diarioDisponibile && sessione.isAutenticato && sessione.ruolo === 'UTENTE'"
+    />
+    <Message v-else-if="!diarioDisponibile" severity="info" role="status">
       Accedi e sblocca il tuo diario per registrare o consultare gli eventi.
     </Message>
 
