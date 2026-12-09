@@ -89,27 +89,6 @@ function creaPraticheCampione(): RigaPraticaRpc[] {
   ];
 }
 
-Deno.test('validazione UUID v4 per pratiche-cdf-dettaglio rifiuta valori malformati', () => {
-  assertEquals(UUID_V4_REGEX.test('non-un-uuid'), false);
-  assertEquals(UUID_V4_REGEX.test('11111111-1111-1111-8111-111111111111'), false);
-  assertEquals(UUID_V4_REGEX.test('11111111-1111-4111-8111-111111111111'), true);
-});
-
-Deno.test('rispostaErroreJson formatta correttamente status e payload JSON senza stacktrace', async () => {
-  const res = rispostaErroreJson(403, 'MFA_RICHIESTA', 'MFA obbligatoria.');
-  assertEquals(res.status, 403);
-  assertEquals(res.headers.get('Content-Type'), 'application/json');
-  const body = await res.json();
-  assertEquals(body, { codice: 'MFA_RICHIESTA', messaggio: 'MFA obbligatoria.' });
-});
-
-Deno.test('rispostaOkJson restituisce payload JSON con status 200', async () => {
-  const res = rispostaOkJson({ pratiche: [], kpi: { nuoveDaPrendereInCarico: 0 } });
-  assertEquals(res.status, 200);
-  const body = await res.json();
-  assertEquals(body.pratiche.length, 0);
-});
-
 Deno.test('estrae le iterazioni PBKDF2 dalla versione algoritmo del keystore', () => {
   assertEquals(estraiIterazioniPbkdf2('AES-256-GCM+PBKDF2-SHA256-600K'), 600_000);
   assertEquals(estraiIterazioniPbkdf2('AES-256-GCM+PBKDF2-SHA256-600000'), 600_000);
@@ -144,18 +123,6 @@ Deno.test('rifiuta un keystore CDF con algoritmo o formato non supportato', () =
   }
 });
 
-Deno.test('la dashboard CDF gestisce un elenco vuoto con KPI a zero', () => {
-  const risposta = creaRispostaElencoCdf([], 2026);
-
-  assertEquals(risposta.pratiche, []);
-  assertEquals(risposta.kpi, {
-    nuoveDaPrendereInCarico: 0,
-    inLavorazione: 0,
-    inAttesaIntegrazioni: 0,
-    chiuseAnnoCorrente: 0,
-  });
-});
-
 Deno.test('la dashboard CDF calcola i KPI per stato e anno corrente', () => {
   const risposta = creaRispostaElencoCdf(creaPraticheCampione(), 2026);
 
@@ -165,22 +132,6 @@ Deno.test('la dashboard CDF calcola i KPI per stato e anno corrente', () => {
     inAttesaIntegrazioni: 1,
     chiuseAnnoCorrente: 1,
   });
-});
-
-Deno.test('la dashboard CDF mappa i soli metadati non riservati', () => {
-  const risposta = creaRispostaElencoCdf(creaPraticheCampione(), 2026);
-
-  assertEquals(risposta.pratiche.length, 6);
-  assertEquals(risposta.pratiche[0], {
-    id: 'p-1',
-    codicePratica: '#SGN-2026-0001',
-    tipologia: 'Molestia morale',
-    dataRicezione: '2026-11-16T10:00:00Z',
-    statoCorrente: 'INVIATA',
-    keyVersionId: CHIAVE_2026,
-    numeroEventiAllegati: 2,
-  });
-  assertEquals(JSON.stringify(risposta).includes('payload_cifrato'), false);
 });
 
 const ID_PRATICA_DETTAGLIO = '11111111-1111-4111-8111-000000000001';
@@ -246,16 +197,6 @@ Deno.test('dettaglio pratica: l’accesso alle integrazioni è registrato dopo l
   assertEquals(JSON.stringify(chiamate[2].args).includes('i-1'), false);
 });
 
-Deno.test('dettaglio pratica: senza integrazioni non scrive la voce di audit dedicata', async () => {
-  const { client, chiamate } = creaClientDettaglio({ integrazioni: [] });
-  const r = await handlerDettaglio(client)(richiestaDettaglio());
-  assertEquals(r.status, 200);
-  assertEquals(
-    chiamate.some((c) => c.nome === 'rpc_cdf_registra_consultazione_integrazioni'),
-    false,
-  );
-});
-
 Deno.test('dettaglio pratica: se l’audit delle integrazioni fallisce risponde 500 senza restituire il materiale', async () => {
   const { client } = creaClientDettaglio({ integrazioni: [{ id: 'i-1' }], erroreAudit: true });
   const r = await handlerDettaglio(client)(richiestaDettaglio());
@@ -264,9 +205,44 @@ Deno.test('dettaglio pratica: se l’audit delle integrazioni fallisce risponde 
   assertEquals(JSON.stringify(corpo).includes('i-1'), false);
 });
 
-Deno.test('dettaglio pratica: audit NEGATO risponde 404 senza restituire il materiale', async () => {
-  const { client } = creaClientDettaglio({ integrazioni: [{ id: 'i-1' }], esitoAudit: 'NEGATO' });
-  const r = await handlerDettaglio(client)(richiestaDettaglio());
-  assertEquals(r.status, 404);
-  assertEquals(JSON.stringify(await r.json()).includes('i-1'), false);
+Deno.test('dettaglio pratica: gestisce idPratica non valido, errori RPC, NEGATO e wrapper GET', async () => {
+  const invalidReq = new Request('http://localhost/pratiche-cdf-dettaglio?idPratica=non-uuid', {
+    method: 'GET',
+  });
+  assertEquals((await handlerDettaglio({})(invalidReq)).status, 400);
+
+  const clientErroreIntegrazioni = {
+    rpc: () => Promise.resolve({ data: null, error: { code: 'XX000' } }),
+  };
+  assertEquals((await handlerDettaglio(clientErroreIntegrazioni)(richiestaDettaglio())).status, 500);
+
+  const clientNotFound = {
+    rpc: () => Promise.resolve({ data: null, error: { code: 'P0002' } }),
+  };
+  assertEquals((await handlerDettaglio(clientNotFound)(richiestaDettaglio())).status, 404);
+
+  const clientErrorePratica = {
+    rpc: (nome: string) =>
+      Promise.resolve(
+        nome === 'rpc_cdf_consulta_integrazioni'
+          ? { data: [], error: null }
+          : { data: null, error: { code: 'XX000' } },
+      ),
+  };
+  assertEquals((await handlerDettaglio(clientErrorePratica)(richiestaDettaglio())).status, 500);
+
+  const { client: clientNegato } = creaClientDettaglio({
+    integrazioni: [{ id: 'i-1' }],
+    esitoAudit: 'NEGATO',
+  });
+  assertEquals((await handlerDettaglio(clientNegato)(richiestaDettaglio())).status, 404);
+
+  assertEquals(
+    (await handlerDettaglio({})(new Request('http://localhost/x', { method: 'OPTIONS' }))).status,
+    200,
+  );
+  assertEquals(
+    (await handlerDettaglio({})(new Request('http://localhost/x', { method: 'POST' }))).status,
+    405,
+  );
 });

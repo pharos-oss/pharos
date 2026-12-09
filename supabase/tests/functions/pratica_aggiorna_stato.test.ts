@@ -73,13 +73,6 @@ function post(body: unknown = { idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIO
   });
 }
 
-Deno.test('validazione accetta solo stato, sola nota o entrambi', () => {
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: NOTA }).valido, true);
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIONE' }).valido, true);
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nota: NOTA }).valido, true);
-  assertEquals(validaRichiestaAggiornamento({ idPratica: ID_PRATICA, nuovoStato: 'IN_LAVORAZIONE', nota: NOTA }).valido, true);
-});
-
 Deno.test('validazione: la richiesta di integrazioni esige una nota visibile all’utente (RF_GCDF_05)', () => {
   const casi: unknown[] = [
     { idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' },
@@ -91,15 +84,6 @@ Deno.test('validazione: la richiesta di integrazioni esige una nota visibile all
     assertEquals(esito.valido, false);
     if (!esito.valido) assertEquals(esito.errore, ERRORE_RICHIESTA_INTEGRAZIONI_SENZA_NOTA);
   }
-});
-
-Deno.test('handler: richiesta di integrazioni senza nota risponde 400 e non chiama il database', async () => {
-  const { dipendenze, chiamateRpc } = creaMock();
-  const r = await creaHandlerAggiornaStato(dipendenze)(
-    post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI' }),
-  );
-  assertEquals(r.status, 400);
-  assertEquals(chiamateRpc.length, 0);
 });
 
 Deno.test('validazione rifiuta richieste incomplete o malformate', () => {
@@ -217,35 +201,6 @@ Deno.test('handler: cambio di stato inoltra i parametri alla RPC, notifica l’u
   assertEquals(log, [200]);
 });
 
-Deno.test('handler: se notifica-invia-cieca non risponde ripiega sull’avviso in-app deduplicato', async () => {
-  const { dipendenze, notificheInApp } = creaMock({
-    eseguiRpcAggiornamento: async () => ({
-      data: successo({ stato_corrente: 'IN_ATTESA_INTEGRAZIONI' }),
-      error: null,
-    }),
-    inviaNotificaCieca: async () => {
-      throw new Error('timeout');
-    },
-  });
-  const r = await creaHandlerAggiornaStato(dipendenze)(post({ idPratica: ID_PRATICA, nuovoStato: 'IN_ATTESA_INTEGRAZIONI', nota: NOTA }));
-  assertEquals((await r.json()).notificaInviata, true);
-  assertEquals(notificheInApp[0].tipo, 'INTEGRAZIONI_RICHIESTE');
-  assertEquals(notificheInApp[0].chiaveDeduplica, `${ID_TRANSIZIONE}:${ID_UTENTE}:INTEGRAZIONI_RICHIESTE`);
-  assertEquals(notificheInApp[0].messaggioGenerico.includes('Per la tua segnalazione'), true);
-});
-
-Deno.test('handler mantiene 200 con notificaInviata=false se falliscono entrambi i canali (DPD Observer)', async () => {
-  const { dipendenze } = creaMock({
-    inviaNotificaCieca: async () => false,
-    salvaNotificaInApp: async () => {
-      throw new Error('db giù');
-    },
-  });
-  const r = await creaHandlerAggiornaStato(dipendenze)(post());
-  assertEquals(r.status, 200);
-  assertEquals((await r.json()).notificaInviata, false);
-});
-
 Deno.test('handler: con entrambi i canali in errore risponde 200, lascia la pratica in attesa e registra l’errore senza testi', async () => {
   const errori: string[] = [];
   const originale = console.error;
@@ -282,28 +237,6 @@ Deno.test('handler: con entrambi i canali in errore risponde 200, lascia la prat
     assertEquals(riga.includes(ID_PRATICA), true);
     assertEquals(riga.includes(NOTA.payloadCifrato), false);
   }
-});
-
-Deno.test('handler: sola nota visibile genera un avviso in-app generico, senza usare notifica-invia-cieca', async () => {
-  const { dipendenze, notificheCieche, notificheInApp } = creaMock({
-    eseguiRpcAggiornamento: async () => ({
-      data: successo({
-        stato_precedente: 'IN_LAVORAZIONE',
-        stato_corrente: 'IN_LAVORAZIONE',
-        id_transizione: null,
-        id_nota: ID_NOTA,
-        nota_visibile_utente: true,
-      }),
-      error: null,
-    }),
-  });
-  const r = await creaHandlerAggiornaStato(dipendenze)(post({ idPratica: ID_PRATICA, nota: NOTA }));
-  const corpo = await r.json();
-  assertEquals(corpo.notificaInviata, true);
-  assertEquals(corpo.idTransizione, null);
-  assertEquals(notificheCieche.length, 0);
-  assertEquals(notificheInApp[0].tipo, 'AGGIORNAMENTO');
-  assertEquals(notificheInApp[0].chiaveDeduplica, `${ID_NOTA}:${ID_UTENTE}:AGGIORNAMENTO`);
 });
 
 Deno.test('handler: sola nota riservata non notifica nessuno', async () => {

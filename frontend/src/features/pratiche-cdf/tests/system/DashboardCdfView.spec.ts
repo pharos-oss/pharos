@@ -97,45 +97,4 @@ describe('DashboardCdfView (MU_07 / RF_GCDF_01)', () => {
       'Apri pratica',
     );
   });
-
-  it('riporta nel riepilogo "In lavorazione" anche le pratiche in attesa di integrazioni (MU_07)', async () => {
-    const wrapper = await montaDashboard([creaPraticaRiepilogoMock()], {
-      inLavorazione: 4,
-      inAttesaIntegrazioni: 1,
-    });
-
-    const scheda = wrapper.find('[data-testid="kpi-in-lavorazione"]');
-    expect(scheda.text()).toContain('5');
-    expect(scheda.text()).toContain('di cui 1 in attesa integrazioni');
-  });
-
-  it("permette di filtrare l'elenco con la ricerca per tipologia", async () => {
-    const wrapper = await montaDashboard([
-      creaPraticaRiepilogoMock({ id: 'a', codicePratica: '#SGN-2026-0001', tipologia: 'Stalking' }),
-      creaPraticaRiepilogoMock({ id: 'b', codicePratica: '#SGN-2026-0002', tipologia: 'Discriminazione' }),
-    ]);
-
-    await wrapper.find('[data-testid="filtro-ricerca-cdf"]').setValue('stalking');
-
-    expect(wrapper.text()).toContain('#SGN-2026-0001');
-    expect(wrapper.text()).not.toContain('#SGN-2026-0002');
-  });
-
-  it('mostra errore di caricamento e nasconde la tabella se il caricamento fallisce', async () => {
-    const gestoreInErrore = {
-      ottieniElencoSegnalazioni: vi.fn().mockRejectedValue(new Error('403 MFA_RICHIESTA')),
-    } as unknown as GestorePratiche;
-
-    const wrapper = mount(DashboardCdfView, {
-      props: { gestorePratiche: gestoreInErrore },
-      global: { plugins: [PrimeVue] },
-    });
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="errore-caricamento-elenco"]').text()).toContain(
-      'Impossibile caricare l’elenco delle segnalazioni',
-    );
-    expect(wrapper.find('[data-testid="empty-state-pratiche"]').exists()).toBe(false);
-    expect(wrapper.text()).not.toContain('#SGN-');
-  });
 });

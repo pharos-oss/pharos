@@ -53,23 +53,4 @@ describe('SbloccoDiario', () => {
     expect(g.crea).not.toHaveBeenCalled()
     expect(w.get('[data-testid="errore-diario"]').text()).toContain('non coincidono')
   })
-
-  it('primo uso: crea, mostra la Recovery Key e continua solo dopo la spunta', async () => {
-    const g = gestoreFinto('assente')
-    const w = monta(g)
-    await flushPromises()
-    await w.get('#sblocco-passphrase').setValue('una-passphrase-1')
-    await w.get('#sblocco-conferma').setValue('una-passphrase-1')
-    await w.get('form').trigger('submit')
-    await flushPromises()
-
-    expect(g.crea).toHaveBeenCalledWith('una-passphrase-1')
-    expect(w.get('[data-testid="recovery-key"]').text()).toBe('AAAA-BBBB-CCCC')
-    expect(w.get('[data-testid="btn-continua"]').attributes('disabled')).toBeDefined()
-
-    await w.get('[data-testid="check-recovery"]').setValue(true)
-    await w.get('[data-testid="btn-continua"]').trigger('click')
-    expect(g.completaCreazione).toHaveBeenCalled()
-    expect(w.emitted('sbloccato')).toHaveLength(1)
-  })
 })

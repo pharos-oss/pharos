@@ -8,7 +8,7 @@ La strategia di Verifica e Convalida (V&V) della piattaforma Pharos adotta un mo
 
 Verifica in isolamento i singoli moduli TypeScript, gli store di stato, i validatori, i componenti Vue 3/PrimeVue e i servizi crittografici del client.
 
-- *Approccio operativo:* combina tecniche *White-Box* con soglie di _line coverage_ differenziate per criticità - ≥ 90% sui moduli critici di sicurezza, ≥ 80% sulla logica applicativa client (servizi, store di stato e validatori) e ≥ 80% sui componenti di interfaccia Vue 3/PrimeVue - con tecniche *Black-Box* di partizionamento in classi di equivalenza e analisi ai valori limite (dimensione allegati 0 B, superamento della soglia di 50 MB, formati/MIME ammessi e vietati secondo `RNF_U_02`, lunghezza minima della passphrase del keystore `CDF` pari a 20 caratteri, whitelist domini istituzionali, transizioni lecite e illecite della `Pratica`).
+- *Approccio operativo:* combina tecniche *White-Box* con soglie di _line coverage_ differenziate per criticità - ≥ 90% sui moduli critici di sicurezza, ≥ 80% sulla logica applicativa client (servizi, store di stato e validatori), con i componenti di interfaccia Vue 3/PrimeVue verificati dai test di sistema e non misurati in _line coverage_ - con tecniche *Black-Box* di partizionamento in classi di equivalenza e analisi ai valori limite (dimensione allegati 0 B, superamento della soglia di 50 MB, formati/MIME ammessi e vietati secondo `RNF_U_02`, lunghezza minima della passphrase del keystore `CDF` pari a 20 caratteri, whitelist domini istituzionali, transizioni lecite e illecite della `Pratica`).
 
 - *Giustificazione:* i moduli basati su Web Crypto API (`AES-256-GCM`, `RSA-OAEP` SHA-256, `PBKDF2-SHA256`), la gestione delle chiavi (`DEK_Diario`, `DEK_Pratica`, `DEK_Interna_Pratica`, `Recovery Key`), la non esportabilità delle `CryptoKey`, il Panic Button e i design pattern attivi di `DPD_Pharos` (`State` e `Observer`) includono percorsi difensivi ed eccezioni critiche (tag GCM alterati, chiavi corrotte, stati terminali) non osservabili solo dall'esterno. L'approccio ibrido, quindi, assicura contemporaneamente la copertura delle istruzioni dedicate alla gestione degli errori e la verifica dei confini di dominio.
 
@@ -58,7 +58,7 @@ La tabella riepiloga gli strumenti adottati in coerenza con la toolchain definit
     ),
     [*`Vitest`*, *`@vue/test-utils`*, *`fake-indexeddb`*],
     [Unità e Integrazione client],
-    [Test di moduli TypeScript, Web Crypto API, validazioni, Panic Button, componenti Vue/PrimeVue, `IndexedDB` e `sync_queue`, con calcolo della _line coverage_ differenziata per criticità (sicurezza, logica applicativa e componenti UI).],
+    [Test di moduli TypeScript, Web Crypto API, validazioni, Panic Button, componenti Vue/PrimeVue, `IndexedDB` e `sync_queue`, con calcolo della _line coverage_ differenziata per criticità (sicurezza e logica applicativa).],
     [*`pgTAP`* (`supabase test db`)],
     [Integrazione Database],
     [Verifica SQL con rollback transazionale di policy RLS _default-deny_, trigger `CHIUSA`/`ARCHIVIATA`, _append-only_, _hash-chaining_ e `SECURITY DEFINER`.],

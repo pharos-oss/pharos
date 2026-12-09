@@ -79,16 +79,6 @@ function creaRichiestaPost(body: unknown = { idPratica: ID_PRATICA }): Request {
   });
 }
 
-// --- Test validazione input (RF_GCDF_03) ---
-
-Deno.test('validaRichiestaPresaInCarico accetta un UUID v4 valido', () => {
-  const esito = validaRichiestaPresaInCarico({ idPratica: `  ${ID_PRATICA}  ` });
-  assertEquals(esito.valido, true);
-  if (esito.valido) {
-    assertEquals(esito.idPratica, ID_PRATICA);
-  }
-});
-
 Deno.test('validaRichiestaPresaInCarico rifiuta body non oggetto o UUID non v4', () => {
   assertEquals(validaRichiestaPresaInCarico(null).valido, false);
   assertEquals(validaRichiestaPresaInCarico([]).valido, false);

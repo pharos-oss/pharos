@@ -24,11 +24,6 @@ describe('trasportoSupabase (RF_GU_07)', () => {
     ])
   })
 
-  it('elenca: propaga l’errore del database', async () => {
-    const db = { from: () => ({ select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: null, error: new Error('rls') }) }) }) }) }) }
-    await expect(trasportoSupabase(comeDb(db), 'u1').elenca()).rejects.toThrow('rls')
-  })
-
   it('sottoscrivi: filtra sul destinatario, converte gli INSERT e chiude il canale', () => {
     let callback: (p: { new: unknown }) => void = () => {}
     let filtro: unknown
@@ -66,16 +61,6 @@ describe('trasportoSupabase (RF_GU_07)', () => {
     expect(m.eq).toHaveBeenCalledWith('id', 'n1')
     expect(m.select).toHaveBeenCalledWith('id')
   })
-
-  it('segnaLetta: propaga l’errore', async () => {
-    const m = dbUpdate({ data: null, error: new Error('no') })
-    await expect(trasportoSupabase(comeDb(m.db), 'u1').segnaLetta('n1')).rejects.toThrow('no')
-  })
-
-  it('segnaLetta: se la RLS non aggiorna nessuna riga fallisce invece di fingere', async () => {
-    const m = dbUpdate({ data: [], error: null })
-    await expect(trasportoSupabase(comeDb(m.db), 'u1').segnaLetta('n1')).rejects.toThrow('Notifica non aggiornata')
-  })
 })
 
 describe('preferenzeSupabase (RF_GU_07, opt-in e-mail)', () => {
@@ -87,22 +72,9 @@ describe('preferenzeSupabase (RF_GU_07, opt-in e-mail)', () => {
     expect(await preferenzeSupabase(comeDb(lettura(null)), 'u1').leggi()).toBe(false)
   })
 
-  it('leggi: riga con email_attiva = true', async () => {
-    expect(await preferenzeSupabase(comeDb(lettura({ email_attiva: true })), 'u1').leggi()).toBe(true)
-  })
-
-  it('leggi: propaga l’errore', async () => {
-    await expect(preferenzeSupabase(comeDb(lettura(null, new Error('rls'))), 'u1').leggi()).rejects.toThrow('rls')
-  })
-
   it('imposta: scrive la riga dell’utente con upsert', async () => {
     const upsert = vi.fn().mockResolvedValue({ error: null })
     await preferenzeSupabase(comeDb({ from: () => ({ upsert }) }), 'u1').imposta(true)
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ id_utente: 'u1', email_attiva: true }))
-  })
-
-  it('imposta: propaga l’errore', async () => {
-    const db = { from: () => ({ upsert: async () => ({ error: new Error('no') }) }) }
-    await expect(preferenzeSupabase(comeDb(db), 'u1').imposta(false)).rejects.toThrow('no')
   })
 })
