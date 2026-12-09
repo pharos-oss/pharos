@@ -200,6 +200,8 @@
     "Audita",
     "riprovabile",
     "lmcm",
+    "dgst",
+    "usermod",
     "sottocartella",
     "Validatore",
     "committati",
@@ -255,7 +257,10 @@
     "Hmac",
     "regprocedure",
     "rolname",
-    "pwa"
+    "pwa",
+    "monospazio",
+    "calt",
+    "liga"
   ],
   "ignorePaths": [
     "docs/out/**",
