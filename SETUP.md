@@ -141,6 +141,16 @@ supabase status
 
 La prima esecuzione scarica le immagini Docker e richiede qualche minuto. `supabase status` stampa gli URL e le chiavi **locali** (incluso l'indirizzo del server SMTP locale **Mailpit/Inbucket** per ispezionare le notifiche email opt-in).
 
+### Edge Function ed e-mail di notifica in locale
+
+Le notifiche e-mail (opt-in) partono dalle Edge Function, che in locale vanno avviate a parte e leggono le variabili da `supabase/functions/.env` (copialo da `supabase/functions/.env.example` e compila le chiavi con i valori di `supabase status`). Le e-mail non escono davvero: arrivano in **Mailpit**, consultabile su `http://127.0.0.1:54324`.
+
+Le funzioni non risolvono i nomi dei container Docker, quindi `SMTP_HOST` deve essere l'IP di Mailpit, che cambia a ogni `supabase stop` / `supabase start`. Il comando seguente lo aggiorna in automatico e poi avvia le funzioni (lascia il terminale aperto):
+
+```bash
+just funzioni
+```
+
 ### Modalità leggera (risparmio RAM)
 
 Se stai lavorando su un portatile con risorse limitate e non ti serve l'interfaccia web **Supabase Studio** o i moduli di analytics (usando ad esempio un client SQL leggero o l'estensione PostgreSQL di VS Code), avvia Supabase escludendo i servizi opzionali senza modificare `supabase/config.jsonc`:
