@@ -38,6 +38,7 @@ Questa guida spiega come far partire Pharos sul tuo computer. Bastano Docker, Gi
   docker compose --env-file .env.docker up -d --build --wait
   ```
   Il primo avvio richiede alcuni minuti. Quando il comando finisce senza errori, Pharos è pronto.
+
 + Apri il browser su `http://localhost:8080`.
 
 Per spegnere Pharos scrivi `docker compose --env-file .env.docker down`; per riaccenderlo ripeti il comando del punto 3 (le chiavi del punto 2 si creano una volta sola). Se hai installato il programma `just`, gli stessi comandi sono `just docker-up` e `just docker-down`.
@@ -63,10 +64,20 @@ Di solito non serve cambiare nulla. Se vuoi personalizzare qualcosa, modifica le
 Dopo aver cambiato `VITE_ALLOWED_EMAIL_DOMAINS` o `VITE_PANIC_EXIT_URL` il sito va ricostruito: scrivi di nuovo il comando del punto 3.
 
 = Account di prova
-All'avvio vengono creati quattro account per provare Pharos, tutti con password `PharosTest2026!`: `giulia.rossi@studenti.unisa.it` (utente con il diario già creato), `marco.verdi@studenti.unisa.it` (utente senza diario, per vedere come si crea), `elena.bianchi@unisa.it` (Consigliere di Fiducia) e `dpo.audit@unisa.it` (responsabile della protezione dei dati). Si entra dalla pagina *Accedi a Pharos*, scrivendo e-mail e password.
+
+All'avvio vengono creati quattro account per provare Pharos, tutti con password `PharosTest2026!`: 
+
+- `giulia.rossi@studenti.unisa.it` (utente con il diario già creato), 
+- `marco.verdi@studenti.unisa.it` (utente senza diario, per vedere come si crea), 
+- `elena.bianchi@unisa.it` (Consigliere di Fiducia) 
+- `dpo.audit@unisa.it` (responsabile della protezione dei dati).
+
+Si entra dalla pagina *Accedi a Pharos*, scrivendo e-mail e password.
 
 Per provare tutto il percorso servono anche queste chiavi di prova:
+
 - *Consigliere di Fiducia:* al primo accesso Pharos mostra un codice QR da inquadrare con un'app di autenticazione (ad esempio Google Authenticator); poi chiede il codice a 6 cifre. Per leggere le segnalazioni va sbloccata la chiave con la passphrase `PharosSblocco2026-Demo`.
+
 - *Utente (Giulia):* il diario di prova si sblocca con la password `DiarioDemo2026!`. Un nuovo utente invece crea il proprio diario al primo accesso e salva la chiave di recupero che Pharos mostra una sola volta.
 
 Le e-mail di notifica non arrivano in una vera casella: per vederle apri `http://localhost:54324`, dove Pharos le raccoglie a scopo di prova.
