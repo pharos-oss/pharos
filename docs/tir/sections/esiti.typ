@@ -16,6 +16,7 @@
   [`ES-2`], [`Deno Test`], [76 funzioni di test (96 casi)], [96], [0], [81,57% (1536 / 1883 righe)],
   [`ES-3`], [`Vitest`], [226], [226], [0], [83,34% (3618 / 4341 righe)],
   [`ES-3`], [`Deno Test`], [87 funzioni di test (107 casi)], [107], [0], [89,27% (1681 / 1883 righe)],
+  [`ES-4`], [`Playwright` (sistema, livello API)], [36 casi, di cui 31 eseguiti e 5 non eseguiti], [25], [6], [non applicabile],
 )
 
 Il controllo dei tipi (`vue-tsc --noEmit`) è risultato privo di errori in `ES-2` e non è stato rieseguito in `ES-3`, in cui il codice client è invariato; nessun test è in stato `BLOCKED`. In `ES-2` il numero di test è diminuito perché sono stati rimossi quelli che non coprivano righe uniche, senza alcun calo di coverage rispetto a `ES-1`. In `ES-3` si aggiungono 11 test di `Deno Test` (da 96 a 107 casi) e la coverage backend sale dall'81,57% all'89,27% in ambiente locale; il valore ufficiale resta quello calcolato dalla pipeline CI sul _merge_ della PR \#160, da riportare in questo documento.
@@ -55,9 +56,32 @@ Le verifiche seguenti non hanno esiti in questo report: non sono ancora state au
 
 - *Suite `pgTAP`* (integrazione database): 13 file di test presenti nel repository, non eseguiti qui.
 
-- *Batteria di sistema `Playwright`:* i 48 casi di test di sistema `TC-SYS-101`–`TC-SYS-409` derivati dai Test Frame con il metodo _Category-Partition_ non hanno esecuzione in questo report.
+- *Batteria di sistema `Playwright`:* in `ES-4` sono automatizzati 36 dei 48 casi `TC-SYS`. Non hanno esecuzione i 12 casi dell'area invio segnalazione (`TC-SYS-101`–`TC-SYS-112`), che richiedono l'interfaccia, e 5 casi marcati `test.fixme` perché che richiedono un guasto indotto durante la chiamata (arresto del servizio delle funzioni, interruzione del servizio SMTP o alterazione di prova dello schema, TCS sezione 3.2.3), non applicato in `ES-4` (`TC-SYS-202`, `210`, `315`, `316`, `409`).
 
 - *Accessibilità* (`@axe-core/playwright`): non implementata.
+
+== Esiti dei test di sistema (ES-4)
+
+#[
+#set text(size: 8.5pt, hyphenate: false)
+#set par(justify: false)
+#table(
+  columns: (28%, 14%, 9%, 9%, 14%, 26%),
+  ..table-style(palette-primary),
+  inset: 6pt,
+  align: left + horizon,
+  table.header([*Area*], [*Casi*], [*`PASS`*], [*`FAIL`*], [*Non eseguiti*], [*Casi `FAIL`*]),
+  [Invio segnalazione], [`TC-SYS-101`–`112`], [0], [0], [12], [non automatizzati],
+  [Richiesta integrazioni], [`TC-SYS-201`–`211`], [7], [2], [2], [`201` (`INC-06`), `203` (`INC-07`)],
+  [Chiusura pratica], [`TC-SYS-301`–`316`], [14], [0], [2], [nessuno],
+  [Notifiche di stato], [`TC-SYS-401`–`409`], [4], [4], [1], [`401`, `403`, `405`, `407` (`INC-06`)],
+  [*Totale*], [48], [25], [6], [17], [],
+)
+]
+
+Sui 31 casi eseguiti il tasso di superamento è del *80,6%* (25 su 31). I due `FAIL` di `TC-SYS-201` e dei casi di notifica con _opt-in_ attivo hanno la stessa causa (`INC-06`). I quattro casi di notifica con _opt-in_ disattivato (`TC-SYS-402`, `404`, `406`, `408`) sono `PASS`, ma con il canale e-mail non funzionante l'assenza di e-mail è vera in ogni caso: vanno rieseguiti dopo la correzione di `INC-06` per avere valore dimostrativo.
+
+*Allineamento alla TCS v0.9.* (1) Gli esiti di `ES-4` coprono le dimensioni API e database dell'oracolo; la dimensione UI, inclusa dalla TCS nel `PASS` (sezione 2.4.1), non è verificata: i `PASS` vanno letti come «verificati a livello API e database». (2) `ES-4` è stata eseguita sullo stack `docker compose`, che la TCS (sezione 3.3.1) indica come configurazione alternativa e non di riferimento, e la causa di `INC-06` non è stata isolata: per la TCS (sezione 4.6) un caso fallito con ambiente non verificato è `BLOCKED` e non `FAIL`. I cinque `FAIL` attribuiti a `INC-06` vanno quindi confermati rieseguendoli sull'ambiente di riferimento (Supabase CLI). (3) `ES-4` ha eseguito ogni caso su una pratica propria, senza applicare l'ordine per livelli della TCS (sezione 7): poiché `TC-SYS-401` è `FAIL`, per la TCS i casi che ne dipendono (`TC-SYS-203`, `306`, `403`) e quelli che dipendono da questi (tra cui `201`, `301` e `409`) risulterebbero `BLOCKED`; i loro esiti sono da considerare provvisori.
 
 == Funzionalità dimostrate
 
@@ -71,3 +95,5 @@ Gli esiti `PASS` di `ES-3` dimostrano, a livello di unità e di integrazione con
 - Le viste Vue per consultazione, pratiche `CDF` e chiusura. 
 
 Pertanto, non dimostrano il comportamento end-to-end su `Supabase` reale né l'applicazione delle policy RLS, che restano a carico delle suite `pgTAP` e `Playwright`.
+
+Gli esiti `PASS` di `ES-4` dimostrano invece, su stack reale: il rifiuto delle richieste con ruolo `UTENTE` (`403`), la validazione dei payload (nota in chiaro, testo vuoto, esito mancante, nota obbligatoria per `NON_PROCEDIBILE`), il blocco di sola lettura su pratiche `CHIUSA` e `ARCHIVIATA`, la chiusura formale con tutti gli esiti e con scrittura di `EsitoPratica`, `VoceAudit` e `StoricoTransizione`, e la creazione delle notifiche in-app.

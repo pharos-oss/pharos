@@ -3,7 +3,7 @@
 = Introduzione <introduzione>
 Il presente *Test Incident Report (TIR)* registra in modo formale i risultati effettivi delle sessioni di test eseguite sulla piattaforma *Pharos* e le anomalie emerse durante lo sviluppo e l'integrazione dell'MVP. Per ciascuna sessione descrive l'ambiente di esecuzione, gli esiti delle suite di test (per i casi di sistema, rispetto agli identificativi della *Test Case Specification (TCS)*) e, per ogni anomalia, le informazioni necessarie a riprodurla, la causa individuata, il _fix_ applicato e lo stato della verifica.
 
-Il documento riporta esclusivamente esecuzioni realmente svolte. Le suite non eseguite nel ciclo descritto (`pgTAP`, `Playwright`, accessibilità automatica) sono elencate esplicitamente nella sezione degli esiti e non vanno considerate superate.
+Il documento riporta esclusivamente esecuzioni realmente svolte. Le suite non eseguite nel ciclo descritto (`pgTAP`, accessibilità automatica e i casi di sistema `TC-SYS-101`–`TC-SYS-112`) sono elencate esplicitamente nella sezione degli esiti e non vanno considerate superate.
 
 == Relazione con gli altri documenti
 #table(

@@ -17,6 +17,7 @@
   ("09/12/2026", "0.1", "Prima stesura: introduzione, ambiente di esecuzione, esiti dei test di unità e integrazione, anomalie INC-01–INC-04", "Francesco Imbriaco"),
   ("09/12/2026", "0.2", "Aggiunta dell'esecuzione ES-3 sulla suite dopo il merge della PR #160 (test di infrastruttura), aggiornamento degli esiti per Test Case e nuova anomalia INC-05", "Francesco Imbriaco"),
   ("09/12/2026", "0.3", "Esiti riportati per area e per suite al posto degli identificativi dei test di unità e integrazione, non più specificati nella TCS", "Francesco Imbriaco"),
+  ("09/12/2026", "0.4", "Aggiunta dell'esecuzione ES-4 (batteria di sistema Playwright, 36 casi su 48) e delle anomalie INC-06 e INC-07; allineamento alla TCS v0.9 (severità di INC-07, note su FAIL e BLOCKED, dipendenze e dimensione UI)", "Francesco Imbriaco"),
 )
 
 #show: doc-template.with(
@@ -36,10 +37,6 @@
 
 #include "sections/ambiente.typ"
 
-#pagebreak(weak: true)
-
 #include "sections/esiti.typ"
-
-#pagebreak(weak: true)
 
 #include "sections/anomalie.typ"
