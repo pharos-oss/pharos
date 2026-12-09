@@ -15,6 +15,8 @@
 
 #let revision-history = (
   ("09/12/2026", "0.1", "Stesura del manuale di installazione", "Francesco Imbriaco"),
+  ("09/12/2026", "1.0", "Revisione finale del documento", "Francesco Imbriaco"),
+
   
 )
 

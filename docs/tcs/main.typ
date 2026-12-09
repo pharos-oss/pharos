@@ -7,9 +7,9 @@
 #let metadata = (
   ("Riferimento", "TCS_Pharos"),
   ("Data", "09/12/2026"),
-  ("Destinatario", ""),
-  ("Presentato da", ""),
-  ("Approvato da", ""),
+  ("Destinatario", "Stakeholder Di Progetto"),
+  ("Presentato da", "Team Member"),
+  ("Approvato da", "Project Manager"),
 )
 
 #let revision-history = (
