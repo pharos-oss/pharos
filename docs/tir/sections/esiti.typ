@@ -1,7 +1,9 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Esiti dei Test Case <esiti>
+
 == Riepilogo delle esecuzioni
+
 #table(
   columns: (auto, auto, auto, auto, auto, auto),
   ..table-style(palette-primary),
@@ -14,9 +16,10 @@
   [`ES-2`], [`Deno Test`], [76 funzioni di test (96 casi)], [96], [0], [81,57% (1536 / 1883 righe)],
 )
 
-Il controllo dei tipi (`vue-tsc --noEmit`) è risultato privo di errori in `ES-2`. Nessun test è stato `BLOCKED`. In `ES-2` il numero di test è diminuito perché sono stati rimossi quelli che non coprivano righe uniche, senza alcun calo di coverage rispetto a `ES-1`.
+Il controllo dei tipi (`vue-tsc --noEmit`) è risultato privo di errori in `ES-2`, inoltre nessun test è in stato `BLOCKED`. In `ES-2` il numero di test è diminuito perché sono stati rimossi quelli che non coprivano righe uniche, senza alcun calo di coverage rispetto a `ES-1`.
 
 == Esiti per Test Case della TCS
+
 La tabella riporta, per ogni caso di Livello 1 con test automatizzati, il numero di sotto-casi eseguiti in `ES-2` e l'esito. I sotto-casi sono i test il cui titolo inizia con `TC-<LIVELLO>-<NNN>.<NN>`.
 
 #table(
@@ -71,11 +74,27 @@ La tabella riporta, per ogni caso di Livello 1 con test automatizzati, il numero
 
 Totale: *226* sotto-casi `Vitest` su 35 casi di Livello 1 e *72* sotto-casi `Deno Test` con indice `.NN` su 7 casi di Livello 1, tutti `PASS`. Altri casi parametrici di `Deno Test` (matrice delle transizioni di stato, casi di validazione, notifiche con e senza _opt-in_) sono eseguiti e superati ma riportano nel titolo i _Test Frame_ e non un sotto-indice univoco.
 
+#pagebreak()
+
 == Test Case non eseguiti
-I casi di Livello 1 seguenti non hanno esiti in questo report: non sono ancora stati automatizzati, oppure la loro suite non è stata eseguita nelle sessioni documentate.
+
+I casi di Livello 1 seguenti non hanno esiti in questo report, ed non sono ancora stati automatizzati, oppure la loro suite non è stata eseguita nelle sessioni documentate.
+
 - *Suite `pgTAP`* (`TC-INT-DB`): 13 file di test presenti nel repository, non eseguiti qui.
+
 - *Suite di sistema `Playwright`* (`TC-SYS`) e accessibilità (`TC-ACC`): non implementate; i _Test Frame_ derivati con il metodo _Category-Partition_ non hanno esecuzione.
+
 - *Casi di Livello 1 senza sotto-casi nel codice*: `TC-UNIT-100`, `TC-UNIT-201`–`TC-UNIT-203`, `TC-UNIT-502`, e i casi `TC-INT-API` non elencati nella tabella precedente.
 
 == Funzionalità dimostrate
-Gli esiti `PASS` di `ES-2` dimostrano, a livello di unità e di integrazione con _handler_ simulati: la cifratura e la decifratura del Diario e delle note con chiavi per pratica; la distinzione tra Diario bloccato e nota non decifrabile; la gestione delle transizioni di stato e dell'avanzamento dell'iter; la coda di sincronizzazione offline con risoluzione dei conflitti; l'accesso con secondo fattore per il `CDF`; la validazione degli allegati; le notifiche in-app per `UTENTE` e `CDF`; le viste Vue per consultazione, pratiche `CDF` e chiusura. Non dimostrano il comportamento end-to-end su `Supabase` reale né l'applicazione delle policy RLS, che restano a carico delle suite `pgTAP` e `Playwright`.
+
+Gli esiti `PASS` di `ES-2` dimostrano, a livello di unità e di integrazione con _handler_ simulati:
+
+- La cifratura e la decifratura del Diario e delle note con chiavi per pratica; 
+- La distinzione tra Diario bloccato e nota non decifrabile; la gestione delle transizioni di stato e dell'avanzamento dell'iter; 
+- La coda di sincronizzazione offline con risoluzione dei conflitti; 
+- L'accesso con secondo fattore per il `CDF`; la validazione degli allegati; 
+- Le notifiche in-app per `UTENTE` e `CDF`; 
+- Le viste Vue per consultazione, pratiche `CDF` e chiusura. 
+
+Pertanto, non dimostrano il comportamento end-to-end su `Supabase` reale né l'applicazione delle policy RLS, che restano a carico delle suite `pgTAP` e `Playwright`.

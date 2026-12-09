@@ -1,7 +1,9 @@
 #import "../../templates/common.typ": table-style, palette-primary
 
 = Ambiente di esecuzione <ambiente>
+
 == Strumenti e framework
+
 #table(
   columns: (auto, 1fr),
   ..table-style(palette-primary),
@@ -18,6 +20,7 @@
 Codice dell'MVP sul ramo `dev` al _merge_ della PR \#152 (`db1aaf6`), con i test della TCS aggiornati secondo il documento `TCS_Pharos` v0.3. Sistema operativo dell'esecuzione: `Linux` x86-64.
 
 == Sessioni di esecuzione
+
 #table(
   columns: (auto, auto, 1fr),
   ..table-style(palette-primary),

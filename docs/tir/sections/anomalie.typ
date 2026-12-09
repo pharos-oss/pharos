@@ -31,7 +31,10 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
   [*Test di regressione*], [`pgTAP` `002_invio_segnalazione` (piano portato a 18 asserzioni, non eseguito in questo report); `TC-UNIT-608.03`, `TC-UNIT-604.05`, `TC-UNIT-604.02` (`PASS` in `ES-2`).],
 )
 
+#pagebreak()
+
 == INC-02 – Note del CDF non consultabili dall'utente su pratica chiusa
+
 #table(
   columns: (auto, 1fr),
   ..table-style(palette-primary),
@@ -47,6 +50,7 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
 )
 
 == INC-03 – Messaggio errato «sblocca il diario» con diario già sbloccato
+
 #table(
   columns: (auto, 1fr),
   ..table-style(palette-primary),
@@ -61,7 +65,10 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
   [*Test di regressione*], [`TC-UNIT-504.07`, `TC-UNIT-504.08`, `TC-UNIT-205.03`: `PASS` in `ES-2`.],
 )
 
+#pagebreak()
+
 == INC-04 – E-mail di notifica non recapitate in ambiente locale
+
 #table(
   columns: (auto, 1fr),
   ..table-style(palette-primary),
@@ -77,4 +84,5 @@ Questa sezione registra le anomalie emerse durante l'integrazione dell'MVP (ramo
 )
 
 == Stato complessivo
+
 Nessuna anomalia `S1` è stata rilevata. Le anomalie `S2` (`INC-01`, `INC-02`) sono corrette e coperte da test di regressione automatizzati. Le anomalie `S3` sono una corretta e coperta (`INC-03`) e una con causa rimossa e verifica del recapito ancora da eseguire (`INC-04`). Rientrano nei limiti del `TP_Pharos` (0 `S1`, 0 `S2` aperte, al più 3 `S3`).

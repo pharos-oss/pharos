@@ -20,9 +20,15 @@ Il documento riporta esclusivamente esecuzioni realmente svolte. Le suite non es
 
 == Sottosistemi verificati
 Le sessioni documentate riguardano i seguenti sottosistemi dell'MVP:
+
 - *Crittografia client* (cifratura del Diario, `Recovery Key`, cifratura E2EE verso il `CDF`, decifratura lato utente).
+
 - *Gestione dello stato della pratica* e avanzamento dell'iter lato `CDF`.
+
 - *PWA e archivio offline* (Diario, coda di sincronizzazione, Rubrica Servizi Territoriali).
+
 - *Sicurezza client* (_Panic Button_, scadenza sessione, accesso con MFA, sblocco del Diario).
+
 - *Gestori applicativi* delle feature (segnalazione, consultazione, integrazioni, rubrica, pratiche `CDF`, notifiche) e relative *viste* Vue 3/PrimeVue.
+
 - *Edge Functions* (`invia-segnalazione`, `segnalazione-integra`, consultazione utente, presa in carico, aggiornamento stato, chiusura, notifiche, elenco e dettaglio pratiche `CDF`).
