@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test:e2e": "playwright test",
+    "test:sistema": "E2E_SOLO_API=1 playwright test e2e/sistema --workers=1",
     "test:e2e:ui": "playwright test --ui"
   },
   "devDependencies": {
