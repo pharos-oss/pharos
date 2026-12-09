@@ -4,7 +4,7 @@
 
 Il presente *Test Summary Report (TSR)* raccoglie, sintetizza e valuta i risultati complessivi delle attività di verifica e validazione eseguite sulla piattaforma *Pharos*. Consolida i dati quantitativi (successi e fallimenti per esecuzione, coverage) e lo stato delle anomalie registrate nel `TIR_Pharos`, e valuta lo stato dei criteri di uscita del `TP_Pharos`.
 
-Il report descrive lo stato *alla data del 09/12/2026* e non attesta il superamento complessivo della campagna, in quanto le suite di sistema (`Playwright`), accessibilità e database (`pgTAP`) non sono comprese nelle esecuzioni qui riassunte, come specificato nelle sezioni seguenti.
+Il report descrive lo stato *alla data del 09/12/2026* e non attesta il superamento complessivo della campagna, in quanto la batteria di sistema (`Playwright`) è eseguita solo in parte (36 casi su 48), mentre le suite di accessibilità e database (`pgTAP`) non sono comprese nelle esecuzioni qui riassunte, come specificato nelle sezioni seguenti.
 
 == Relazione con gli altri documenti
 
