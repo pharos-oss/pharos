@@ -6,21 +6,21 @@
 
 I test di unità e di componenti sono eseguiti con `Vitest` 3 (ambiente `happy-dom`, `@vue/test-utils`) e misurati con `@vitest/coverage-v8` sui moduli `TypeScript` di `src/core` e `src/features`; lo script `npm run test:coverage` fa fallire l'esecuzione sotto il 80% di _line coverage_ e la pipeline CI ripete il controllo. I test di integrazione delle Edge Functions, invece, sono eseguiti con `Deno Test` e misurati con `deno coverage`, con soglia minima dell'80% verificata dalla pipeline. Il dettaglio dell'ambiente è descritto nel `TIR_Pharos`.
 
-I componenti `.vue` non rientrano nella misura di _line coverage_, ed essi sono verificati dai test di vista `TC-UNIT-600`–`TC-UNIT-608`, il cui criterio è il 100% di `PASS`.
+I componenti `.vue` non rientrano nella misura di _line coverage_, ed essi sono verificati dai test di vista (file `*View.spec.ts` e test dei componenti), il cui criterio è il 100% di `PASS`.
 
-== Copertura rispetto ai casi della TCS
+== Copertura per suite
 
 #table(
-  columns: (1fr, auto, auto, auto),
+  columns: (1fr, auto, auto),
   ..table-style(palette-primary),
   inset: 7pt,
   align: left + horizon,
-  table.header([*Famiglia*], [*Casi Livello 1 nel catalogo*], [*Con test automatizzati*], [*Sotto-casi eseguiti*]),
-  [`TC-UNIT` (`Vitest`)], [40], [35], [226],
-  [`TC-INT-API` (`Deno Test`)], [14], [10], [82],
+  table.header([*Famiglia*], [*Suite*], [*Test eseguiti in `ES-3`*]),
+  [Unità e componenti], [`Vitest`], [226],
+  [Integrazione delle Edge Functions], [`Deno Test`], [107 casi (87 funzioni di test)],
 )
 
-I casi di Livello 1 senza test automatizzati sono elencati nel `TIR_Pharos`. I _Test Frame_ delle sezioni _Category-Partition_ della TCS sono destinati ai test di sistema (si veda la sezione successiva); i test di integrazione notifiche ne richiamano alcuni nel titolo (`TF_NOT_xx`).
+I test di unità e di integrazione non sono specificati caso per caso nella TCS, che contiene i soli casi di test di sistema derivati con il metodo _Category-Partition_ (si veda la sezione successiva). Il dettaglio per area funzionale e per file di test è nel `TIR_Pharos`. I test di integrazione notifiche richiamano alcuni _Test Frame_ nel titolo (`TF_NOT_xx`).
 
 == Riepilogo quantitativo delle esecuzioni
 
@@ -38,7 +38,7 @@ I casi di Livello 1 senza test automatizzati sono elencati nel `TIR_Pharos`. I _
   [`ES-3`], [`Deno Test`], [107], [0], [89,27% (locale)], [≥ 80%: rispettata],
 )
 
-`ES-1` è l'esecuzione di partenza sulla suite esistente; `ES-2` è l'esecuzione dopo la riduzione dei test ridondanti e la rinomina con gli ID della TCS, a parità di codice di prodotto. I test rimossi non coprivano righe uniche, dunque la coverage `Vitest` è invariata e quella `Deno` varia di 0,11 punti. L'obiettivo era mantenere la coverage tra l'80% e l'85% senza una suite sovradimensionata. Il margine di `Deno Test` sulla soglia risulta di 1,57 punti.
+`ES-1` è l'esecuzione di partenza sulla suite esistente; `ES-2` è l'esecuzione dopo la riduzione dei test ridondanti, a parità di codice di prodotto. I test rimossi non coprivano righe uniche, dunque la coverage `Vitest` è invariata e quella `Deno` varia di 0,11 punti. L'obiettivo era mantenere la coverage tra l'80% e l'85% senza una suite sovradimensionata. Il margine di `Deno Test` sulla soglia risulta di 1,57 punti.
 
 `ES-3` è l'esecuzione sulla suite di `dev` dopo il _merge_ della PR \#160, che aggiunge 11 test di infrastruttura delle Edge Functions (da 96 a 107 casi `Deno Test`). La pipeline CI aveva rilevato la coverage backend sotto la soglia dell'80% (circa il 75%, valore riferito dall'autore della modifica e non riprodotto in locale: anomalia `INC-05`); la misura locale di `ES-3` è dell'89,27%. Il valore ufficiale è quello calcolato dalla pipeline CI sul _merge_, da riportare in questo documento. Il codice client è invariato rispetto a `ES-2`.
 

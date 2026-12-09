@@ -10,11 +10,11 @@
   inset: 7pt,
   align: left + horizon,
   table.header([*ID*], [*Titolo*], [*Severità*], [*Stato alla data del report*]),
-  [`INC-01`], [Nessuna notifica di nuova segnalazione per il `CDF`], [`S2`], [Corretta; regressione: `TC-UNIT-608.03`, `TC-UNIT-604.05`, `pgTAP` 002 (non eseguito qui)],
-  [`INC-02`], [Note del `CDF` non consultabili dall'utente su pratica chiusa], [`S2`], [Corretta; regressione: `TC-UNIT-603.03`, `TC-UNIT-603.04`],
-  [`INC-03`], [Messaggio errato «sblocca il diario» con diario già sbloccato], [`S3`], [Corretta; regressione: `TC-UNIT-504.07`, `TC-UNIT-504.08`, `TC-UNIT-205.03`],
+  [`INC-01`], [Nessuna notifica di nuova segnalazione per il `CDF`], [`S2`], [Corretta; regressione: `CampanellaNotifiche.spec.ts`, `LayoutAreaCdf.spec.ts`, `pgTAP` 002 (non eseguito qui)],
+  [`INC-02`], [Note del `CDF` non consultabili dall'utente su pratica chiusa], [`S2`], [Corretta; regressione: `dettaglioSegnalazioneView.spec.ts`],
+  [`INC-03`], [Messaggio errato «sblocca il diario» con diario già sbloccato], [`S3`], [Corretta; regressione: `gestoreConsultazioneSegnalazioni.spec.ts`, `esitoChiusuraUtente.spec.ts`],
   [`INC-04`], [E-mail di notifica non recapitate in ambiente locale], [`S3`], [Causa rimossa (`just funzioni`); verifica del recapito da eseguire],
-  [`INC-05`], [Line coverage del backend sotto la soglia nella pipeline CI], [`S3`], [Corretta con 11 nuovi test (`TC-INT-API-100.01`–`102.01`, `300.25`–`300.26`); conferma della pipeline da registrare],
+  [`INC-05`], [Line coverage del backend sotto la soglia nella pipeline CI], [`S3`], [Corretta con 11 nuovi test (`shared_infra.test.ts`, `inviaSegnalazione.test.ts`, `pratiche_cdf_lista_dettaglio.test.ts`); conferma della pipeline da registrare],
 )
 
 Le prime tre anomalie risultano analizzate, corrette e validate da test automatizzati con esito `PASS` in `ES-3`. `INC-05` è corretta con nuovi test (coverage locale 89,27%), ma il valore della pipeline CI dopo la correzione non è ancora registrato. `INC-04` ha causa individuata e rimossa, ma la consegna dell'e-mail dopo il _fix_ non è stata ancora osservata, pertanto va chiusa con una verifica su `Mailpit`.

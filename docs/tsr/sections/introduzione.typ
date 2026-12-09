@@ -15,7 +15,7 @@ Il report descrive lo stato *alla data del 09/12/2026* e non attesta il superame
   align: left + horizon,
   table.header([*Documento*], [*Relazione con il TSR*]),
   [`TP_Pharos`], [Fissa le soglie di coverage, i criteri `PASS`/`FAIL` e i criteri di accettazione ai quali il TSR confronta i risultati.],
-  [`TCS_Pharos`], [Definisce i casi di test e gli identificativi (Livello 1 e Livello 2) a cui il TSR rimanda.],
+  [`TCS_Pharos`], [Contiene i Test Frame (_Category-Partition_) e i casi di test di sistema `TC-SYS-<NNN>` a cui il TSR rimanda; i test di unità e di integrazione non sono specificati nella TCS.],
   [`TIR_Pharos`], [Registra ambiente, esiti dettagliati e anomalie `INC-01`–`INC-05`, riassunte qui.],
   [`RAD_Pharos`, `SDD_Pharos`, `DPD_Pharos`], [Documenti di prodotto rispetto ai quali si verifica la coerenza dei requisiti e dei sottosistemi.],
 )
