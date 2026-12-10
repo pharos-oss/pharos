@@ -63,6 +63,52 @@ Una volta completato il setup, questi saranno i comandi utilizzabili:
 
 ---
 
+## Avvio Full-Stack con Docker Compose (Demo)
+
+Per avviare l'intero stack (PostgreSQL, Auth, REST, Realtime, Storage, Edge Functions, Mailpit e Frontend PWA) senza avviare la CLI `supabase`:
+
+> **Attenzione alle porte:** se hai già avviato lo stack locale con `supabase start`, fermalo prima con `supabase stop` per evitare conflitti sulla porta `54322` (oppure cambia `DB_PORT` in `.env.docker`).
+
+### 1. Configurazione di `.env.docker`
+1. Crea il file locale partendo dal template:
+   ```bash
+   cp .env.docker.example .env.docker
+   ```
+2. Compila le variabili obbligatorie in `.env.docker`:
+   - `POSTGRES_PASSWORD`: password del DB locale (es. `postgres` su un volume nuovo).
+   - `JWT_SECRET`, `ANON_KEY` e `SERVICE_ROLE_KEY`: devono essere **firmati con lo stesso `JWT_SECRET`** (puoi usare i valori di `supabase status -o env` oppure il comando Node indicato in `.env.docker.example`). Non esportare vecchie chiavi nella shell corrente prima di lanciare `docker compose`, perché le variabili d'ambiente della shell prevalgono su `--env-file`.
+   - `VITE_CDF_PUBLIC_KEY_SPKI` e `VITE_CDF_KEY_VERSION_ID`: per lo sviluppo locale (`APPLY_SEED=true`), copia entrambi i valori da `frontend/.env.example` (vengono incorporati nel bundle Vite durante il build Docker).
+
+### 2. Avvio e arresto
+```bash
+just docker-up      # oppure: docker compose --env-file .env.docker up -d --build --wait
+just docker-down    # ferma i container
+```
+
+Servizi esposti di default:
+* **Frontend PWA:** `http://localhost:8080`
+* **Supabase API (Kong):** `http://localhost:54321`
+* **Mailpit UI (e-mail locali):** `http://localhost:54324`
+* **PostgreSQL:** `127.0.0.1:54322`
+
+> **Consigli pratici:**
+> - Se cambi `POSTGRES_PASSWORD`, `JWT_SECRET` o aggiorni `supabase/seed.sql` su un ambiente già avviato in precedenza, resetta il volume DB con `docker compose --env-file .env.docker down -v` prima di `just docker-up`.
+> - Dopo una modifica a `ANON_KEY` o `VITE_CDF_PUBLIC_KEY_SPKI`, ricostruisci il frontend (`docker compose --env-file .env.docker up -d --build frontend`) e svuota i dati del sito nel browser (DevTools → *Application* → *Storage* → *Clear site data*) per evitare che il Service Worker PWA serva il vecchio bundle.
+
+### 3. Credenziali di test e flusso demo (`APPLY_SEED=true`)
+Password comune a tutti gli account di seed: **`PharosTest2026!`**
+
+| Ruolo | E-mail | Credenziale aggiuntiva di sblocco |
+|-------|--------|-----------------------------------|
+| **Utente (con Diario pronto)** | `giulia.rossi@studenti.unisa.it` | Passphrase Diario: `DiarioDemo2026!` |
+| **Utente (senza Diario)** | `marco.verdi@studenti.unisa.it` | Creazione nuovo Diario al primo accesso |
+| **Consigliere di Fiducia (`CDF`)** | `elena.bianchi@unisa.it` | Passphrase Keystore: `PharosSblocco2026-Demo` |
+| **Audit / DPO** | `dpo.audit@unisa.it` | — |
+
+> **Nota sul flusso E2EE utente ↔ CDF:** affinché l'utente possa decifrare le note visibili del CDF e la nota conclusiva della pratica, deve **sbloccare il Diario prima di inviare una nuova segnalazione nella stessa sessione** (in questo modo la copia della chiave viene salvata cifrata per l'utente; la pratica di seed `PH-2026-DEMO01` è inserita via SQL ed è priva di copia chiave utente).
+
+---
+
 ## Regole di Qualità e Commit
 
 Ad ogni `git commit`, `prek` verifica automaticamente i file modificati.
